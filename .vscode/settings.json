@@ -1,0 +1,9 @@
+{
+  "sweetpad.tuist.autogenerate": true,
+  "[swift]": {
+    "editor.defaultFormatter": "sweetpad.sweetpad",
+    "editor.formatOnSave": true
+  },
+  "sweetpad.build.xcodeWorkspacePath": "Clipo.xcworkspace",
+  "sweetpad.system.logLevel": "debug"
+}
