@@ -32,6 +32,9 @@ final class ClipRecord {
   var filesPaths: [String]?
   var filesSize: Int?
 
+  // Rich text card
+  var richTextContent: Data?
+
   init(
     id: UUID = UUID(),
     type: ClipboardType,

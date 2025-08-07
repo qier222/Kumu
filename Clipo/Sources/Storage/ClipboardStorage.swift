@@ -24,6 +24,8 @@ struct ClipboardStorage {
   }
 
   func addText(_ text: String, source: ClipRecordSource?) {
+    logger.info("💾 开始保存文本内容: \(text.prefix(100))...")
+
     do {
       try context.transaction {
         let item = ClipRecord(
@@ -35,9 +37,9 @@ struct ClipboardStorage {
         )
         context.insert(item)
       }
-      logger.info("文本剪贴板项目已保存")
+      logger.info("✅ 文本内容已保存")
     } catch {
-      logger.error("保存文本剪贴板项目失败: \(error)")
+      logger.error("❌ 保存文本内容失败: \(error)")
     }
   }
 

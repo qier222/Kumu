@@ -41,18 +41,21 @@ class AppState: ObservableObject {
   private var modelContainer: ModelContainer?
 
   func setupClipboardMonitor(with container: ModelContainer) {
+    logger.info("🔧 开始设置剪贴板监控器...")
+
     self.modelContainer = container
     let context = ModelContext(container)
 
     clipboardMonitor = ClipboardMonitor(modelContext: context)
-    clipboardMonitor?.startMonitoring()
+    logger.info("📦 ClipboardMonitor 实例已创建")
 
-    logger.info("剪贴板监控器已在应用级别启动")
+    clipboardMonitor?.startMonitoring()
+    logger.info("🚀 剪贴板监控器已在应用级别启动")
   }
 
   func stopClipboardMonitor() {
     clipboardMonitor?.stopMonitoring()
     clipboardMonitor = nil
-    logger.info("剪贴板监控器已停止")
+    logger.info("✅ 剪贴板监控器已停止")
   }
 }

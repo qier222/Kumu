@@ -30,6 +30,12 @@ struct TextCardView: View {
                 .resizable()
                 .frame(width: 24, height: 24)
                 .cornerRadius(8)
+                .shadow(
+                  color: Color.black.opacity(0.16),
+                  radius: 6,
+                  x: 0,
+                  y: 2
+                )
             } else {
               Image(systemName: "questionmark.circle")
                 .resizable()

@@ -23,27 +23,43 @@ class ClipboardMonitor: ObservableObject {
   }
 
   func startMonitoring(interval: TimeInterval = 0.5) {
-    guard !isMonitoring else { return }
+    guard !isMonitoring else {
+      logger.warning("⚠️ 剪贴板监控器已在运行中")
+      return
+    }
 
-    logger.info("开始监控剪贴板，监控间隔: \(interval) 秒")
+    logger.info("🔄 开始监控剪贴板，监控间隔: \(interval) 秒")
+    logger.info("📋 当前剪贴板变化计数: \(NSPasteboard.general.changeCount)")
 
     isMonitoring = true
-    timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+
+    // 确保在主线程中创建 Timer
+    DispatchQueue.main.async { [weak self] in
       guard let self = self else { return }
-      let pasteboard = NSPasteboard.general
-      if pasteboard.changeCount != self.lastChangeCount {
-        self.lastChangeCount = pasteboard.changeCount
-        DispatchQueue.main.async {
+
+      self.timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) {
+        [weak self] _ in
+        guard let self = self else { return }
+        let pasteboard = NSPasteboard.general
+        let currentChangeCount = pasteboard.changeCount
+
+        if currentChangeCount != self.lastChangeCount {
+          self.logger.info("📄 检测到剪贴板变化: \(self.lastChangeCount) -> \(currentChangeCount)")
+          self.lastChangeCount = currentChangeCount
           self.saveClipboardContent(pasteboard)
         }
       }
+
+      self.logger.info("✅ 剪贴板监控器定时器已启动")
     }
   }
 
   func stopMonitoring() {
+    logger.info("🛑 停止剪贴板监控")
     timer?.invalidate()
     timer = nil
     isMonitoring = false
+    logger.info("✅ 剪贴板监控器已停止")
   }
 
   private func getSourceApplication(_ pasteboard: NSPasteboard) -> ClipRecordSource? {
@@ -70,17 +86,25 @@ class ClipboardMonitor: ObservableObject {
   }
 
   func saveClipboardContent(_ pasteboard: NSPasteboard) {
+    logger.info("💾 开始保存剪贴板内容")
+
     let storage = ClipboardStorage(context: modelContext)
 
     let source = getSourceApplication(pasteboard)
-    logger.info("source: \(source?.name ?? "Unknown") (\(source?.bundleId ?? "Unknown"))")
+    logger.info("📱 来源应用: \(source?.name ?? "Unknown") (\(source?.bundleId ?? "Unknown"))")
 
     let textContent = pasteboard.string(forType: .string)
     let imageData = pasteboard.data(forType: .tiff)
     let filesPaths = pasteboard.data(forType: .fileURL)
 
+    logger.info(
+      "💾 有文本？\(textContent != nil ? "🟢" : "🔴")｜有图片？\(imageData != nil ? "🟢" : "🔴")｜有文件？\(filesPaths != nil ? "🟢" : "🔴")"
+    )
+
     if let textContent = textContent {
       storage.addText(textContent, source: source)
+    } else {
+      logger.info("⚠️ 没有找到可保存的内容")
     }
   }
 
