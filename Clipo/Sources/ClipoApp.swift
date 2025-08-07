@@ -39,6 +39,7 @@ class AppState: ObservableObject {
   private let logger = Logger(label: "clipo.app.state")
   private var clipboardMonitor: ClipboardMonitor?
   private var modelContainer: ModelContainer?
+  @Published var pasteService = PasteService()
 
   func setupClipboardMonitor(with container: ModelContainer) {
     logger.info("🔧 开始设置剪贴板监控器...")

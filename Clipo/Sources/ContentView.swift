@@ -63,6 +63,7 @@ public struct ContentView: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
+  @EnvironmentObject private var appState: AppState
 
   public init() {}
 
@@ -77,7 +78,7 @@ public struct ContentView: View {
       .background(.clear)
 
       ScrollView {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
           // 调试信息
           if items.isEmpty {
             Text("暂无剪贴板数据")
@@ -91,6 +92,33 @@ public struct ContentView: View {
 
               Spacer()
 
+              // 辅助功能权限状态指示器
+              HStack(spacing: 4) {
+                Circle()
+                  .fill(appState.pasteService.checkAccessibilityPermission() ? .green : .red)
+                  .frame(width: 6, height: 6)
+                Text("辅助功能")
+                  .font(.caption2)
+                  .foregroundColor(.secondary)
+              }
+              .onTapGesture {
+                if !appState.pasteService.checkAccessibilityPermission() {
+                  appState.pasteService.requestAccessibilityPermission()
+                }
+              }
+
+              // 调试测试菜单
+              Menu {
+                Button("请求辅助功能权限") {
+                  appState.pasteService.requestAccessibilityPermission()
+                }
+              } label: {
+                Image(systemName: "hammer.circle")
+                  .font(.caption)
+                  .foregroundColor(.blue)
+              }
+              .buttonStyle(.plain)
+
               Button("清空") {
                 let storage = ClipboardStorage(context: modelContext)
                 storage.truncate()
@@ -100,7 +128,9 @@ public struct ContentView: View {
               .buttonStyle(.plain)
             }
             .padding(.horizontal, 8)
-            .padding(.top, 4)
+            .padding(.vertical, 4)
+            .background(.white)
+            .cornerRadius(8)
           }
 
           ForEach(items) { item in
