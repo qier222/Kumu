@@ -1,0 +1,6 @@
+- 尽量使用 struct 而不是 class
+- 尽量使用 @Observable 而不是 @ObservableObject
+- 尽量使用 SwiftUI 而不是 AppKit/UIKit
+- 不可以使用 Objective-C
+- 适当的将文件拆分
+- 打印日志前面加上 Emoji 符号

@@ -10,7 +10,8 @@ import ApplicationServices
 import Carbon
 import Logging
 
-class PasteService: ObservableObject {
+@Observable
+class PasteService {
   private let logger = Logger(label: "clipo.paste-service")
 
   // 检查是否有辅助功能权限
@@ -52,6 +53,8 @@ class PasteService: ObservableObject {
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
     pasteboard.setString(text, forType: .string)
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
 
     // 发送 Cmd+V 键盘事件来粘贴
     return sendPasteKeyCommand()
@@ -72,6 +75,8 @@ class PasteService: ObservableObject {
 
     if let image = NSImage(data: imageData) {
       pasteboard.writeObjects([image])
+      // 添加内部标记，供监控跳过
+      PasteboardMarker.mark(pasteboard)
 
       // 发送 Cmd+V 键盘事件来粘贴
       return sendPasteKeyCommand()
@@ -94,6 +99,8 @@ class PasteService: ObservableObject {
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
     pasteboard.setData(richTextData, forType: .rtf)
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
 
     // 发送 Cmd+V 键盘事件来粘贴
     return sendPasteKeyCommand()

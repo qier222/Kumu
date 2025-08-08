@@ -6,20 +6,22 @@
 //
 
 import AppKit
-import Combine
 import Logging
 import SwiftData
 
-class ClipboardMonitor: ObservableObject {
+@Observable
+class ClipboardMonitor {
   private var timer: Timer?
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
   private let modelContext: ModelContext
   private let logger = Logger(label: "clipo.clipboard-monitor")
+  private let appFilterService: AppFilterService
 
-  @Published var isMonitoring: Bool = false
+  var isMonitoring: Bool = false
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
+    self.appFilterService = AppFilterService(modelContext: modelContext)
   }
 
   func startMonitoring(interval: TimeInterval = 0.5) {
@@ -88,10 +90,22 @@ class ClipboardMonitor: ObservableObject {
   func saveClipboardContent(_ pasteboard: NSPasteboard) {
     logger.info("💾 开始保存剪贴板内容")
 
-    let storage = ClipboardStorage(context: modelContext)
+    // 如果存在内部标记，说明是应用主动发起的粘贴，跳过保存
+    if PasteboardMarker.hasMarker(pasteboard) {
+      logger.info("🧯 检测到内部标记，跳过本次保存")
+      return
+    }
 
     let source = getSourceApplication(pasteboard)
     logger.info("📱 来源应用: \(source?.name ?? "Unknown") (\(source?.bundleId ?? "Unknown"))")
+
+    // 检查应用是否在过滤列表中
+    if appFilterService.shouldFilterApp(bundleId: source?.bundleId) {
+      logger.info("🚫 应用 \(source?.name ?? "Unknown") 在过滤列表中，跳过保存剪贴板内容")
+      return
+    }
+
+    let storage = ClipboardStorage(context: modelContext)
 
     let textContent = pasteboard.string(forType: .string)
     let imageData = pasteboard.data(forType: .tiff)
@@ -106,6 +120,10 @@ class ClipboardMonitor: ObservableObject {
     } else {
       logger.info("⚠️ 没有找到可保存的内容")
     }
+  }
+
+  func getAppFilterService() -> AppFilterService {
+    return appFilterService
   }
 
   deinit {

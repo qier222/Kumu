@@ -9,7 +9,7 @@ import SwiftUI
 
 struct TextCardView: View {
   let clipboardItem: ClipRecord
-  @EnvironmentObject private var appState: AppState
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     VStack {
