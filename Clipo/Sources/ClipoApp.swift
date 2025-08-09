@@ -24,10 +24,23 @@ struct ClipoApp: App {
   }
 
   var body: some Scene {
-    WindowGroup("调试", id: "debug") {
-      DebugWindow()
+    // WindowGroup("主窗口", id: "main") {
+    //   // 没有主窗口
+    // }
+
+    // WindowGroup("调试", id: "debug") {
+    //   DebugWindow()
+    //     .environment(appState)
+    //     .environment(\.modelContext, ModelContext(modelContainer))
+    // }
+
+    WindowGroup("偏好设置", id: "preferences") {
+      PreferencesWindow()
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))
     }
+    .windowStyle(.hiddenTitleBar)
+    .windowToolbarStyle(.unified)
+    .windowResizability(.contentSize)
   }
 }

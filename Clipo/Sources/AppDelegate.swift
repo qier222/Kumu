@@ -60,7 +60,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     window.makeKeyAndOrderFront(nil)
 
     // 启动时自动打开设置页面
-    showPreferencesWindow(nil)
+    // showPreferencesWindow(nil)
   }
 
   @objc func movePanelToNextScreen(_ sender: Any?) {
@@ -113,7 +113,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
       preferencesWindow = NSWindow(
         contentRect: NSMakeRect(0, 0, 600, 450),
-        styleMask: [.titled, .closable, .resizable],
+        styleMask: [
+          .titled, .closable, .miniaturizable, .fullSizeContentView, .unifiedTitleAndToolbar,
+        ],
         backing: .buffered,
         defer: false
       )
@@ -121,6 +123,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       preferencesWindow?.center()
       preferencesWindow?.titleVisibility = .hidden
       preferencesWindow?.titlebarAppearsTransparent = true
+      preferencesWindow?.isMovableByWindowBackground = true
       preferencesWindow?.title = ""
       preferencesWindow?.contentView = NSHostingView(rootView: view)
     }

@@ -9,71 +9,70 @@ import SwiftUI
 
 struct PreferencesWindow: View {
   @Environment(AppState.self) private var appState
-  @State private var preferredColumn: NavigationSplitViewColumn = .detail
-  @State private var navigationPath = NavigationPath()
-  @State private var searchText: String = ""
+  @State private var selectedTab: PreferenceTab? = .general
 
   var body: some View {
-    NavigationSplitView(preferredCompactColumn: $preferredColumn) {
-      List {
+    NavigationSplitView {
+      List(selection: $selectedTab) {
         Section {
           ForEach(PreferenceTab.allCases, id: \.self) { tab in
             NavigationLink(value: tab) {
-              Label(tab.title, systemImage: tab.icon)
+              Label {
+                Text(tab.title)
+              } icon: {
+                Image(systemName: tab.icon)
+                  .resizable()
+                  .frame(width: 16, height: 16)
+              }
+              .foregroundColor(.primary)
             }
+            .tag(tab)
           }
         }
       }
-      .listStyle(.sidebar)
       .navigationTitle("设置")
-      .navigationDestination(for: PreferenceTab.self) { tab in
-        NavigationStack(path: $navigationPath) {
-          preferenceView(for: tab)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-      }
+      .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
     } detail: {
-      NavigationStack(path: $navigationPath) {
-        preferenceView(for: .appFilter)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
+      preferenceView(for: selectedTab ?? .general)
+        .ignoresSafeArea(.container, edges: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
-    .frame(width: 700, height: 480)
+    .navigationSplitViewColumnWidth(.infinity)
+    .frame(width: 800, height: 600)
   }
 
   @ViewBuilder
   private func preferenceView(for tab: PreferenceTab) -> some View {
     switch tab {
-    case .appFilter:
-      AppFilterPreferencesView()
     case .general:
       GeneralPreferencesView()
-    case .clipboard:
-      ClipboardPreferencesView()
-    case .advanced:
-      AdvancedPreferencesView()
+    case .appFilter:
+      AppFilterPreferencesView()
+    case .shortcut:
+      AppFilterPreferencesView()
+    case .about:
+      AppFilterPreferencesView()
     }
   }
 }
 
-// MARK: - 偏好设置标签页枚举
 enum PreferenceTab: String, CaseIterable, Hashable {
   case general = "general"
   case appFilter = "appFilter"
-  case clipboard = "clipboard"
-  case advanced = "advanced"
+  case shortcut = "shortcut"
+  case about = "about"
 
   var title: String {
     switch self {
     case .general:
       return "通用"
+    // return "新发现"
     case .appFilter:
-      return "应用过滤"
-    case .clipboard:
-      return "剪贴板"
-    case .advanced:
-      return "高级"
+      return "忽略应用"
+    case .shortcut:
+      return "快捷键"
+    case .about:
+      return "关于"
     }
   }
 
@@ -81,25 +80,13 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return "gearshape"
+    // return "square.grid.2x2"
     case .appFilter:
-      return "app.badge.checkmark"
-    case .clipboard:
-      return "clipboard"
-    case .advanced:
-      return "slider.horizontal.3"
-    }
-  }
-
-  var subtitle: String {
-    switch self {
-    case .general:
-      return "应用的基本设置"
-    case .appFilter:
-      return "管理被过滤的应用列表"
-    case .clipboard:
-      return "剪贴板监控和存储设置"
-    case .advanced:
-      return "高级功能和开发者选项"
+      return "slash.circle"
+    case .shortcut:
+      return "command"
+    case .about:
+      return "info.circle"
     }
   }
 }
