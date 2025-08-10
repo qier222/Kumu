@@ -1,10 +1,3 @@
-//
-//  PreferencesSidebar.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/31.
-//
-
 import SwiftUI
 
 struct PreferencesSidebar: View {

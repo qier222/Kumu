@@ -1,57 +1,32 @@
-//
-//  GeneralPreferencesView.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/31.
-//
-
 import SwiftUI
 
+struct Person: Identifiable {
+  let id = UUID()
+  let name: String
+  let phoneNumber: String
+}
+
 struct GeneralPreferencesView: View {
-  @AppStorage("launchAtLogin") private var launchAtLogin = false
-  @AppStorage("showInMenuBar") private var showInMenuBar = true
-  @AppStorage("hideOnLaunch") private var hideOnLaunch = false
-  
+  @AppStorage(Preferences.launchAtLogin) private var launchAtLogin: Bool
+  @AppStorage(Preferences.showInMenuBar) private var showInMenuBar: Bool
+  @AppStorage(Preferences.playSound) private var playSound: Bool
+
   var body: some View {
+
     ScrollView {
-      VStack(spacing: 20) {
-        // 启动设置
-        PreferenceSection(title: "启动") {
-          VStack(spacing: 12) {
-            Toggle("开机自动启动", isOn: $launchAtLogin)
-            
-            Toggle("启动时隐藏窗口", isOn: $hideOnLaunch)
-            
-            Toggle("在菜单栏显示图标", isOn: $showInMenuBar)
-          }
-        }
-        
-        // 应用信息
-        PreferenceSection(title: "关于") {
-          VStack(spacing: 8) {
-            HStack {
-              Text("版本:")
-                .fontWeight(.medium)
-              Spacer()
-              Text("1.0.0")
-                .foregroundColor(.secondary)
-            }
-            
-            HStack {
-              Text("构建号:")
-                .fontWeight(.medium)
-              Spacer()
-              Text("2025.01.31")
-                .foregroundColor(.secondary)
-            }
-            
+      VStack(spacing: 16) {
+        GroupBox(  // label:
+        //   Text("程序坞").font(.system(size: 13, weight: .semibold)).padding(.bottom, 6)
+        ) {
+          VStack(spacing: 0) {
+            SettingToggleRow(title: "随系统启动", isOn: $launchAtLogin)
             Divider()
-            
-            Button("检查更新") {
-              // TODO: 实现检查更新功能
-            }
-            .buttonStyle(.bordered)
+            SettingToggleRow(title: "显示在菜单栏", isOn: $showInMenuBar)
+            Divider()
+            SettingToggleRow(title: "音效", isOn: $playSound)
           }
+          .padding(.horizontal, 5)
+          .padding(.vertical, -5)
         }
       }
       .padding(20)

@@ -1,10 +1,3 @@
-//
-//  ClipboardStorage.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/31.
-//
-
 import AppKit
 import Logging
 import SwiftData

@@ -2,53 +2,6 @@ import AppKit
 import SwiftData
 import SwiftUI
 
-struct VisualEffectView: NSViewRepresentable {
-  let material: NSVisualEffectView.Material
-  let blendingMode: NSVisualEffectView.BlendingMode
-
-  init(
-    material: NSVisualEffectView.Material = .hudWindow,
-    blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
-  ) {
-    self.material = material
-    self.blendingMode = blendingMode
-  }
-
-  func makeNSView(context _: Context) -> NSVisualEffectView {
-    let view = NSVisualEffectView()
-    view.material = material
-    view.blendingMode = blendingMode
-    view.state = .active
-    return view
-  }
-
-  func updateNSView(_ nsView: NSVisualEffectView, context _: Context) {
-    nsView.material = material
-    nsView.blendingMode = blendingMode
-  }
-}
-
-// 自定义 NSView，处理鼠标按下事件
-class MouseTrackingView: NSView {
-  override func mouseDown(with event: NSEvent) {
-    // 拿到当前 NSWindow，并执行拖动
-    window?.performDrag(with: event)
-  }
-
-  override var acceptsFirstResponder: Bool { true }
-
-  override init(frame frameRect: NSRect) {
-    super.init(frame: frameRect)
-    wantsLayer = true
-    layer?.backgroundColor = NSColor.clear.cgColor
-  }
-
-  @available(*, unavailable)
-  required init?(coder _: NSCoder) {
-    fatalError("init(coder:) has not been implemented")
-  }
-}
-
 public struct MainWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
@@ -73,21 +26,16 @@ public struct MainWindow: View {
             }
           }
         }
-        .padding(.top, 8)
+        .padding(8)
       }
-      .padding(.horizontal, 8)
-      .padding(.bottom, 8)
       .background(.clear)
+      .scrollIndicators(.hidden)
     }
-    //        .background(
-    //            VisualEffectView(material: .menu, blendingMode: .behindWindow)
-    //        )
-    .background(.white.opacity(0.1))
-    .cornerRadius(26)
-    .overlay(
-      RoundedRectangle(cornerRadius: 26)
-        .strokeBorder(.black.opacity(0.15), lineWidth: 0.5)
+    .background(
+      VisualEffectView(material: .menu, blendingMode: .behindWindow)
     )
+    // .background(.white.opacity(0.1))
+    .cornerRadius(26)
     .preferredColorScheme(.light)
   }
 }

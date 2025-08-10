@@ -1,10 +1,3 @@
-//
-//  ClipRecord.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/31.
-//
-
 import Foundation
 import SwiftData
 

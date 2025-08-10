@@ -13,6 +13,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_: Notification) {
     logger.info("🚀 Clipo 应用已启动")
 
+    guard let modelContainer = modelContainer else {
+      logger.error("❌ ModelContainer 尚未初始化")
+      return
+    }
+
+    guard let appState = appState else {
+      logger.error("❌ AppState 尚未初始化")
+      return
+    }
+
+    appState.setupClipboardMonitor(modelContainer: modelContainer)
+
+    createMainWindow()
+
+    // 启动时自动打开设置页面
+    // showPreferencesWindow(nil)
+  }
+
+  func createMainWindow() {
     let windowSize = CGSize(width: 254, height: 800)
     guard let screen = NSScreen.screens.first(where: { $0 != NSScreen.main }) ?? NSScreen.main
     else {
@@ -27,18 +46,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       height: windowSize.height
     )
 
-    window = NonactivatingPanel(
-      contentRect: windowRect,
-      styleMask: [.borderless, .utilityWindow, .nonactivatingPanel],
-      backing: .buffered,
-      defer: false
-    )
+    if window == nil {
+      window = NonactivatingPanel(
+        contentRect: windowRect,
+        styleMask: [.borderless, .utilityWindow, .nonactivatingPanel],
+        backing: .buffered,
+        defer: false
+      )
 
-    window.level = .floating
-    window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-    window.isOpaque = false
-    window.backgroundColor = .clear
-    window.hasShadow = true
+      window.level = .floating
+      window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
+      window.isOpaque = false
+      window.backgroundColor = .clear
+      window.hasShadow = true
+    } else {
+      window.setFrame(windowRect, display: true)
+    }
 
     guard let modelContainer = modelContainer else {
       logger.error("❌ ModelContainer 尚未初始化")
@@ -50,17 +73,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       return
     }
 
-    appState.setupClipboardMonitor(modelContainer: modelContainer)
-
     let rootView = MainWindow()
       .environment(appState)
       .environment(\.modelContext, ModelContext(modelContainer))
 
     window.contentView = NSHostingView(rootView: rootView)
     window.makeKeyAndOrderFront(nil)
-
-    // 启动时自动打开设置页面
-    // showPreferencesWindow(nil)
   }
 
   @objc func movePanelToNextScreen(_ sender: Any?) {

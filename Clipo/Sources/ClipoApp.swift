@@ -12,7 +12,6 @@ struct ClipoApp: App {
   let modelContainer: ModelContainer
 
   init() {
-
     do {
       self.modelContainer = try ModelContainer(for: ClipRecord.self)
     } catch {
@@ -28,18 +27,18 @@ struct ClipoApp: App {
     //   // 没有主窗口
     // }
 
-    // WindowGroup("调试", id: "debug") {
-    //   DebugWindow()
-    //     .environment(appState)
-    //     .environment(\.modelContext, ModelContext(modelContainer))
-    // }
+    WindowGroup("调试", id: "debug") {
+      DebugWindow()
+        .environment(appState)
+        .environment(\.modelContext, ModelContext(modelContainer))
+    }
 
     WindowGroup("偏好设置", id: "preferences") {
       PreferencesWindow()
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))
     }
-    .windowStyle(.hiddenTitleBar)
+    // .windowStyle(.hiddenTitleBar)
     .windowToolbarStyle(.unified)
     .windowResizability(.contentSize)
   }

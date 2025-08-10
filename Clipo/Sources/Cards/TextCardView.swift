@@ -1,10 +1,3 @@
-//
-//  TextCardView.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/23.
-//
-
 import SwiftUI
 
 struct TextCardView: View {

@@ -1,10 +1,3 @@
-//
-//  PreferencesWindow.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/31.
-//
-
 import SwiftUI
 
 struct PreferencesWindow: View {
@@ -34,11 +27,12 @@ struct PreferencesWindow: View {
       .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
     } detail: {
       preferenceView(for: selectedTab ?? .general)
-        .ignoresSafeArea(.container, edges: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("设置")
     }
     .navigationSplitViewColumnWidth(.infinity)
-    .frame(width: 800, height: 600)
+    .frame(width: 720, height: 600)
+    .preferredColorScheme(.light)
   }
 
   @ViewBuilder
@@ -66,7 +60,6 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return "通用"
-    // return "新发现"
     case .appFilter:
       return "忽略应用"
     case .shortcut:
@@ -80,11 +73,10 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return "gearshape"
-    // return "square.grid.2x2"
     case .appFilter:
       return "slash.circle"
     case .shortcut:
-      return "command"
+      return "command.square"
     case .about:
       return "info.circle"
     }

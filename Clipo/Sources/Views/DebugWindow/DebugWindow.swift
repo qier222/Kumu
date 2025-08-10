@@ -16,15 +16,15 @@ public struct DebugWindow: View {
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 8) {
-        Circle()
-          .fill(accessibilityStatusColor)
-          .frame(width: 8, height: 8)
-        Text("辅助功能权限")
-          .font(.caption)
-          .foregroundColor(.secondary)
-
-        Spacer()
+      VStack(spacing: 8) {
+        HStack {
+          Circle()
+            .fill(accessibilityStatusColor)
+            .frame(width: 8, height: 8)
+          Text("辅助功能权限")
+            .font(.caption)
+            .foregroundColor(.secondary)
+        }
 
         Text("项目数: \(items.count)")
           .font(.caption)

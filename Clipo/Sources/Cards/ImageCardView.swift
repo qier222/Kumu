@@ -1,10 +1,3 @@
-//
-//  ImageCardView.swift
-//  Clipo
-//
-//  Created by Max on 2025/7/23.
-//
-
 import AppKit
 import SwiftUI
 
