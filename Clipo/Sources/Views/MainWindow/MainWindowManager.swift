@@ -8,19 +8,39 @@ struct MainWindowManager {
 
   private(set) var window: NonactivatingPanel?
 
-  private let windowSize = CGSize(width: 254, height: 800)
-  private let rightMargin: CGFloat = 20
+  private let edgeMargin: CGFloat = 4
 
   @AppStorage(Preferences.panelDockEdge) var panelDockEdge: PanelDockEdge
 
-  private func defaultFrame(on screen: NSScreen) -> NSRect {
-    let screenRect = screen.frame
-    return NSRect(
-      x: screenRect.maxX - windowSize.width - rightMargin,
-      y: (screenRect.height - windowSize.height) / 2 + screenRect.origin.y,
-      width: windowSize.width,
-      height: windowSize.height
-    )
+  private func getWindowRect(on screen: NSScreen) -> NSRect {
+    let visible = screen.visibleFrame
+    let edge = panelDockEdge
+    if edge == .left {
+      return NSRect(
+        x: visible.minX + edgeMargin, y: visible.minY + edgeMargin,
+        width: UISizes.VerticalMainWindowWidth,
+        height: visible.height - edgeMargin)
+    } else if edge == .right {
+      return NSRect(
+        x: visible.maxX - UISizes.VerticalMainWindowWidth - edgeMargin,
+        y: visible.minY + edgeMargin,
+        width: UISizes.VerticalMainWindowWidth,
+        height: visible.height - edgeMargin)
+    } else if edge == .top {
+      return NSRect(
+        x: screen.frame.minX + edgeMargin,
+        y: visible.maxY - UISizes.HorizontalMainWindowHeight - edgeMargin,
+        width: screen.frame.width - edgeMargin * 2,
+        height: UISizes.HorizontalMainWindowHeight
+      )
+    } else {
+      return NSRect(
+        x: screen.frame.minX + edgeMargin,
+        y: screen.frame.minY + edgeMargin,
+        width: screen.frame.width - edgeMargin * 2,
+        height: UISizes.HorizontalMainWindowHeight
+      )
+    }
   }
 
   mutating func createIfNeeded(modelContainer: ModelContainer, appState: AppState) {
@@ -30,7 +50,7 @@ struct MainWindowManager {
       return
     }
 
-    let windowRect = defaultFrame(on: screen)
+    let windowRect = getWindowRect(on: screen)
 
     if window == nil {
       let panel = NonactivatingPanel(
@@ -40,7 +60,7 @@ struct MainWindowManager {
         defer: false
       )
 
-      panel.level = .floating
+      panel.level = .statusBar
       panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
       panel.isOpaque = false
       panel.backgroundColor = .clear
@@ -140,15 +160,16 @@ struct MainWindowManager {
     let desiredY: CGFloat = {
       let y =
         referenceWindow?.frame.origin.y
-        ?? (targetScreenFrame.midY - windowSize.height / 2)
-      return min(max(y, targetScreenFrame.minY), targetScreenFrame.maxY - windowSize.height)
+        ?? (targetScreenFrame.midY - UISizes.HorizontalMainWindowHeight / 2)
+      return min(
+        max(y, targetScreenFrame.minY), targetScreenFrame.maxY - UISizes.HorizontalMainWindowHeight)
     }()
 
     let targetFrame = NSRect(
-      x: targetScreenFrame.maxX - windowSize.width - rightMargin,
+      x: targetScreenFrame.maxX - UISizes.VerticalMainWindowWidth - edgeMargin,
       y: desiredY,
-      width: windowSize.width,
-      height: windowSize.height
+      width: UISizes.VerticalMainWindowWidth,
+      height: UISizes.HorizontalMainWindowHeight
     )
 
     if let window = self.window {
@@ -159,23 +180,4 @@ struct MainWindowManager {
     }
   }
 
-  mutating func setY(_ y: CGFloat, on screen: NSScreen? = nil, animated: Bool = true) {
-    guard let window = self.window else {
-      logger.warning("⚠️ 主面板未初始化，无法设置位置")
-      return
-    }
-
-    let screen = screen ?? (window.screen ?? NSScreen.main)
-    guard let screen = screen else { return }
-
-    let frame = NSRect(
-      x: screen.frame.maxX - windowSize.width - rightMargin,
-      y: min(max(y, screen.frame.minY), screen.frame.maxY - windowSize.height),
-      width: windowSize.width,
-      height: windowSize.height
-    )
-
-    window.setFrame(frame, display: true, animate: animated)
-    logger.info("📍 设置面板位置: \(frame.debugDescription)")
-  }
 }
