@@ -23,10 +23,6 @@ struct ClipoApp: App {
   }
 
   var body: some Scene {
-    // WindowGroup("主窗口", id: "main") {
-    //   // 没有主窗口
-    // }
-
     WindowGroup("调试", id: "debug") {
       DebugWindow()
         .environment(appState)
@@ -38,7 +34,6 @@ struct ClipoApp: App {
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))
     }
-    // .windowStyle(.hiddenTitleBar)
     .windowToolbarStyle(.unified)
     .windowResizability(.contentSize)
   }

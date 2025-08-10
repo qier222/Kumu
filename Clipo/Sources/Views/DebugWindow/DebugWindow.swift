@@ -5,6 +5,7 @@ import SwiftUI
 public struct DebugWindow: View {
   @Environment(AppState.self) private var appState
   @Environment(\.modelContext) private var modelContext
+  @Environment(\.openWindow) private var openWindow
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
 
@@ -46,7 +47,7 @@ public struct DebugWindow: View {
             storage.truncate()
           }
           Button("打开偏好设置") {
-            NSApp.sendAction(#selector(AppDelegate.showPreferencesWindow(_:)), to: nil, from: nil)
+            openWindow(id: "preferences")
           }
         }
         .buttonStyle(.borderedProminent)
