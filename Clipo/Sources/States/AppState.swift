@@ -9,6 +9,7 @@ class AppState {
   var clipboardMonitor: ClipboardMonitor?
   var pasteService = PasteService()
   var appFilterService: AppFilterService?
+  var mainWindowManager = MainWindowManager()
 
   func setupClipboardMonitor(modelContainer: ModelContainer) {
     logger.info("🔧 开始设置剪贴板监控器...")

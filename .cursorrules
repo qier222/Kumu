@@ -6,3 +6,4 @@
 - 适当的将文件拆分
 - 打印日志前面加上 Emoji 符号  
 - 永远不要执行 git 命令
+- Build 命令统一用 `xcodebuild -workspace Clipo.xcworkspace -scheme Clipo -configuration Debug -destination 'platform=macOS' build | cat`

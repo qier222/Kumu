@@ -34,7 +34,6 @@ public struct MainWindow: View {
     .background(
       VisualEffectView(material: .menu, blendingMode: .behindWindow)
     )
-    // .background(.white.opacity(0.1))
     .cornerRadius(26)
     .preferredColorScheme(.light)
   }

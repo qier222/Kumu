@@ -36,12 +36,12 @@ public struct DebugWindow: View {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
           Button("移动到另一个屏幕") {
-            NSApp.sendAction(#selector(AppDelegate.movePanelToNextScreen(_:)), to: nil, from: nil)
+            appState.mainWindowManager.moveToNextScreen()
           }
           Button("请求辅助功能权限") {
             appState.pasteService.requestAccessibilityPermission()
           }
-          Button("清空剪贴板") {
+          Button("清空剪贴板历史记录") {
             let storage = ClipboardStorage(context: modelContext)
             storage.truncate()
           }
