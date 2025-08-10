@@ -27,6 +27,15 @@ struct PreferencesKey<Value> {
   }
 }
 
+// 为 RawRepresentable(String) 的类型（例如枚举）提供专门初始化，注册其 rawValue
+extension PreferencesKey where Value: RawRepresentable, Value.RawValue == String {
+  init(_ rawValue: String, defaultValue: Value) {
+    self.rawValue = rawValue
+    self.defaultValue = defaultValue
+    UserDefaults.standard.register(defaults: [rawValue: defaultValue.rawValue])
+  }
+}
+
 extension UserDefaults {
   func value<T>(for key: PreferencesKey<T>) -> T {
     object(forKey: key.rawValue) as? T ?? key.defaultValue
@@ -34,6 +43,21 @@ extension UserDefaults {
 
   func set<T>(_ value: T, for key: PreferencesKey<T>) {
     set(value, forKey: key.rawValue)
+  }
+}
+
+// 为 RawRepresentable(String) 的类型提供取值与存值的泛型特化，使用 rawValue 与字符串互转
+extension UserDefaults {
+  func value<T>(for key: PreferencesKey<T>) -> T where T: RawRepresentable, T.RawValue == String {
+    if let raw = string(forKey: key.rawValue), let converted = T(rawValue: raw) {
+      return converted
+    }
+    return key.defaultValue
+  }
+
+  func set<T>(_ value: T, for key: PreferencesKey<T>)
+  where T: RawRepresentable, T.RawValue == String {
+    set(value.rawValue, forKey: key.rawValue)
   }
 }
 
@@ -63,6 +87,12 @@ extension AppStorage where Value == Double {
 
 extension AppStorage where Value == Data {
   init(_ key: PreferencesKey<Data>, store: UserDefaults? = nil) {
+    self.init(wrappedValue: key.defaultValue, key.rawValue, store: store)
+  }
+}
+
+extension AppStorage where Value: RawRepresentable, Value.RawValue == String {
+  init(_ key: PreferencesKey<Value>, store: UserDefaults? = nil) {
     self.init(wrappedValue: key.defaultValue, key.rawValue, store: store)
   }
 }

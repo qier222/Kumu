@@ -10,10 +10,6 @@ public struct MainWindow: View {
 
   public init() {}
 
-  private func openPreferences() {
-    NSApp.sendAction(#selector(AppDelegate.showPreferencesWindow(_:)), to: nil, from: nil)
-  }
-
   public var body: some View {
     VStack(spacing: 0) {
       ScrollView {

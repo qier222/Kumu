@@ -4,12 +4,14 @@ import SwiftData
 import SwiftUI
 
 struct MainWindowManager {
-  private let logger = Logger(label: "clipo.mainwindow.manager")
+  private let logger = Logger(label: "clipo.main-window.manager")
 
   private(set) var window: NonactivatingPanel?
 
   private let windowSize = CGSize(width: 254, height: 800)
   private let rightMargin: CGFloat = 20
+
+  @AppStorage(Preferences.panelDockEdge) var panelDockEdge: PanelDockEdge
 
   private func defaultFrame(on screen: NSScreen) -> NSRect {
     let screenRect = screen.frame
