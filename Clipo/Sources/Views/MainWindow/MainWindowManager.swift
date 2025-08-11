@@ -44,12 +44,17 @@ struct MainWindowManager {
   }
 
   mutating func createIfNeeded(modelContainer: ModelContainer, appState: AppState) {
-    guard let screen = NSScreen.screens.first(where: { $0 != NSScreen.main }) ?? NSScreen.main
+    let screens = NSScreen.screens
+    guard
+      let screen =
+        (screens.first(where: { $0.localizedName.localizedCaseInsensitiveContains("DELL") })
+          ?? screens.first(where: { $0 != NSScreen.main }))
     else {
       logger.error("❌ 无法找到合适的屏幕")
       return
     }
 
+    logger.info("🖥️ 目标屏幕: \(screen.localizedName)")
     let windowRect = getWindowRect(on: screen)
 
     if window == nil {
@@ -78,7 +83,6 @@ struct MainWindowManager {
     logger.info("🪟 主面板已创建/更新")
   }
 
-  // 在停靠方向变化时，仅更新窗口的 frame，避免重建 NSHostingView
   func updateWindowFrameForDockEdgeChange() {
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法更新窗口尺寸")
@@ -197,5 +201,4 @@ struct MainWindowManager {
       logger.warning("⚠️ 主面板未初始化，无法移动")
     }
   }
-
 }

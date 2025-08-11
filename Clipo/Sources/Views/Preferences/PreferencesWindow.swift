@@ -23,12 +23,11 @@ struct PreferencesWindow: View {
           }
         }
       }
-      .navigationTitle("设置")
       .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
     } detail: {
       preferenceView(for: selectedTab ?? .general)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("设置")
+        .navigationTitle(selectedTab?.title ?? "偏好设置")
     }
     .navigationSplitViewColumnWidth(.infinity)
     .frame(width: 720, height: 600)
