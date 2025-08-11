@@ -10,6 +10,7 @@ struct GeneralPreferencesView: View {
   @AppStorage(Preferences.launchAtLogin) private var launchAtLogin: Bool
   @AppStorage(Preferences.showInMenuBar) private var showInMenuBar: Bool
   @AppStorage(Preferences.playSound) private var playSound: Bool
+  @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   var body: some View {
 
@@ -24,6 +25,19 @@ struct GeneralPreferencesView: View {
             SettingToggleRow(title: "显示在菜单栏", isOn: $showInMenuBar)
             Divider()
             SettingToggleRow(title: "音效", isOn: $playSound)
+            Divider()
+            SettingSelectorRow(
+              title: "面板停靠位置",
+              selection: $panelDockEdge,
+              options: [.left, .right, .top, .bottom]
+            ) { edge in
+              switch edge {
+              case .left: "左侧"
+              case .right: "右侧"
+              case .top: "顶部"
+              case .bottom: "底部"
+              }
+            }
           }
           .padding(.horizontal, 5)
           .padding(.vertical, -5)

@@ -9,7 +9,7 @@ enum Preferences {
     "panelDockEdge", defaultValue: .left)
 }
 
-enum PanelDockEdge: String, Codable {
+enum PanelDockEdge: String, Codable, Hashable {
   case top
   case bottom
   case left
