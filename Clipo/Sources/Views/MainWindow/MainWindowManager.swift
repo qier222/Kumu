@@ -148,7 +148,7 @@ struct MainWindowManager {
     window.setFrame(newRect, display: true, animate: true)
   }
 
-  mutating func show(animated: Bool = false) {
+  func show(animated: Bool = true) {
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法显示")
       return
@@ -204,7 +204,7 @@ struct MainWindowManager {
     logger.info("👁️ 已显示主面板")
   }
 
-  mutating func hide(animated: Bool = false) {
+  func hide(animated: Bool = true) {
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法隐藏")
       return
@@ -250,36 +250,27 @@ struct MainWindowManager {
       opacityAnim.duration = 0.2
       opacityAnim.timingFunction = CAMediaTimingFunction(name: .easeIn)
 
-      // 使用 CAAnimationDelegate 避免捕获 self
-      class HideCompletionProxy: NSObject, CAAnimationDelegate {
-        weak var window: NSWindow?
-        let logger: Logger
-        init(window: NSWindow?, logger: Logger) {
-          self.window = window
-          self.logger = logger
-        }
-        func animationDidStop(_: CAAnimation, finished _: Bool) {
-          window?.orderOut(nil)
-          logger.info("🙈 已隐藏主面板")
-        }
-      }
-
       let group = CAAnimationGroup()
       group.animations = [positionAnim, opacityAnim]
       group.duration = 0.2
       group.timingFunction = CAMediaTimingFunction(name: .easeIn)
-      let proxy = HideCompletionProxy(window: window, logger: logger)
-      group.delegate = proxy
-      // 将代理附着到图层，确保生命周期覆盖动画
-      layer.setValue(proxy, forKey: "hideProxy")
+
+      let windowRef: NSWindow? = window
+      let loggerCopy = self.logger
+      CATransaction.begin()
+      CATransaction.setCompletionBlock {
+        windowRef?.orderOut(nil)
+        loggerCopy.info("🙈 已隐藏主面板")
+      }
       layer.add(group, forKey: "hideGroup")
+      CATransaction.commit()
     } else {
       window.orderOut(nil)
       logger.info("🙈 已隐藏主面板")
     }
   }
 
-  mutating func toggle(animated: Bool = false) {
+  func toggle(animated: Bool = true) {
     if window?.isVisible == true {
       hide(animated: animated)
     } else {

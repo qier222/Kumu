@@ -30,36 +30,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // 注册 Cmd+Shift+V 全局/本地快捷键用于 Toggle 主面板
     GlobalHotkeyService.registerToggleHotkey {
-      var manager = appState.mainWindowManager
-      manager.toggle(animated: true)
-      appState.mainWindowManager = manager
+      appState.mainWindowManager.toggle()
     }
+
+    // 安装主面板的点击外部监控（包含全局与本地），确保切到偏好设置等窗口时隐藏主面板
+    appState.mainWindowClickOutsideMonitor.start(appState: appState)
+    logger.info("🧩 已开启主面板点击外部监控")
   }
 
-  @objc func showPreferencesWindow(_ sender: Any?) {
-    if preferencesWindow == nil {
-      let view = PreferencesWindow()
-        .environment(appState)
-        .modelContainer(for: [ClipRecord.self, FilteredApp.self])
-
-      preferencesWindow = NSWindow(
-        contentRect: NSMakeRect(0, 0, 600, 450),
-        styleMask: [
-          .titled, .closable, .miniaturizable, .fullSizeContentView, .unifiedTitleAndToolbar,
-        ],
-        backing: .buffered,
-        defer: false
-      )
-      preferencesWindow?.isReleasedWhenClosed = false
-      preferencesWindow?.center()
-      preferencesWindow?.titleVisibility = .hidden
-      preferencesWindow?.titlebarAppearsTransparent = true
-      preferencesWindow?.isMovableByWindowBackground = true
-      preferencesWindow?.title = ""
-      preferencesWindow?.contentView = NSHostingView(rootView: view)
-    }
-
-    preferencesWindow?.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
+  func applicationWillTerminate(_ notification: Notification) {
+    appState?.mainWindowClickOutsideMonitor.stop()
   }
 }
