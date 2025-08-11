@@ -22,14 +22,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       return
     }
 
+    // 开始监听剪贴板
     appState.setupClipboardMonitor(modelContainer: modelContainer)
 
-    // 创建并显示主面板（通过 AppState 持有的管理器）
+    // 创建主面板，但不显示
     appState.mainWindowManager.createIfNeeded(modelContainer: modelContainer, appState: appState)
-    appState.mainWindowManager.show(animated: true)
 
-    // 启动时自动打开设置页面
-    // showPreferencesWindow(nil)
+    // 注册 Cmd+Shift+V 全局/本地快捷键用于 Toggle 主面板
+    GlobalHotkeyService.registerToggleHotkey {
+      var manager = appState.mainWindowManager
+      manager.toggle(animated: true)
+      appState.mainWindowManager = manager
+    }
   }
 
   @objc func showPreferencesWindow(_ sender: Any?) {

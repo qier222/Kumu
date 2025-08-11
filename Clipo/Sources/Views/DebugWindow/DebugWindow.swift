@@ -36,9 +36,6 @@ public struct DebugWindow: View {
 
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Button("移动到另一个屏幕") {
-            appState.mainWindowManager.moveToNextScreen()
-          }
           Button("请求辅助功能权限") {
             appState.pasteService.requestAccessibilityPermission()
           }
