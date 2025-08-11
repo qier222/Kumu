@@ -13,48 +13,42 @@ public struct MainWindow: View {
 
   public var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
+    let axes: Axis.Set = isHorizontal ? .horizontal : .vertical
 
-    VStack(spacing: 0) {
+    ScrollView(axes, showsIndicators: false) {
       if isHorizontal {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 8) {
-            ForEach(items) { item in
-              if item.type == .image {
-                ImageCardView(clipboardItem: item)
-              } else {
-                TextCardView(clipboardItem: item)
-              }
-            }
+        LazyHStack(spacing: 8) {
+          ForEach(items, id: \.id) { item in
+            cardView(for: item)
           }
-          .padding(8)
         }
-        .background(.clear)
+        .padding(8)
       } else {
-        ScrollView(.vertical, showsIndicators: false) {
-          VStack(spacing: 8) {
-            ForEach(items) { item in
-              if item.type == .image {
-                ImageCardView(clipboardItem: item)
-              } else {
-                TextCardView(clipboardItem: item)
-              }
-            }
+        LazyVStack(spacing: 8) {
+          ForEach(items, id: \.id) { item in
+            cardView(for: item)
           }
-          .padding(8)
         }
-        .background(.clear)
+        .padding(8)
       }
     }
+    .background(.clear)
     .background(
       VisualEffectView(material: .menu, blendingMode: .behindWindow)
     )
     .cornerRadius(26)
+    .onChange(of: panelDockEdge) { oldValue, newValue in
+      appState.mainWindowManager.updateWindowFrameForDockEdgeChange()
+    }
     .preferredColorScheme(.light)
   }
-}
 
-struct MainWindow_Previews: PreviewProvider {
-  static var previews: some View {
-    MainWindow()
+  @ViewBuilder
+  private func cardView(for item: ClipRecord) -> some View {
+    if item.type == .image {
+      ImageCardView(clipboardItem: item)
+    } else {
+      TextCardView(clipboardItem: item)
+    }
   }
 }
