@@ -1,11 +1,20 @@
 import Foundation
 import SwiftData
 
+enum ClipboardType: String, Codable {
+  case text
+  case image
+  case files
+  case richText
+}
+
 @Model
 final class ClipRecord {
   @Attribute(.unique) var id: UUID
   var type: ClipboardType
   var createdAt: Date
+  var lastPasteAt: Date
+  var pasteCount: Int
   var folder: ClipFolder?
 
   // Source app
@@ -32,6 +41,8 @@ final class ClipRecord {
     id: UUID = UUID(),
     type: ClipboardType,
     createdAt: Date = .now,
+    lastPasteAt: Date = .now,
+    pasteCount: Int = 0,
     folder: ClipFolder? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
@@ -51,52 +62,8 @@ final class ClipRecord {
     self.sourceApp = sourceApp
     self.sourceAppBundleId = sourceAppBundleId
     self.sourceAppIconData = sourceAppIconData
-  }
-}
-
-enum ClipboardType: String, Codable {
-  case text
-  case image
-  case files
-  case richText
-}
-
-// MARK: - ClipRecord 粘贴功能扩展
-extension ClipRecord {
-
-  // 粘贴当前记录到活跃应用
-  func paste(using pasteService: PasteService) -> Bool {
-    switch self.type {
-    case .text:
-      if let textContent = self.textContent {
-        return pasteService.pasteText(textContent)
-      }
-
-    case .image:
-      if let imageThumbnail = self.imageThumbnail {
-        return pasteService.pasteImage(imageThumbnail)
-      }
-
-    case .richText:
-      if let richTextContent = self.richTextContent {
-        return pasteService.pasteRichText(richTextContent)
-      }
-
-    case .files:
-      if let filesPaths = self.filesPaths {
-        return pasteService.pasteFiles(filesPaths)
-      }
-    }
-
-    return false
-  }
-
-  // 使用高级文本插入方法粘贴文本
-  func pasteTextDirect(using pasteService: PasteService) -> Bool {
-    guard self.type == .text, let textContent = self.textContent else {
-      return false
-    }
-
-    return pasteService.insertTextToFocusedElement(textContent)
+    self.lastPasteAt = lastPasteAt
+    self.pasteCount = pasteCount
+    self.folder = folder
   }
 }

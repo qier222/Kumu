@@ -5,7 +5,7 @@ import SwiftUI
 public struct MainWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
-  private var items: [ClipRecord]
+  private var records: [ClipRecord]
   @Environment(AppState.self) private var appState
   @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
@@ -18,15 +18,15 @@ public struct MainWindow: View {
     ScrollView(axes, showsIndicators: false) {
       if isHorizontal {
         LazyHStack(spacing: 8) {
-          ForEach(items, id: \.id) { item in
-            cardView(for: item)
+          ForEach(records, id: \.id) { record in
+            cardView(for: record)
           }
         }
         .padding(8)
       } else {
         LazyVStack(spacing: 8) {
-          ForEach(items, id: \.id) { item in
-            cardView(for: item)
+          ForEach(records, id: \.id) { record in
+            cardView(for: record)
           }
         }
         .padding(8)
@@ -71,23 +71,17 @@ public struct MainWindow: View {
     }
   }
 
-  private func paste(for item: ClipRecord) {
-    let success = item.paste(using: appState.pasteService)
-    if success {
-      print("✅ 成功粘贴内容")
-      appState.mainWindowManager.hide()
-    } else {
-      print("❌ 粘贴失败")
-    }
+  private func paste(for record: ClipRecord) {
+    _ = appState.pasteService.paste(record, context: modelContext)
   }
 
   private func pasteAsPlainText(for item: ClipRecord) {
-    let success = item.pasteTextDirect(using: appState.pasteService)
-    if success {
-      print("✅ 成功直接插入文本")
-      appState.mainWindowManager.hide()
-    } else {
-      print("❌ 直接插入文本失败")
-    }
+    // let success = item.pasteTextDirect(using: appState.pasteService)
+    // if success {
+    //   print("✅ 成功直接插入文本")
+    //   appState.mainWindowManager.hide()
+    // } else {
+    //   print("❌ 直接插入文本失败")
+    // }
   }
 }

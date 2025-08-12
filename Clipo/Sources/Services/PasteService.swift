@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import Carbon
 import Logging
+import SwiftData
 
 @Observable
 class PasteService {
@@ -33,8 +34,56 @@ class PasteService {
     _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
   }
 
+  // 统一对外粘贴入口
+  func paste(_ record: ClipRecord, context: ModelContext) -> Bool {
+    let success: Bool
+    switch record.type {
+    case .text:
+      guard let text = record.textContent else {
+        logger.error("❌ 该文本记录无内容，无法粘贴")
+        return false
+      }
+      success = pasteText(text)
+    case .image:
+      if let data = record.imageThumbnail {
+        success = pasteImage(data)
+      } else {
+        logger.error("❌ 找不到图片数据，无法粘贴")
+        return false
+      }
+    case .files:
+      if let paths = record.filesPaths, !paths.isEmpty {
+        success = pasteFiles(paths)
+      } else {
+        logger.error("❌ 找不到文件路径，无法粘贴")
+        return false
+      }
+    case .richText:
+      if let rtf = record.richTextContent {
+        success = pasteRichText(rtf)
+      } else {
+        logger.error("❌ 找不到富文本数据，无法粘贴")
+        return false
+      }
+    }
+
+    if success {
+      do {
+        try context.transaction {
+          record.lastPasteAt = .now
+          record.pasteCount += 1
+        }
+        logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
+      } catch {
+        logger.error("❌ 更新粘贴统计失败: \(error)")
+      }
+    }
+
+    return success
+  }
+
   // 粘贴文本内容到当前活跃的应用
-  func pasteText(_ text: String) -> Bool {
+  private func pasteText(_ text: String) -> Bool {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
       return false
@@ -54,7 +103,7 @@ class PasteService {
   }
 
   // 粘贴图片内容到当前活跃的应用
-  func pasteImage(_ imageData: Data) -> Bool {
+  private func pasteImage(_ imageData: Data) -> Bool {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
       return false
@@ -80,7 +129,7 @@ class PasteService {
   }
 
   // 粘贴富文本内容到当前活跃的应用
-  func pasteRichText(_ richTextData: Data) -> Bool {
+  private func pasteRichText(_ richTextData: Data) -> Bool {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
       return false
@@ -100,7 +149,7 @@ class PasteService {
   }
 
   // 粘贴文件路径到当前活跃的应用（作为文本）
-  func pasteFiles(_ filePaths: [String]) -> Bool {
+  private func pasteFiles(_ filePaths: [String]) -> Bool {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
       return false
@@ -157,6 +206,7 @@ class PasteService {
     let result = AXUIElementCopyAttributeValue(
       systemWide, kAXFocusedApplicationAttribute as CFString, &focusedApp)
 
+    // swiftlint:disable force_cast
     if result == .success, let app = focusedApp {
       var focusedElement: CFTypeRef?
       let elementResult = AXUIElementCopyAttributeValue(
@@ -167,6 +217,7 @@ class PasteService {
         return (element as! AXUIElement)
       }
     }
+    // swiftlint:enable force_cast
 
     logger.warning("⚠️ 无法获取当前焦点元素")
     return nil
