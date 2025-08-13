@@ -46,6 +46,9 @@ public struct DebugWindow: View {
           Button("打开偏好设置") {
             openWindow(id: "preferences")
           }
+          Button("清空 UserDefaults") {
+            UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
+          }
         }
         .buttonStyle(.borderedProminent)
       }

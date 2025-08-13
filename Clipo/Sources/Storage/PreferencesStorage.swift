@@ -1,33 +1,31 @@
 import Foundation
 import SwiftUI
 
-struct FilteredApp: Codable, Hashable {
-  let bundleId: String
-  var name: String
-  var createdAt: Date
-
-  init(bundleId: String, name: String) {
-    self.bundleId = bundleId
-    self.name = name
-    self.createdAt = .now
-  }
-}
-
 enum Preferences {
-  static let launchAtLogin = PreferencesKey<Bool>("launchAtLogin", defaultValue: false)
-  static let showInMenuBar = PreferencesKey<Bool>("showInMenuBar", defaultValue: true)
-  static let playSound = PreferencesKey<Bool>("playSound", defaultValue: true)
+  static let launchAtLogin = PreferencesKey<Bool>(
+    "launchAtLogin", defaultValue: PreferencesDefaults.launchAtLogin)
+  static let showInMenuBar = PreferencesKey<Bool>(
+    "showInMenuBar", defaultValue: PreferencesDefaults.showInMenuBar)
+  static let playSound = PreferencesKey<Bool>(
+    "playSound", defaultValue: PreferencesDefaults.playSound)
   static let panelDockEdge = PreferencesKey<PanelDockEdge>(
-    "panelDockEdge", defaultValue: .left)
+    "panelDockEdge", defaultValue: PreferencesDefaults.panelDockEdge)
   static let filteredApps: PreferencesKey<Data> = {
-    // 单一来源：默认过滤应用列表仅定义在此处
-    let defaults: [FilteredApp] = [
-      FilteredApp(bundleId: "com.1password.1password", name: "1Password"),
-      FilteredApp(bundleId: "com.apple.Passwords", name: "密码"),
-    ]
+    let defaults: [FilteredApp] = PreferencesDefaults.filteredApps
     let data = (try? JSONEncoder().encode(defaults)) ?? Data()
     return PreferencesKey<Data>("filteredApps", defaultValue: data)
   }()
+}
+
+struct PreferencesDefaults {
+  static let launchAtLogin = false
+  static let showInMenuBar = true
+  static let playSound = true
+  static let panelDockEdge: PanelDockEdge = .left
+  static let filteredApps: [FilteredApp] = [
+    FilteredApp(bundleId: "com.1password.1password", name: "1Password"),
+    FilteredApp(bundleId: "com.apple.Passwords", name: "密码"),
+  ]
 }
 
 enum PanelDockEdge: String, Codable, Hashable {
@@ -37,6 +35,12 @@ enum PanelDockEdge: String, Codable, Hashable {
   case right
 }
 
+struct FilteredApp: Codable, Hashable {
+  let bundleId: String
+  var name: String
+}
+
+// 下面的是 UserDefaults 的封装
 struct PreferencesKey<Value> {
   let rawValue: String
   let defaultValue: Value
