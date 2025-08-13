@@ -10,12 +10,14 @@ class ClipboardMonitor {
   private let modelContext: ModelContext
   private let logger = Logger(label: "clipo.clipboard-monitor")
   private let appFilterService: AppFilterService
+  private let clipboardStorage: ClipboardStorage
 
   var isMonitoring: Bool = false
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
     self.appFilterService = AppFilterService()
+    self.clipboardStorage = ClipboardStorage(context: modelContext)
   }
 
   func startMonitoring(interval: TimeInterval = 0.5) {
@@ -99,8 +101,6 @@ class ClipboardMonitor {
       return
     }
 
-    let storage = ClipboardStorage(context: modelContext)
-
     let textContent = pasteboard.string(forType: .string)
     let imageData = pasteboard.data(forType: .tiff)
     let filesPaths = pasteboard.data(forType: .fileURL)
@@ -110,7 +110,8 @@ class ClipboardMonitor {
     )
 
     if let textContent = textContent {
-      storage.addText(textContent, source: source)
+      SoundEffectService.shared.playCopySoundEffect()
+      clipboardStorage.addText(textContent, source: source)
     } else {
       logger.info("⚠️ 没有找到可保存的内容")
     }
