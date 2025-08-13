@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import Logging
 
 struct GlobalHotkeyService {
-  private static let logger = Logger(label: "clipo.hotkey")
+  private static let logger = Logger(label: "com.getclipo.hotkey")
 
   private static var hotKeyRef: EventHotKeyRef?
   private static var eventHandlerRef: EventHandlerRef?

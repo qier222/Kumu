@@ -5,7 +5,7 @@ import SwiftData
 import SwiftUI
 
 struct MainWindowManager {
-  private let logger = Logger(label: "clipo.main-window.manager")
+  private let logger = Logger(label: "com.getclipo.main-window.manager")
 
   private(set) var window: NonactivatingPanel?
   private var contentContainer: NSView?

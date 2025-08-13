@@ -2,7 +2,7 @@ import AppKit
 import Logging
 
 struct MainWindowClickOutsideMonitor {
-  private let logger = Logger(label: "clipo.main-window.click-outside-monitor")
+  private let logger = Logger(label: "com.getclipo.main-window.click-outside-monitor")
   private var outsideClickMonitor: Any?
   private var localClickMonitor: Any?
 

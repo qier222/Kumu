@@ -10,3 +10,4 @@
 - 使用 SwiftData 时，用 transaction 而不是 save
 - UserDefaults 使用 PreferencesStorage.swift 而不是直接使用 UserDefaults
 - 应用名字叫 Clipo，域名是 getclipo.com
+- Logger 里面的 label 参数统一用 `com.getclipo.` 开头

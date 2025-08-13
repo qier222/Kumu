@@ -5,7 +5,7 @@ import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate {
   private var preferencesWindow: NSWindow?
-  private let logger = Logger(label: "clipo.app.delegate")
+  private let logger = Logger(label: "com.getclipo.app-delegate")
   var modelContainer: ModelContainer?
   var appState: AppState?
 

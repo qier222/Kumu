@@ -5,7 +5,7 @@ import Logging
 final class SoundEffectService {
   static let shared = SoundEffectService()
 
-  private let logger = Logger(label: "clipo.sound-effect-service")
+  private let logger = Logger(label: "com.getclipo.sound-effect-service")
   private var isPlaySoundEnabled: Bool
   private var copySound: NSSound?
   private var defaultsObserver: NSObjectProtocol?

@@ -6,6 +6,7 @@ enum ClipboardType: String, Codable {
   case image
   case files
   case richText
+  case color
 }
 
 @Model
@@ -29,6 +30,7 @@ final class ClipRecord {
   var imageThumbnail: Data?
   var imageHeight: Int?
   var imageWidth: Int?
+  var imageFilePath: String?
 
   // File card
   var filesPaths: [String]?

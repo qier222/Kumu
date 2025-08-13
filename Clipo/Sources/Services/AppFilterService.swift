@@ -4,7 +4,7 @@ import Observation
 
 @Observable
 class AppFilterService {
-  private let logger = Logger(label: "clipo.app-filter")
+  private let logger = Logger(label: "com.getclipo.app-filter")
 
   var filteredApps: [FilteredApp] = []
 

@@ -5,7 +5,7 @@ import SwiftUI
 
 @Observable
 class AppState {
-  private let logger = Logger(label: "clipo.app.state")
+  private let logger = Logger(label: "com.getclipo.app-state")
   var clipboardMonitor: ClipboardMonitor?
   var pasteService = PasteService()
   var appFilterService: AppFilterService?

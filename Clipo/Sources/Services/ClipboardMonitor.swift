@@ -8,7 +8,7 @@ class ClipboardMonitor {
   private var timer: Timer?
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
   private let modelContext: ModelContext
-  private let logger = Logger(label: "clipo.clipboard-monitor")
+  private let logger = Logger(label: "com.getclipo.clipboard-monitor")
   private let appFilterService: AppFilterService
   private let clipboardStorage: ClipboardStorage
 

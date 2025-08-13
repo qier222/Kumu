@@ -6,7 +6,7 @@ import SwiftData
 
 @Observable
 class PasteService {
-  private let logger = Logger(label: "clipo.paste-service")
+  private let logger = Logger(label: "com.getclipo.paste-service")
 
   // 检查是否有辅助功能权限
   func checkAccessibilityPermission() -> Bool {
@@ -36,6 +36,11 @@ class PasteService {
 
   // 统一对外粘贴入口
   func paste(_ record: ClipRecord, context: ModelContext) -> Bool {
+    guard checkAccessibilityPermission() else {
+      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
+      return false
+    }
+
     let success: Bool
     switch record.type {
     case .text:
@@ -65,6 +70,13 @@ class PasteService {
         logger.error("❌ 找不到富文本数据，无法粘贴")
         return false
       }
+    case .color:
+      if let text = record.textContent {
+        success = pasteText(text)
+      } else {
+        logger.error("❌ 找不到颜色数据，无法粘贴")
+        return false
+      }
     }
 
     if success {
@@ -84,11 +96,6 @@ class PasteService {
 
   // 粘贴文本内容到当前活跃的应用
   private func pasteText(_ text: String) -> Bool {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
-      return false
-    }
-
     logger.info("📝 开始粘贴文本内容: \(text.prefix(50))...")
 
     // 将文本设置到剪贴板
@@ -104,11 +111,6 @@ class PasteService {
 
   // 粘贴图片内容到当前活跃的应用
   private func pasteImage(_ imageData: Data) -> Bool {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
-      return false
-    }
-
     logger.info("🖼️ 开始粘贴图片内容...")
 
     // 将图片设置到剪贴板
@@ -130,11 +132,6 @@ class PasteService {
 
   // 粘贴富文本内容到当前活跃的应用
   private func pasteRichText(_ richTextData: Data) -> Bool {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
-      return false
-    }
-
     logger.info("📄 开始粘贴富文本内容...")
 
     // 将富文本设置到剪贴板
@@ -150,11 +147,6 @@ class PasteService {
 
   // 粘贴文件路径到当前活跃的应用（作为文本）
   private func pasteFiles(_ filePaths: [String]) -> Bool {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
-      return false
-    }
-
     logger.info("📁 开始粘贴文件路径: \(filePaths)")
 
     // 将文件路径作为文本粘贴

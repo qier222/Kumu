@@ -5,7 +5,7 @@ import SwiftUI
 
 @main
 struct ClipoApp: App {
-  private let logger = Logger(label: "clipo.app")
+  private let logger = Logger(label: "com.getclipo.app")
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
   @State var appState = AppState()
 

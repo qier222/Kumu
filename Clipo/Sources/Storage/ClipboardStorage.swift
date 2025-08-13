@@ -10,7 +10,7 @@ struct ClipRecordSource {
 
 struct ClipboardStorage {
   let context: ModelContext
-  private let logger = Logger(label: "clipo.clipboard-storage")
+  private let logger = Logger(label: "com.getclipo.clipboard-storage")
 
   init(context: ModelContext) {
     self.context = context
