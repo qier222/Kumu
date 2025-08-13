@@ -1,5 +1,6 @@
 import AppKit
 import Logging
+import Observation
 import SwiftData
 
 @Observable
@@ -14,7 +15,7 @@ class ClipboardMonitor {
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
-    self.appFilterService = AppFilterService(modelContext: modelContext)
+    self.appFilterService = AppFilterService()
   }
 
   func startMonitoring(interval: TimeInterval = 0.5) {

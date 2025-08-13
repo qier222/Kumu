@@ -1,12 +1,33 @@
 import Foundation
 import SwiftUI
 
+struct FilteredApp: Codable, Hashable {
+  let bundleId: String
+  var name: String
+  var createdAt: Date
+
+  init(bundleId: String, name: String) {
+    self.bundleId = bundleId
+    self.name = name
+    self.createdAt = .now
+  }
+}
+
 enum Preferences {
   static let launchAtLogin = PreferencesKey<Bool>("launchAtLogin", defaultValue: false)
   static let showInMenuBar = PreferencesKey<Bool>("showInMenuBar", defaultValue: true)
   static let playSound = PreferencesKey<Bool>("playSound", defaultValue: true)
   static let panelDockEdge = PreferencesKey<PanelDockEdge>(
     "panelDockEdge", defaultValue: .left)
+  static let filteredApps: PreferencesKey<Data> = {
+    // 单一来源：默认过滤应用列表仅定义在此处
+    let defaults: [FilteredApp] = [
+      FilteredApp(bundleId: "com.1password.1password", name: "1Password"),
+      FilteredApp(bundleId: "com.apple.Passwords", name: "密码"),
+    ]
+    let data = (try? JSONEncoder().encode(defaults)) ?? Data()
+    return PreferencesKey<Data>("filteredApps", defaultValue: data)
+  }()
 }
 
 enum PanelDockEdge: String, Codable, Hashable {
@@ -49,9 +70,7 @@ extension UserDefaults {
 // 为 RawRepresentable(String) 的类型提供取值与存值的泛型特化，使用 rawValue 与字符串互转
 extension UserDefaults {
   func value<T>(for key: PreferencesKey<T>) -> T where T: RawRepresentable, T.RawValue == String {
-    if let raw = string(forKey: key.rawValue), let converted = T(rawValue: raw) {
-      return converted
-    }
+    if let raw = string(forKey: key.rawValue), let converted = T(rawValue: raw) { return converted }
     return key.defaultValue
   }
 
@@ -94,5 +113,23 @@ extension AppStorage where Value == Data {
 extension AppStorage where Value: RawRepresentable, Value.RawValue == String {
   init(_ key: PreferencesKey<Value>, store: UserDefaults? = nil) {
     self.init(wrappedValue: key.defaultValue, key.rawValue, store: store)
+  }
+}
+
+enum PreferencesJSON {
+  static func load<T: Decodable>(_ key: PreferencesKey<Data>, as type: T.Type) -> T? {
+    guard let data = UserDefaults.standard.data(forKey: key.rawValue), !data.isEmpty else {
+      return nil
+    }
+    do { return try JSONDecoder().decode(T.self, from: data) } catch { return nil }
+  }
+
+  static func save<T: Encodable>(_ value: T, to key: PreferencesKey<Data>) {
+    do {
+      let data = try JSONEncoder().encode(value)
+      UserDefaults.standard.set(data, forKey: key.rawValue)
+    } catch {
+      // 忽略写入错误
+    }
   }
 }

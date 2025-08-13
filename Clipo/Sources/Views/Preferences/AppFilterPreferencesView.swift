@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-// MARK: - 偏好设置窗口中的应用过滤页面
 struct AppFilterPreferencesView: View {
   @Environment(AppState.self) private var appState
 
@@ -21,15 +20,18 @@ struct AppFilterPreferencesView: View {
             HStack {
               Spacer()
 
-              Button(action: {
-                isShowingAddAppDialog = true
-              }) {
-                HStack(spacing: 6) {
-                  Image(systemName: "plus")
-                  Text("添加应用")
+              Button(
+                action: {
+                  isShowingAddAppDialog = true
+                },
+                label: {
+                  HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                    Text("添加应用")
+                  }
+                  .font(.system(size: 13, weight: .medium))
                 }
-                .font(.system(size: 13, weight: .medium))
-              }
+              )
               .buttonStyle(.borderedProminent)
             }
 
@@ -58,12 +60,14 @@ struct AppFilterPreferencesView: View {
           }
           .padding(20)
         }
-        .sheet(isPresented: $isShowingAddAppDialog) {
-          AddAppFilterDialog(
-            appFilterService: appFilterService,
-            isPresented: $isShowingAddAppDialog
-          )
-        }
+        .sheet(
+          isPresented: $isShowingAddAppDialog,
+          content: {
+            AddAppFilterDialog(
+              appFilterService: appFilterService,
+              isPresented: $isShowingAddAppDialog
+            )
+          })
       } else {
         VStack(spacing: 12) {
           ProgressView()
@@ -71,79 +75,6 @@ struct AppFilterPreferencesView: View {
             .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-    }
-  }
-}
-
-// 保持向后兼容的原始组件
-struct AppFilterSettingsView: View {
-  @Environment(AppState.self) private var appState
-  @State private var isShowingAddAppDialog = false
-
-  private var appFilterService: AppFilterService? {
-    appState.appFilterService
-  }
-
-  var body: some View {
-    VStack(spacing: 12) {
-      // 标题
-      HStack {
-        Text("应用过滤设置")
-          .font(.headline)
-
-        Spacer()
-
-        Button(action: {
-          isShowingAddAppDialog = true
-        }) {
-          Image(systemName: "plus.circle.fill")
-            .foregroundColor(.blue)
-        }
-        .buttonStyle(.plain)
-      }
-
-      // 说明文字
-      Text("被过滤的应用复制内容时不会被 Clipo 记录")
-        .font(.caption)
-        .foregroundColor(.secondary)
-        .multilineTextAlignment(.leading)
-
-      Divider()
-
-      if let appFilterService = appFilterService {
-        // 过滤应用列表
-        ScrollView {
-          LazyVStack(spacing: 8) {
-            ForEach(appFilterService.filteredApps, id: \.bundleId) { app in
-              AppFilterRow(app: app)
-            }
-          }
-        }
-        .frame(maxHeight: 300)
-
-        if appFilterService.filteredApps.isEmpty {
-          VStack {
-            Image(systemName: "app.badge.checkmark")
-              .font(.largeTitle)
-              .foregroundColor(.secondary)
-            Text("暂无过滤应用")
-              .foregroundColor(.secondary)
-          }
-          .padding()
-        }
-      } else {
-        ProgressView("加载中...")
-          .frame(maxHeight: 300)
-      }
-    }
-    .padding()
-    .sheet(isPresented: $isShowingAddAppDialog) {
-      if let appFilterService = appFilterService {
-        AddAppFilterDialog(
-          appFilterService: appFilterService,
-          isPresented: $isShowingAddAppDialog
-        )
       }
     }
   }
@@ -159,10 +90,8 @@ struct AppFilterRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      // 应用图标
-      if let iconData = app.iconData, !iconData.isEmpty,
-        let nsImage = NSImage(data: iconData)
-      {
+      // 应用图标（运行时动态获取）
+      if let nsImage = AppIconProvider.icon(forBundleId: app.bundleId) {
         Image(nsImage: nsImage)
           .resizable()
           .frame(width: 24, height: 24)
@@ -184,26 +113,22 @@ struct AppFilterRow: View {
 
       Spacer()
 
-      // 启用/禁用切换
-      Toggle("", isOn: .constant(app.isEnabled))
-        .scaleEffect(0.8)
-        .onTapGesture {
-          appFilterService?.toggleAppFilter(app)
-        }
-
       // 删除按钮
-      Button(action: {
-        appFilterService?.removeFilteredApp(app)
-      }) {
-        Image(systemName: "minus.circle.fill")
-          .foregroundColor(.red)
-          .font(.system(size: 16))
-      }
+      Button(
+        action: {
+          appFilterService?.removeFilteredApp(app)
+        },
+        label: {
+          Image(systemName: "minus.circle.fill")
+            .foregroundColor(.red)
+            .font(.system(size: 16))
+        }
+      )
       .buttonStyle(.plain)
     }
     .padding(.horizontal, 12)
     .padding(.vertical, 8)
-    .background(app.isEnabled ? Color.blue.opacity(0.1) : Color.gray.opacity(0.1))
+    .background(Color.blue.opacity(0.1))
     .cornerRadius(8)
   }
 }
@@ -213,48 +138,12 @@ struct AddAppFilterDialog: View {
   @Binding var isPresented: Bool
   @State private var bundleId = ""
   @State private var appName = ""
-  @State private var selectedPresetApp: FilteredAppData?
-
-  private let presetApps = FilteredApp.defaultFilteredApps
+  @State private var selectedPresetApp: FilteredApp?
 
   var body: some View {
     VStack(spacing: 16) {
       Text("添加过滤应用")
         .font(.headline)
-
-      // 预设应用选择
-      VStack(alignment: .leading, spacing: 8) {
-        Text("选择常用应用:")
-          .font(.subheadline)
-          .fontWeight(.medium)
-
-        LazyVGrid(
-          columns: [
-            GridItem(.flexible()),
-            GridItem(.flexible()),
-          ], spacing: 8
-        ) {
-          ForEach(presetApps, id: \.bundleId) { preset in
-            Button(action: {
-              selectedPresetApp = preset
-              bundleId = preset.bundleId
-              appName = preset.name
-            }) {
-              Text(preset.name)
-                .font(.caption)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(
-                  selectedPresetApp?.bundleId == preset.bundleId
-                    ? Color.blue.opacity(0.2)
-                    : Color.gray.opacity(0.1)
-                )
-                .cornerRadius(6)
-            }
-            .buttonStyle(.plain)
-          }
-        }
-      }
 
       Divider()
 

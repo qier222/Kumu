@@ -8,3 +8,5 @@
 - 永远不要执行 git 命令
 - Build 命令统一用 `xcodebuild -workspace Clipo.xcworkspace -scheme Clipo -configuration Debug -destination 'platform=macOS' build | cat`
 - 使用 SwiftData 时，用 transaction 而不是 save
+- UserDefaults 使用 PreferencesStorage.swift 而不是直接使用 UserDefaults
+- 应用名字叫 Clipo，域名是 getclipo.com
