@@ -1,7 +1,9 @@
+import Logging
 import SwiftData
 
 @Observable
 final class Services {
+  private let logger = Logger(label: "com.getclipo.services")
   static var shared: Services!
   let modelContext: ModelContext
 
@@ -16,19 +18,24 @@ final class Services {
   let globalHotkeyService: GlobalHotkeyService
 
   init(modelContainer: ModelContainer) {
+    logger.info("🔧 初始化服务容器")
     self.modelContext = ModelContext(modelContainer)
 
-    self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
-    self.pasteService = PasteService(modelContext: modelContext)
+    // No dependencies
     self.appFilterService = AppFilterService()
-    self.mainWindowManager = MainWindowManager(modelContext: modelContext)
-    self.clickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.soundEffectService = SoundEffectService()
     self.clipboardStorageService = ClipboardStorageService(modelContext: modelContext)
+
+    // Got dependencies
+    self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
+    self.mainWindowManager = MainWindowManager(modelContext: modelContext)
+    self.pasteService = PasteService(modelContext: modelContext)
+    self.clickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService(modelContext: modelContext)
     self.globalHotkeyService = GlobalHotkeyService()
 
     setupDependencies()
+    logger.info("✅ 服务容器初始化完成")
   }
 
   private func setupDependencies() {

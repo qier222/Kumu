@@ -19,6 +19,8 @@ struct ClipoApp: App {
     }
     appDelegate.modelContainer = self.modelContainer
     Services.shared = Services(modelContainer: modelContainer)
+
+    logger.info("✅ Clipo @main init 执行完毕")
   }
 
   var body: some Scene {
