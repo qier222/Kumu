@@ -1,23 +1,29 @@
 import AppKit
 import Logging
 
-struct MainWindowClickOutsideMonitor {
+final class MainWindowClickOutsideMonitor {
   private let logger = Logger(label: "com.getclipo.main-window.click-outside-monitor")
   private var outsideClickMonitor: Any?
   private var localClickMonitor: Any?
 
-  mutating func start(appState: AppState) {
+  weak var mainWindowManager: MainWindowManager?
+
+  init() {
+    start()
+  }
+
+  func start() {
     // 全局鼠标点击：点击主面板外部时隐藏
     if outsideClickMonitor == nil {
       outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
         matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-      ) { [weak appState] _ in
-        guard let appState else { return }
-        let wnd = appState.mainWindowManager.window
+      ) { [weak self] _ in
+        guard let self = self else { return }
+        let wnd = self.mainWindowManager?.window
         guard let wnd, wnd.isVisible else { return }
         let point = NSEvent.mouseLocation
         if !wnd.frame.contains(point) {
-          appState.mainWindowManager.hide(animated: true)
+          mainWindowManager?.hide(animated: true)
         }
       }
       logger.info("🖱️ 已安装外部点击监控")
@@ -27,13 +33,13 @@ struct MainWindowClickOutsideMonitor {
     if localClickMonitor == nil {
       localClickMonitor = NSEvent.addLocalMonitorForEvents(
         matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-      ) { [weak appState] event in
-        guard let appState else { return event }
-        let wnd = appState.mainWindowManager.window
+      ) { [weak self] event in
+        guard let self = self else { return event }
+        let wnd = self.mainWindowManager?.window
         if let wnd, wnd.isVisible {
           let point = NSEvent.mouseLocation
           if !wnd.frame.contains(point) {
-            appState.mainWindowManager.hide(animated: true)
+            mainWindowManager?.hide(animated: true)
           }
         }
         return event
@@ -42,7 +48,7 @@ struct MainWindowClickOutsideMonitor {
     }
   }
 
-  mutating func stop() {
+  func stop() {
     if let outsideClickMonitor {
       NSEvent.removeMonitor(outsideClickMonitor)
       self.outsideClickMonitor = nil

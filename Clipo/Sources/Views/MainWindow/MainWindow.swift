@@ -1,7 +1,6 @@
 import SwiftUI
 
 public struct MainWindow: View {
-  @Environment(AppState.self) private var appState
   @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   public init() {}
@@ -14,7 +13,7 @@ public struct MainWindow: View {
       )
       .cornerRadius(26)
       .onChange(of: panelDockEdge) { _, _ in
-        appState.mainWindowManager.updateWindowFrameForDockEdgeChange()
+        Services.shared.mainWindowManager.updateWindowFrameForDockEdgeChange()
       }
       .preferredColorScheme(.light)
   }

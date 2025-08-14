@@ -3,14 +3,12 @@ import Foundation
 import Logging
 
 final class SoundEffectService {
-  static let shared = SoundEffectService()
-
   private let logger = Logger(label: "com.getclipo.sound-effect-service")
   private var isPlaySoundEnabled: Bool
   private var copySound: NSSound?
   private var defaultsObserver: NSObjectProtocol?
 
-  private init() {
+  init() {
     isPlaySoundEnabled = UserDefaults.standard.value(for: Preferences.playSound)
 
     if let url = Bundle.main.url(forResource: "copy", withExtension: "wav") {

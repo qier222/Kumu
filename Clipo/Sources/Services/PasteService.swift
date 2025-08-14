@@ -4,9 +4,14 @@ import Carbon
 import Logging
 import SwiftData
 
-@Observable
-class PasteService {
+final class PasteService {
   private let logger = Logger(label: "com.getclipo.paste-service")
+  weak var mainWindowManager: MainWindowManager?
+  private let modelContext: ModelContext
+
+  init(modelContext: ModelContext) {
+    self.modelContext = modelContext
+  }
 
   // 检查是否有辅助功能权限
   func checkAccessibilityPermission() -> Bool {
@@ -35,11 +40,13 @@ class PasteService {
   }
 
   // 统一对外粘贴入口
-  func paste(_ record: ClipRecord, context: ModelContext) -> Bool {
+  func paste(_ record: ClipRecord) -> Bool {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
       return false
     }
+
+    mainWindowManager?.hide()
 
     let success: Bool
     switch record.type {
@@ -81,7 +88,7 @@ class PasteService {
 
     if success {
       do {
-        try context.transaction {
+        try modelContext.transaction {
           record.lastPasteAt = .now
           record.pasteCount += 1
         }

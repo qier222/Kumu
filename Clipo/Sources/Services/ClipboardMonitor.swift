@@ -3,21 +3,19 @@ import Logging
 import Observation
 import SwiftData
 
-@Observable
-class ClipboardMonitor {
+final class ClipboardMonitor {
   private var timer: Timer?
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
   private let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.clipboard-monitor")
-  private let appFilterService: AppFilterService
-  private let clipboardStorage: ClipboardStorage
+  weak var appFilterService: AppFilterService?
+  weak var clipboardStorageService: ClipboardStorageService?
+  weak var soundEffectService: SoundEffectService?
 
   var isMonitoring: Bool = false
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
-    self.appFilterService = AppFilterService()
-    self.clipboardStorage = ClipboardStorage(context: modelContext)
   }
 
   func startMonitoring(interval: TimeInterval = 0.5) {
@@ -96,7 +94,7 @@ class ClipboardMonitor {
     logger.info("📱 来源应用: \(source?.name ?? "Unknown") (\(source?.bundleId ?? "Unknown"))")
 
     // 检查应用是否在过滤列表中
-    if appFilterService.shouldFilterApp(bundleId: source?.bundleId) {
+    if appFilterService?.shouldFilterApp(bundleId: source?.bundleId) ?? false {
       logger.info("🚫 应用 \(source?.name ?? "Unknown") 在过滤列表中，跳过保存剪贴板内容")
       return
     }
@@ -110,15 +108,11 @@ class ClipboardMonitor {
     )
 
     if let textContent = textContent {
-      SoundEffectService.shared.playCopySoundEffect()
-      clipboardStorage.addText(textContent, source: source)
+      soundEffectService?.playCopySoundEffect()
+      clipboardStorageService?.addText(textContent, source: source)
     } else {
       logger.info("⚠️ 没有找到可保存的内容")
     }
-  }
-
-  func getAppFilterService() -> AppFilterService {
-    return appFilterService
   }
 
   deinit {

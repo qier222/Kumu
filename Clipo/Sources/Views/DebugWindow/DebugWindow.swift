@@ -3,7 +3,6 @@ import SwiftData
 import SwiftUI
 
 public struct DebugWindow: View {
-  @Environment(AppState.self) private var appState
   @Environment(\.modelContext) private var modelContext
   @Environment(\.openWindow) private var openWindow
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
@@ -12,7 +11,7 @@ public struct DebugWindow: View {
   public init() {}
 
   private var accessibilityStatusColor: Color {
-    appState.pasteService.checkAccessibilityPermission() ? .green : .red
+    Services.shared.pasteService.checkAccessibilityPermission() ? .green : .red
   }
 
   public var body: some View {
@@ -37,11 +36,10 @@ public struct DebugWindow: View {
       VStack(alignment: .leading, spacing: 8) {
         HStack {
           Button("请求辅助功能权限") {
-            appState.pasteService.requestAccessibilityPermission()
+            Services.shared.pasteService.requestAccessibilityPermission()
           }
           Button("清空剪贴板历史记录") {
-            let storage = ClipboardStorage(context: modelContext)
-            storage.truncate()
+            Services.shared.clipboardStorageService.truncate()
           }
           Button("打开偏好设置") {
             openWindow(id: "preferences")

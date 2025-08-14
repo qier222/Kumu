@@ -5,7 +5,6 @@ public struct ClipRecordListView: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var records: [ClipRecord]
-  @Environment(AppState.self) private var appState
   @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   public init() {}
@@ -62,7 +61,7 @@ public struct ClipRecordListView: View {
   }
 
   private func paste(for record: ClipRecord) {
-    _ = appState.pasteService.paste(record, context: modelContext)
+    _ = Services.shared.pasteService.paste(record)
   }
 
   private func pasteAsPlainText(for _: ClipRecord) {

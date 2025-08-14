@@ -10,8 +10,13 @@ final class MainWindowManager {
 
   private(set) var window: NonactivatingPanel?
   private var contentContainer: NSView?
+  private let modelContext: ModelContext
 
   private let edgeMargin: CGFloat = 4
+
+  init(modelContext: ModelContext) {
+    self.modelContext = modelContext
+  }
 
   @AppStorage(Preferences.panelDockEdge) var panelDockEdge: PanelDockEdge
 
@@ -79,7 +84,7 @@ final class MainWindowManager {
     }
   }
 
-  func createIfNeeded(modelContainer: ModelContainer, appState: AppState) {
+  func createIfNeeded() {
     let screens = NSScreen.screens
     guard
       let screen =
@@ -112,8 +117,7 @@ final class MainWindowManager {
     }
 
     let rootView = MainWindow()
-      .environment(appState)
-      .environment(\.modelContext, ModelContext(modelContainer))
+      .environment(\.modelContext, modelContext)
 
     if let panel = window {
       let container = NSView(frame: NSRect(origin: .zero, size: windowRect.size))

@@ -8,19 +8,19 @@ struct ClipRecordSource {
   let iconData: Data
 }
 
-struct ClipboardStorage {
-  let context: ModelContext
+final class ClipboardStorageService {
+  let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.clipboard-storage")
 
-  init(context: ModelContext) {
-    self.context = context
+  init(modelContext: ModelContext) {
+    self.modelContext = modelContext
   }
 
   func addText(_ text: String, source: ClipRecordSource?) {
     logger.info("💾 开始保存文本内容: \(text.prefix(100))...")
 
     do {
-      try context.transaction {
+      try modelContext.transaction {
         let item = ClipRecord(
           type: .text,
           sourceApp: source?.name,
@@ -28,7 +28,7 @@ struct ClipboardStorage {
           sourceAppIconData: source?.iconData,
           textContent: text
         )
-        context.insert(item)
+        modelContext.insert(item)
       }
       logger.info("✅ 文本内容已保存")
     } catch {
@@ -66,8 +66,8 @@ struct ClipboardStorage {
 
   func deleteItem(_ item: ClipRecord) {
     do {
-      try context.transaction {
-        context.delete(item)
+      try modelContext.transaction {
+        modelContext.delete(item)
       }
       logger.info("剪贴板项目已删除")
     } catch {
@@ -77,10 +77,10 @@ struct ClipboardStorage {
 
   func truncate() {
     do {
-      try context.transaction {
-        let items = try context.fetch(FetchDescriptor<ClipRecord>())
+      try modelContext.transaction {
+        let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
         for item in items {
-          context.delete(item)
+          modelContext.delete(item)
         }
       }
     } catch {

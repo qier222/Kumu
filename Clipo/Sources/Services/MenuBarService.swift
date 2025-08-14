@@ -4,18 +4,16 @@ import SwiftData
 import SwiftUI
 
 final class MenuBarService: NSObject {
-  private let logger = Logger(label: "com.getclipo.menu-bar")
+  private let logger = Logger(label: "com.getclipo.service.menu-bar")
   @Environment(\.openWindow) private var openWindow
 
   private var statusItem: NSStatusItem?
   private var resumeTimer: Timer?
 
-  private unowned let appState: AppState
-  private unowned let modelContainer: ModelContainer
+  private unowned let modelContext: ModelContext
 
-  init(appState: AppState, modelContainer: ModelContainer) {
-    self.appState = appState
-    self.modelContainer = modelContainer
+  init(modelContext: ModelContext) {
+    self.modelContext = modelContext
     super.init()
     install()
   }
@@ -47,8 +45,6 @@ final class MenuBarService: NSObject {
     logger.info("📌 菜单栏图标已安装")
   }
 
-  // MARK: - Actions
-
   @objc private func statusItemClicked(_: Any?) {
     guard let event = NSApp.currentEvent else {
       showMainWindow()
@@ -68,8 +64,8 @@ final class MenuBarService: NSObject {
 
   private func showMainWindow() {
     logger.info("🪟 点击菜单栏图标，显示主面板")
-    if !appState.mainWindowManager.isMainWindowVisible {
-      appState.mainWindowManager.show()
+    if !Services.shared.mainWindowManager.isMainWindowVisible {
+      Services.shared.mainWindowManager.show()
     }
   }
 
@@ -171,7 +167,7 @@ final class MenuBarService: NSObject {
 
   private func pause(for interval: TimeInterval?) {
     resumeTimer?.invalidate()
-    appState.clipboardMonitor?.stopMonitoring()
+    Services.shared.clipboardMonitor.stopMonitoring()
     if let interval {
       logger.info("⏸️ 暂停监控，持续 \(interval) 秒")
       resumeTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) {
@@ -185,7 +181,7 @@ final class MenuBarService: NSObject {
 
   private func resumeMonitoring() {
     logger.info("▶️ 恢复剪贴板监控")
-    appState.clipboardMonitor?.startMonitoring()
+    Services.shared.clipboardMonitor.startMonitoring()
     resumeTimer?.invalidate()
     resumeTimer = nil
   }

@@ -1,66 +1,95 @@
-import AppKit
 import Carbon.HIToolbox
 import Logging
+import SwiftData
 
-struct GlobalHotkeyService {
+final class GlobalHotkeyService {
   private static let logger = Logger(label: "com.getclipo.hotkey")
-
-  private static var hotKeyRef: EventHotKeyRef?
   private static var eventHandlerRef: EventHandlerRef?
-  private static var actionHandler: (() -> Void)?
+  private static var hotKeyRef: EventHotKeyRef?
+  private static let hotKeySignature: OSType = OSType(0x434C_504F)  // 'CLPO'
+  private static let hotKeyId: UInt32 = 1
 
-  static func registerToggleHotkey(action: @escaping () -> Void) {
+  init() {
+    registerToggleHotkey()
+  }
+
+  func registerToggleHotkey() {
     unregister()
 
-    actionHandler = action
-
     var eventSpec = EventTypeSpec(
-      eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-    let statusInstall = InstallEventHandler(
-      GetApplicationEventTarget(), hotKeyEventHandler, 1, &eventSpec, nil, &eventHandlerRef)
-    if statusInstall != noErr {
-      logger.error("❌ 安装热键事件处理器失败: \(statusInstall)")
+      eventClass: OSType(kEventClassKeyboard),
+      eventKind: UInt32(kEventHotKeyPressed)
+    )
+
+    let installStatus = InstallEventHandler(
+      GetApplicationEventTarget(),
+      clipoGlobalHotkeyHandler,
+      1,
+      &eventSpec,
+      nil,
+      &Self.eventHandlerRef
+    )
+    if installStatus != noErr {
+      Self.logger.error("❌ 安装热键事件处理器失败: \(installStatus)")
     }
 
-    let hotKeyID = EventHotKeyID(signature: OSType(0x434C_504F) /* 'CLPO' */, id: 1)
+    let hotKeyID = EventHotKeyID(signature: Self.hotKeySignature, id: Self.hotKeyId)
     let modifiers: UInt32 = UInt32(cmdKey) | UInt32(shiftKey)
-    let statusRegister = RegisterEventHotKey(
-      UInt32(kVK_ANSI_V), modifiers, hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
-    if statusRegister == noErr {
-      logger.info("⌨️ 已注册系统级热键 Cmd+Shift+V")
+    let registerStatus = RegisterEventHotKey(
+      UInt32(kVK_ANSI_V),
+      modifiers,
+      hotKeyID,
+      GetApplicationEventTarget(),
+      0,
+      &Self.hotKeyRef
+    )
+    if registerStatus == noErr {
+      Self.logger.info("⌨️ 已注册系统级热键 Cmd+Shift+V")
     } else {
-      logger.error("❌ 注册系统级热键失败: \(statusRegister)")
+      Self.logger.error("❌ 注册系统级热键失败: \(registerStatus)")
     }
   }
 
-  static func unregister() {
-    if let ref = hotKeyRef {
+  func unregister() {
+    if let ref = Self.hotKeyRef {
       UnregisterEventHotKey(ref)
-      hotKeyRef = nil
-      logger.info("🧹 已注销系统级热键")
+      Self.hotKeyRef = nil
+      Self.logger.info("🧹 已注销系统级热键")
     }
-    if let handler = eventHandlerRef {
+    if let handler = Self.eventHandlerRef {
       RemoveEventHandler(handler)
-      eventHandlerRef = nil
+      Self.eventHandlerRef = nil
     }
-    actionHandler = nil
   }
 
   static func handleHotKeyEvent(_ event: EventRef?) {
     guard let event else { return }
-    var hotKeyID = EventHotKeyID()
+
+    var receivedID = EventHotKeyID()
     let status = GetEventParameter(
-      event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-      MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
-    if status == noErr, hotKeyID.signature == OSType(0x434C_504F), hotKeyID.id == 1 {
-      logger.info("🔑 系统级热键触发 Cmd+Shift+V")
-      actionHandler?()
+      event,
+      EventParamName(kEventParamDirectObject),
+      EventParamType(typeEventHotKeyID),
+      nil,
+      MemoryLayout<EventHotKeyID>.size,
+      nil,
+      &receivedID
+    )
+
+    if status == noErr,
+      receivedID.signature == Self.hotKeySignature,
+      receivedID.id == Self.hotKeyId
+    {
+      Self.logger.info("🔑 系统级热键触发 Cmd+Shift+V")
+      Services.shared.mainWindowManager.toggle()
     }
   }
 }
 
-private func hotKeyEventHandler(
-  _ nextHandler: EventHandlerCallRef?, _ event: EventRef?, _ userData: UnsafeMutableRawPointer?
+private func clipoGlobalHotkeyHandler(
+  _ nextHandler: EventHandlerCallRef?,
+  _ event: EventRef?,
+  _ userData: UnsafeMutableRawPointer?
 ) -> OSStatus {
   GlobalHotkeyService.handleHotKeyEvent(event)
   return noErr

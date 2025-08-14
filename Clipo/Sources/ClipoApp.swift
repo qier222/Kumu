@@ -17,9 +17,8 @@ struct ClipoApp: App {
     } catch {
       fatalError("❌ 无法初始化 SwiftData: \(error)")
     }
-    appDelegate.modelContainer = self.modelContainer  // 注入给 AppDelegate
-
-    appDelegate.appState = appState
+    appDelegate.modelContainer = self.modelContainer
+    Services.shared = Services(modelContainer: modelContainer)
   }
 
   var body: some Scene {

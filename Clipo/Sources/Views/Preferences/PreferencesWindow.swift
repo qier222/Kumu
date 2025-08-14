@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct PreferencesWindow: View {
-  @Environment(AppState.self) private var appState
   @State private var selectedTab: PreferenceTab? = .general
 
   var body: some View {

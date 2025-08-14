@@ -2,91 +2,71 @@ import AppKit
 import SwiftUI
 
 struct AppFilterPreferencesView: View {
-  @Environment(AppState.self) private var appState
-
-  private var appFilterService: AppFilterService? {
-    appState.appFilterService
-  }
-
   @State private var isShowingAddAppDialog = false
 
   var body: some View {
     VStack(spacing: 0) {
       // 内容区域
-      if let appFilterService = appFilterService {
-        ScrollView {
-          VStack(spacing: 16) {
-            // 添加应用按钮
-            HStack {
-              Spacer()
+      let filteredApps = Services.shared.appFilterService.filteredApps
+      ScrollView {
+        VStack(spacing: 16) {
+          // 添加应用按钮
+          HStack {
+            Spacer()
 
-              Button(
-                action: {
-                  isShowingAddAppDialog = true
-                },
-                label: {
-                  HStack(spacing: 6) {
-                    Image(systemName: "plus")
-                    Text("添加应用")
-                  }
-                  .font(.system(size: 13, weight: .medium))
+            Button(
+              action: {
+                isShowingAddAppDialog = true
+              },
+              label: {
+                HStack(spacing: 6) {
+                  Image(systemName: "plus")
+                  Text("添加应用")
                 }
-              )
-              .buttonStyle(.borderedProminent)
-            }
-
-            // 过滤应用列表
-            if appFilterService.filteredApps.isEmpty {
-              VStack(spacing: 12) {
-                Image(systemName: "app.badge.checkmark")
-                  .font(.system(size: 48))
-                  .foregroundColor(.secondary)
-                Text("暂无过滤应用")
-                  .font(.headline)
-                  .foregroundColor(.secondary)
-                Text("点击上方的\"添加应用\"按钮来添加需要过滤的应用")
-                  .font(.caption)
-                  .foregroundColor(.secondary)
-                  .multilineTextAlignment(.center)
+                .font(.system(size: 13, weight: .medium))
               }
-              .padding(.vertical, 40)
-            } else {
-              LazyVStack(spacing: 8) {
-                ForEach(appFilterService.filteredApps, id: \.bundleId) { app in
-                  AppFilterRow(app: app)
-                }
+            )
+            .buttonStyle(.borderedProminent)
+          }
+
+          // 过滤应用列表
+          if filteredApps.isEmpty {
+            VStack(spacing: 12) {
+              Image(systemName: "app.badge.checkmark")
+                .font(.system(size: 48))
+                .foregroundColor(.secondary)
+              Text("暂无过滤应用")
+                .font(.headline)
+                .foregroundColor(.secondary)
+              Text("点击上方的\"添加应用\"按钮来添加需要过滤的应用")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 40)
+          } else {
+            LazyVStack(spacing: 8) {
+              ForEach(filteredApps, id: \.bundleId) { app in
+                AppFilterRow(app: app)
               }
             }
           }
-          .padding(20)
         }
-        .sheet(
-          isPresented: $isShowingAddAppDialog,
-          content: {
-            AddAppFilterDialog(
-              appFilterService: appFilterService,
-              isPresented: $isShowingAddAppDialog
-            )
-          })
-      } else {
-        VStack(spacing: 12) {
-          ProgressView()
-          Text("过滤服务加载中...")
-            .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(20)
       }
+      .sheet(
+        isPresented: $isShowingAddAppDialog,
+        content: {
+          AddAppFilterDialog(
+            isPresented: $isShowingAddAppDialog
+          )
+        })
     }
   }
 }
 
 struct AppFilterRow: View {
   let app: FilteredApp
-  @Environment(AppState.self) private var appState
-
-  private var appFilterService: AppFilterService? {
-    appState.appFilterService
-  }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -116,7 +96,7 @@ struct AppFilterRow: View {
       // 删除按钮
       Button(
         action: {
-          appFilterService?.removeFilteredApp(app)
+          Services.shared.appFilterService.removeFilteredApp(app)
         },
         label: {
           Image(systemName: "minus.circle.fill")
@@ -134,7 +114,6 @@ struct AppFilterRow: View {
 }
 
 struct AddAppFilterDialog: View {
-  let appFilterService: AppFilterService
   @Binding var isPresented: Bool
   @State private var bundleId = ""
   @State private var appName = ""
@@ -179,7 +158,7 @@ struct AddAppFilterDialog: View {
 
         Button("添加") {
           if !bundleId.isEmpty && !appName.isEmpty {
-            appFilterService.addFilteredApp(
+            Services.shared.appFilterService.addFilteredApp(
               bundleId: bundleId,
               name: appName
             )

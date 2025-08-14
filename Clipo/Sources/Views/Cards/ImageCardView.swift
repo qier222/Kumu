@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ImageCardView: View {
   let clipboardItem: ClipRecord
-  @Environment(AppState.self) private var appState
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {

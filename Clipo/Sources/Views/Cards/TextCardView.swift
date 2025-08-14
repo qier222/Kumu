@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TextCardView: View {
   let clipboardItem: ClipRecord
-  @Environment(AppState.self) private var appState
 
   var body: some View {
     VStack {
