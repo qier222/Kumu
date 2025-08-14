@@ -1,0 +1,199 @@
+import AppKit
+import Logging
+import SwiftData
+import SwiftUI
+
+final class MenuBarService: NSObject {
+  private let logger = Logger(label: "com.getclipo.menu-bar")
+  @Environment(\.openWindow) private var openWindow
+
+  private var statusItem: NSStatusItem?
+  private var resumeTimer: Timer?
+
+  private unowned let appState: AppState
+  private unowned let modelContainer: ModelContainer
+
+  init(appState: AppState, modelContainer: ModelContainer) {
+    self.appState = appState
+    self.modelContainer = modelContainer
+    super.init()
+    install()
+  }
+
+  deinit {
+    if let item = statusItem {
+      NSStatusBar.system.removeStatusItem(item)
+    }
+    resumeTimer?.invalidate()
+  }
+
+  private func install() {
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    self.statusItem = item
+
+    if let button = item.button {
+      if let img = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Clipo") {
+        img.isTemplate = true
+        button.image = img
+      } else {
+        button.title = "Clipo"
+      }
+      button.target = self
+      button.action = #selector(statusItemClicked(_:))
+      button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+      button.toolTip = "Clipo"
+    }
+
+    logger.info("📌 菜单栏图标已安装")
+  }
+
+  // MARK: - Actions
+
+  @objc private func statusItemClicked(_: Any?) {
+    guard let event = NSApp.currentEvent else {
+      showMainWindow()
+      return
+    }
+
+    let isRightClick =
+      event.type == .rightMouseUp
+      || (event.type == .leftMouseUp && event.modifierFlags.contains(.control))
+
+    if isRightClick {
+      showMenu()
+    } else {
+      showMainWindow()
+    }
+  }
+
+  private func showMainWindow() {
+    logger.info("🪟 点击菜单栏图标，显示主面板")
+    if !appState.mainWindowManager.isMainWindowVisible {
+      appState.mainWindowManager.show()
+    }
+  }
+
+  private func showMenu() {
+    guard let item = statusItem, let button = item.button else { return }
+    logger.info("📜 右键打开菜单")
+
+    let menu = buildMenu()
+    // 临时设置 menu 实现原地弹出，再置空以恢复左键行为
+    item.menu = menu
+    button.performClick(nil)
+    item.menu = nil
+  }
+
+  private func buildMenu() -> NSMenu {
+    let menu = NSMenu()
+
+    // 设置
+    menu.addItem(makeItem(title: "设置", action: #selector(openPreferences)))
+
+    // 暂停监控剪贴板（子菜单）
+    let pauseRoot = NSMenuItem(title: "暂停监控剪贴板", action: nil, keyEquivalent: "")
+    pauseRoot.submenu = buildPauseSubmenu()
+    menu.addItem(pauseRoot)
+
+    // 分隔符
+    menu.addItem(.separator())
+
+    // 关于
+    menu.addItem(makeItem(title: "关于 Clipo", action: #selector(showAbout)))
+
+    // 反馈问题
+    menu.addItem(makeItem(title: "反馈问题", action: #selector(openFeedback)))
+
+    // 访问官网
+    menu.addItem(makeItem(title: "访问官网", action: #selector(openWebsite)))
+
+    // 分隔符
+    menu.addItem(.separator())
+
+    // 退出
+    menu.addItem(makeItem(title: "退出", action: #selector(quitApp)))
+
+    return menu
+  }
+
+  private func buildPauseSubmenu() -> NSMenu {
+    let submenu = NSMenu()
+
+    submenu.addItem(makeItem(title: "暂停", action: #selector(pauseIndefinitely)))
+    submenu.addItem(makeItem(title: "暂停 15 分钟", action: #selector(pause15m)))
+    submenu.addItem(makeItem(title: "暂停 30 分钟", action: #selector(pause30m)))
+    submenu.addItem(makeItem(title: "暂停 1 小时", action: #selector(pause1h)))
+    submenu.addItem(makeItem(title: "暂停 3 小时", action: #selector(pause3h)))
+    submenu.addItem(makeItem(title: "暂停 8 小时", action: #selector(pause8h)))
+
+    return submenu
+  }
+
+  private func makeItem(title: String, action: Selector?) -> NSMenuItem {
+    let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+    item.target = self
+    return item
+  }
+
+  // MARK: - Menu item handlers
+
+  @objc private func openPreferences() {
+    logger.info("⚙️ 打开偏好设置")
+    openWindow(id: "preferences")
+  }
+
+  @objc private func showAbout() {
+    logger.info("ℹ️ 打开关于窗口")
+    NSApp.activate(ignoringOtherApps: true)
+    NSApp.orderFrontStandardAboutPanel(nil)
+  }
+
+  @objc private func openFeedback() {
+    logger.info("✉️ 打开反馈页面")
+    if let url = URL(string: "https://getclipo.com/feedback") {
+      NSWorkspace.shared.open(url)
+    }
+  }
+
+  @objc private func openWebsite() {
+    logger.info("🌐 打开官网")
+    if let url = URL(string: "https://getclipo.com") {
+      NSWorkspace.shared.open(url)
+    }
+  }
+
+  @objc private func quitApp() {
+    logger.info("👋 退出应用")
+    NSApp.terminate(nil)
+  }
+
+  // MARK: - Pause clipboard monitoring
+
+  private func pause(for interval: TimeInterval?) {
+    resumeTimer?.invalidate()
+    appState.clipboardMonitor?.stopMonitoring()
+    if let interval {
+      logger.info("⏸️ 暂停监控，持续 \(interval) 秒")
+      resumeTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) {
+        [weak self] _ in
+        self?.resumeMonitoring()
+      }
+    } else {
+      logger.info("⏸️ 已无限期暂停监控")
+    }
+  }
+
+  private func resumeMonitoring() {
+    logger.info("▶️ 恢复剪贴板监控")
+    appState.clipboardMonitor?.startMonitoring()
+    resumeTimer?.invalidate()
+    resumeTimer = nil
+  }
+
+  @objc private func pauseIndefinitely() { pause(for: nil) }
+  @objc private func pause15m() { pause(for: 15 * 60) }
+  @objc private func pause30m() { pause(for: 30 * 60) }
+  @objc private func pause1h() { pause(for: 60 * 60) }
+  @objc private func pause3h() { pause(for: 3 * 60 * 60) }
+  @objc private func pause8h() { pause(for: 8 * 60 * 60) }
+}

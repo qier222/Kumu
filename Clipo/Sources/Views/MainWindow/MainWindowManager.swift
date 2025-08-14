@@ -4,8 +4,9 @@ import QuartzCore
 import SwiftData
 import SwiftUI
 
-struct MainWindowManager {
+final class MainWindowManager {
   private let logger = Logger(label: "com.getclipo.main-window.manager")
+  var isMainWindowVisible: Bool = false
 
   private(set) var window: NonactivatingPanel?
   private var contentContainer: NSView?
@@ -78,7 +79,7 @@ struct MainWindowManager {
     }
   }
 
-  mutating func createIfNeeded(modelContainer: ModelContainer, appState: AppState) {
+  func createIfNeeded(modelContainer: ModelContainer, appState: AppState) {
     let screens = NSScreen.screens
     guard
       let screen =
@@ -160,6 +161,7 @@ struct MainWindowManager {
 
     if let visibleRect { window.setFrame(visibleRect, display: true) }
     window.orderFront(nil)
+    isMainWindowVisible = true
 
     if animated, let container = contentContainer, let content = container.subviews.first {
       container.layoutSubtreeIfNeeded()
@@ -217,6 +219,7 @@ struct MainWindowManager {
       container.layoutSubtreeIfNeeded()
       content.wantsLayer = true
       guard let layer = content.layer else {
+        isMainWindowVisible = false
         window.orderOut(nil)
         logger.info("🙈 已隐藏主面板")
         return
@@ -255,16 +258,17 @@ struct MainWindowManager {
       group.duration = 0.2
       group.timingFunction = CAMediaTimingFunction(name: .easeIn)
 
-      let windowRef: NSWindow? = window
-      let loggerCopy = self.logger
       CATransaction.begin()
-      CATransaction.setCompletionBlock {
-        windowRef?.orderOut(nil)
-        loggerCopy.info("🙈 已隐藏主面板")
+      CATransaction.setCompletionBlock { [weak self] in
+        guard let self = self else { return }
+        self.isMainWindowVisible = false
+        self.window?.orderOut(nil)
+        self.logger.info("🙈 已隐藏主面板")
       }
       layer.add(group, forKey: "hideGroup")
       CATransaction.commit()
     } else {
+      isMainWindowVisible = false
       window.orderOut(nil)
       logger.info("🙈 已隐藏主面板")
     }

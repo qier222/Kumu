@@ -8,6 +8,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   private let logger = Logger(label: "com.getclipo.app-delegate")
   var modelContainer: ModelContainer?
   var appState: AppState?
+  private var menuBarService: MenuBarService?
 
   func applicationDidFinishLaunching(_: Notification) {
     logger.info("🚀 Clipo 应用已启动")
@@ -35,7 +36,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // 安装主面板的点击外部监控（包含全局与本地），确保切到偏好设置等窗口时隐藏主面板
     appState.mainWindowClickOutsideMonitor.start(appState: appState)
-    logger.info("🧩 已开启主面板点击外部监控")
+
+    // 安装菜单栏图标与菜单
+    self.menuBarService = MenuBarService(appState: appState, modelContainer: modelContainer)
   }
 
   func applicationWillTerminate(_ notification: Notification) {
