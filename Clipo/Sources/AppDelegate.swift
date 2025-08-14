@@ -12,6 +12,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // 创建主面板，但不显示
     Services.shared.mainWindowManager.createIfNeeded()
+
+    // 安装菜单栏图标 (必须在应用启动后执行)
+    Services.shared.menuBarService.install()
   }
 
   func applicationWillTerminate(_ notification: Notification) {

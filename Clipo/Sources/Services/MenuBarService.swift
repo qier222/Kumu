@@ -3,7 +3,7 @@ import Logging
 import SwiftData
 import SwiftUI
 
-final class MenuBarService: NSObject {
+final class MenuBarService {
   private let logger = Logger(label: "com.getclipo.service.menu-bar")
   @Environment(\.openWindow) private var openWindow
 
@@ -14,8 +14,6 @@ final class MenuBarService: NSObject {
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
-    super.init()
-    install()
   }
 
   deinit {
@@ -25,7 +23,7 @@ final class MenuBarService: NSObject {
     resumeTimer?.invalidate()
   }
 
-  private func install() {
+  func install() {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     self.statusItem = item
 
@@ -162,8 +160,6 @@ final class MenuBarService: NSObject {
     logger.info("👋 退出应用")
     NSApp.terminate(nil)
   }
-
-  // MARK: - Pause clipboard monitoring
 
   private func pause(for interval: TimeInterval?) {
     resumeTimer?.invalidate()
