@@ -8,7 +8,7 @@ final class MainWindowManager {
   private let logger = Logger(label: "com.getclipo.main-window.manager")
   var isMainWindowVisible: Bool = false
 
-  private(set) var window: NonactivatingPanel?
+  var window: NonactivatingPanel?
   private var contentContainer: NSView?
   private let modelContext: ModelContext
 

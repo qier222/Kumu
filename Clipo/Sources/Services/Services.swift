@@ -1,7 +1,6 @@
 import Logging
 import SwiftData
 
-@Observable
 final class Services {
   private let logger = Logger(label: "com.getclipo.services")
   static var shared: Services!
@@ -11,7 +10,7 @@ final class Services {
   let pasteService: PasteService
   let appFilterService: AppFilterService
   let mainWindowManager: MainWindowManager
-  let clickOutsideMonitor: MainWindowClickOutsideMonitor
+  let mainWindowClickOutsideMonitor: MainWindowClickOutsideMonitor
   let soundEffectService: SoundEffectService
   let clipboardStorageService: ClipboardStorageService
   let menuBarService: MenuBarService
@@ -30,7 +29,7 @@ final class Services {
     self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
     self.mainWindowManager = MainWindowManager(modelContext: modelContext)
     self.pasteService = PasteService(modelContext: modelContext)
-    self.clickOutsideMonitor = MainWindowClickOutsideMonitor()
+    self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService(modelContext: modelContext)
     self.globalHotkeyService = GlobalHotkeyService()
 
@@ -43,5 +42,6 @@ final class Services {
     clipboardMonitor.appFilterService = appFilterService
     clipboardMonitor.soundEffectService = soundEffectService
     clipboardMonitor.clipboardStorageService = clipboardStorageService
+    mainWindowClickOutsideMonitor.mainWindowManager = mainWindowManager
   }
 }

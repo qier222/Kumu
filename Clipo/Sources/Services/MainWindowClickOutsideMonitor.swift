@@ -2,15 +2,11 @@ import AppKit
 import Logging
 
 final class MainWindowClickOutsideMonitor {
-  private let logger = Logger(label: "com.getclipo.main-window.click-outside-monitor")
+  private let logger = Logger(label: "com.getclipo.service.click-outside-monitor")
   private var outsideClickMonitor: Any?
   private var localClickMonitor: Any?
 
   weak var mainWindowManager: MainWindowManager?
-
-  init() {
-    start()
-  }
 
   func start() {
     // 全局鼠标点击：点击主面板外部时隐藏
