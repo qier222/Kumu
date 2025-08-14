@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import Foundation
 import Logging
@@ -5,18 +6,15 @@ import Logging
 final class SoundEffectService {
   private let logger = Logger(label: "com.getclipo.sound-effect-service")
   private var isPlaySoundEnabled: Bool
-  private var copySound: NSSound?
+  private var copySound: AVAudioPlayer?
   private var defaultsObserver: NSObjectProtocol?
 
   init() {
     isPlaySoundEnabled = UserDefaults.standard.value(for: Preferences.playSound)
 
     if let url = Bundle.main.url(forResource: "copy", withExtension: "wav") {
-      self.copySound = NSSound(contentsOf: url, byReference: false)
-      self.copySound?.volume = 0.0
-      self.copySound?.play()
-      self.copySound?.stop()
-      self.copySound?.volume = 1.0
+      copySound = try? AVAudioPlayer(contentsOf: url)
+      copySound?.prepareToPlay()
     }
 
     // 监听 UserDefaults 改变，同步本地缓存，避免每次播放时读取
@@ -45,7 +43,6 @@ final class SoundEffectService {
       return
     }
 
-    copySound.stop()
     copySound.play()
   }
 
