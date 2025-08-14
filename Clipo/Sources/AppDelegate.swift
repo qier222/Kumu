@@ -16,8 +16,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // 安装菜单栏图标 (必须在应用启动后执行)
     Services.shared.menuBarService.install()
 
+    // 启动剪贴板监控
+    Services.shared.clipboardMonitor.startMonitoring()
+
     // 启动点击 MainWindow 外部时隐藏主面板的监控
     Services.shared.mainWindowClickOutsideMonitor.start()
+
   }
 
   func applicationWillTerminate(_ notification: Notification) {

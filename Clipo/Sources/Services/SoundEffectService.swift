@@ -12,7 +12,11 @@ final class SoundEffectService {
     isPlaySoundEnabled = UserDefaults.standard.value(for: Preferences.playSound)
 
     if let url = Bundle.main.url(forResource: "copy", withExtension: "wav") {
-      self.copySound = NSSound(contentsOf: url, byReference: true)
+      self.copySound = NSSound(contentsOf: url, byReference: false)
+      self.copySound?.volume = 0.0
+      self.copySound?.play()
+      self.copySound?.stop()
+      self.copySound?.volume = 1.0
     }
 
     // 监听 UserDefaults 改变，同步本地缓存，避免每次播放时读取

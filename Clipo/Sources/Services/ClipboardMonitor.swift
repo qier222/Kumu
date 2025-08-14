@@ -60,22 +60,10 @@ final class ClipboardMonitor {
 
   private func getSourceApplication(_ pasteboard: NSPasteboard) -> ClipRecordSource? {
     if let frontmostApp = NSWorkspace.shared.frontmostApplication,
-      let appName = frontmostApp.localizedName,
-      let appURL = frontmostApp.bundleURL
+      let appName = frontmostApp.localizedName
     {
-
       let bundleId = frontmostApp.bundleIdentifier ?? ""
-
-      // 获取图标（NSImage）
-      let icon = NSWorkspace.shared.icon(forFile: appURL.path)
-      icon.size = NSSize(width: 24, height: 24)
-
-      // 转换为 PNG Data
-      let rep = NSBitmapImageRep(data: icon.tiffRepresentation!)
-      let pngData = rep?.representation(using: .png, properties: [:])
-
-      return ClipRecordSource(
-        name: appName, bundleId: bundleId, iconData: pngData ?? Data())
+      return ClipRecordSource(name: appName, bundleId: bundleId)
     }
 
     return nil
@@ -107,9 +95,18 @@ final class ClipboardMonitor {
       "💾 有文本？\(textContent != nil ? "🟢" : "🔴")｜有图片？\(imageData != nil ? "🟢" : "🔴")｜有文件？\(filesPaths != nil ? "🟢" : "🔴")"
     )
 
+    if soundEffectService == nil {
+      logger.error("❌ soundEffectService 服务未初始化")
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return
+    }
+
     if let textContent = textContent {
       soundEffectService?.playCopySoundEffect()
-      clipboardStorageService?.addText(textContent, source: source)
+      clipboardStorageService.addText(textContent, source: source)
     } else {
       logger.info("⚠️ 没有找到可保存的内容")
     }

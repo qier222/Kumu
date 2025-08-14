@@ -20,12 +20,9 @@ final class Services {
     logger.info("🔧 初始化服务容器")
     self.modelContext = ModelContext(modelContainer)
 
-    // No dependencies
     self.appFilterService = AppFilterService()
     self.soundEffectService = SoundEffectService()
     self.clipboardStorageService = ClipboardStorageService(modelContext: modelContext)
-
-    // Got dependencies
     self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
     self.mainWindowManager = MainWindowManager(modelContext: modelContext)
     self.pasteService = PasteService(modelContext: modelContext)

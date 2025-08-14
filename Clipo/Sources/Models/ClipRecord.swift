@@ -21,7 +21,6 @@ final class ClipRecord {
   // Source app
   var sourceApp: String?
   var sourceAppBundleId: String?
-  var sourceAppIconData: Data?
 
   // Text card
   var textContent: String?
@@ -48,7 +47,6 @@ final class ClipRecord {
     folder: ClipFolder? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
-    sourceAppIconData: Data? = nil,
     textContent: String? = nil,
     imageThumbnail: Data? = nil,
     imageHeight: Int? = nil,
@@ -63,7 +61,6 @@ final class ClipRecord {
     self.createdAt = createdAt
     self.sourceApp = sourceApp
     self.sourceAppBundleId = sourceAppBundleId
-    self.sourceAppIconData = sourceAppIconData
     self.lastPasteAt = lastPasteAt
     self.pasteCount = pasteCount
     self.folder = folder

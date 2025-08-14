@@ -5,7 +5,6 @@ import SwiftData
 struct ClipRecordSource {
   let name: String
   let bundleId: String
-  let iconData: Data
 }
 
 final class ClipboardStorageService {
@@ -25,7 +24,6 @@ final class ClipboardStorageService {
           type: .text,
           sourceApp: source?.name,
           sourceAppBundleId: source?.bundleId,
-          sourceAppIconData: source?.iconData,
           textContent: text
         )
         modelContext.insert(item)

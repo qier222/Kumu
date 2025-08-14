@@ -18,8 +18,10 @@ struct TextCardView: View {
           Spacer()
 
           HStack {
-            if let iconData = clipboardItem.sourceAppIconData {
-              Image(nsImage: NSImage(data: iconData) ?? NSImage())
+            if let bundleId = clipboardItem.sourceAppBundleId,
+              let icon = AppIconProvider.icon(forBundleId: bundleId)
+            {
+              Image(nsImage: icon)
                 .resizable()
                 .frame(width: 24, height: 24)
                 .cornerRadius(8)

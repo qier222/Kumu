@@ -22,6 +22,7 @@ final class MainWindowManager {
 
   private func getWindowRect(on screen: NSScreen) -> NSRect {
     let visible = screen.visibleFrame
+    let full = screen.frame
     let edge = panelDockEdge
     if edge == .left {
       return NSRect(
@@ -30,22 +31,22 @@ final class MainWindowManager {
         height: visible.height - edgeMargin)
     } else if edge == .right {
       return NSRect(
-        x: visible.maxX - UISizes.VerticalMainWindowWidth - edgeMargin,
+        x: full.maxX - UISizes.VerticalMainWindowWidth - edgeMargin,
         y: visible.minY + edgeMargin,
         width: UISizes.VerticalMainWindowWidth,
         height: visible.height - edgeMargin)
     } else if edge == .top {
       return NSRect(
-        x: screen.frame.minX + edgeMargin,
+        x: full.minX + edgeMargin,
         y: visible.maxY - UISizes.HorizontalMainWindowHeight - edgeMargin,
-        width: screen.frame.width - edgeMargin * 2,
+        width: full.width - edgeMargin * 2,
         height: UISizes.HorizontalMainWindowHeight
       )
     } else {
       return NSRect(
-        x: screen.frame.minX + edgeMargin,
-        y: screen.frame.minY + edgeMargin,
-        width: screen.frame.width - edgeMargin * 2,
+        x: full.minX + edgeMargin,
+        y: full.minY + edgeMargin,
+        width: full.width - edgeMargin * 2,
         height: UISizes.HorizontalMainWindowHeight
       )
     }
@@ -85,17 +86,11 @@ final class MainWindowManager {
   }
 
   func createIfNeeded() {
-    let screens = NSScreen.screens
-    guard
-      let screen =
-        (screens.first(where: { $0.localizedName.localizedCaseInsensitiveContains("DELL") })
-          ?? screens.first(where: { $0 != NSScreen.main }))
-    else {
-      logger.error("❌ 无法找到合适的屏幕")
+    guard let screen = NSScreen.main else {
+      logger.error("❌ 无法找到主屏幕")
       return
     }
 
-    logger.info("🖥️ 目标屏幕: \(screen.localizedName)")
     let windowRect = getWindowRect(on: screen)
 
     if window == nil {
@@ -159,8 +154,12 @@ final class MainWindowManager {
       return
     }
 
-    let screen = window.screen ?? NSScreen.main
-    let targetScreen = screen ?? NSScreen.screens.first
+    let keyScreen = NSApplication.shared.keyWindow?.screen
+    let mouseScreen: NSScreen? = NSScreen.screens.first(where: {
+      NSMouseInRect(NSEvent.mouseLocation, $0.frame, false)
+    })
+
+    let targetScreen = keyScreen ?? mouseScreen ?? NSScreen.main
     let visibleRect = targetScreen.map { getWindowRect(on: $0) }
 
     if let visibleRect { window.setFrame(visibleRect, display: true) }

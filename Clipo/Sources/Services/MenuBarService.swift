@@ -92,14 +92,14 @@ final class MenuBarService {
     // 分隔符
     menu.addItem(.separator())
 
-    // 关于
-    menu.addItem(makeItem(title: "关于 Clipo", action: #selector(showAbout)))
+    // 访问官网
+    menu.addItem(makeItem(title: "访问官网", action: #selector(openWebsite)))
 
     // 反馈问题
     menu.addItem(makeItem(title: "反馈问题", action: #selector(openFeedback)))
 
-    // 访问官网
-    menu.addItem(makeItem(title: "访问官网", action: #selector(openWebsite)))
+    // 关于
+    menu.addItem(makeItem(title: "关于 Clipo", action: #selector(showAbout)))
 
     // 分隔符
     menu.addItem(.separator())
