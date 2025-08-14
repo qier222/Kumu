@@ -7,19 +7,16 @@ public struct DebugWindow: View {
   @Environment(\.openWindow) private var openWindow
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
+  @State private var accessibilityStatus: Bool?
 
   public init() {}
-
-  private var accessibilityStatusColor: Color {
-    Services.shared.pasteService.checkAccessibilityPermission() ? .green : .red
-  }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       VStack(spacing: 8) {
         HStack {
           Circle()
-            .fill(accessibilityStatusColor)
+            .fill(accessibilityStatus == nil ? .gray : accessibilityStatus! ? .green : .red)
             .frame(width: 8, height: 8)
           Text("辅助功能权限")
             .font(.caption)
@@ -35,11 +32,11 @@ public struct DebugWindow: View {
 
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Button("请求辅助功能权限") {
-            Services.shared.pasteService.requestAccessibilityPermission()
+          Button("检查辅助功能权限") {
+            accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
           }
           Button("清空剪贴板历史记录") {
-            Services.shared.clipboardStorageService.truncate()
+            Services.shared.clipboardStorageService.clear()
           }
           Button("打开偏好设置") {
             openWindow(id: "preferences")

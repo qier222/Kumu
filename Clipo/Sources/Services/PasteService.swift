@@ -57,8 +57,8 @@ final class PasteService {
       }
       success = pasteText(text)
     case .image:
-      if let data = record.imageThumbnail {
-        success = pasteImage(data)
+      if let filePath = record.imageFilePath {
+        success = pasteImage(filePath)
       } else {
         logger.error("❌ 找不到图片数据，无法粘贴")
         return false
@@ -117,24 +117,26 @@ final class PasteService {
   }
 
   // 粘贴图片内容到当前活跃的应用
-  private func pasteImage(_ imageData: Data) -> Bool {
+  private func pasteImage(_ filePath: String) -> Bool {
     logger.info("🖼️ 开始粘贴图片内容...")
+
+    let image = NSImage(contentsOfFile: filePath)
+    guard let image = image else {
+      logger.error("❌ 无法从文件路径获取图片: \(filePath)")
+      // TODO: 要给用户提示文件无法读取了
+      return false
+    }
 
     // 将图片设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
 
-    if let image = NSImage(data: imageData) {
-      pasteboard.writeObjects([image])
-      // 添加内部标记，供监控跳过
-      PasteboardMarker.mark(pasteboard)
+    pasteboard.writeObjects([image])
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
 
-      // 发送 Cmd+V 键盘事件来粘贴
-      return sendPasteKeyCommand()
-    } else {
-      logger.error("❌ 无法从数据创建图片")
-      return false
-    }
+    // 发送 Cmd+V 键盘事件来粘贴
+    return sendPasteKeyCommand()
   }
 
   // 粘贴富文本内容到当前活跃的应用

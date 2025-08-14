@@ -2,11 +2,6 @@ import AppKit
 import Logging
 import SwiftData
 
-struct ClipRecordSource {
-  let name: String
-  let bundleId: String
-}
-
 final class ClipboardStorageService {
   let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.clipboard-storage")
@@ -15,18 +10,18 @@ final class ClipboardStorageService {
     self.modelContext = modelContext
   }
 
-  func addText(_ text: String, source: ClipRecordSource?) {
+  func addText(source: ClipRecordSource, text: String, ) {
     logger.info("💾 开始保存文本内容: \(text.prefix(100))...")
 
     do {
       try modelContext.transaction {
-        let item = ClipRecord(
+        let record = ClipRecord(
           type: .text,
-          sourceApp: source?.name,
-          sourceAppBundleId: source?.bundleId,
+          sourceApp: source.name,
+          sourceAppBundleId: source.bundleId,
           textContent: text
         )
-        modelContext.insert(item)
+        modelContext.insert(record)
       }
       logger.info("✅ 文本内容已保存")
     } catch {
@@ -34,22 +29,78 @@ final class ClipboardStorageService {
     }
   }
 
-  func addImage(_ image: NSImage, source: ClipRecordSource?) {
-    // let id = UUID()
-    // guard let imageData = image.tiffRepresentation else { return }
+  func addImage(source: ClipRecordSource, imageInput: ImageInput) {
+    // 获取图片
+    var image: NSImage
+    switch imageInput {
+    case .image(let imageInput):
+      image = imageInput
+    case .filePath(let imageFilePath):
+      let imageFromFilePath = NSImage(contentsOfFile: imageFilePath)
+      guard let imageFromFilePath = imageFromFilePath else {
+        logger.error("❌ 无法从文件路径获取图片: \(imageFilePath)")
+        return
+      }
+      image = imageFromFilePath
+    }
 
-    // let item = ClipRecord(id: id, type: .image)
-    // context.insert(item)
+    // 生成缩略图
+    let thumbnailHeight: CGFloat = 200
+    let imageThumbnail: NSImage
+    if image.size.width > thumbnailHeight {
+      imageThumbnail = ImageUtils.resized(image: image, target: .height(thumbnailHeight))
+    } else {
+      imageThumbnail = image
+    }
+    guard imageThumbnail.tiffRepresentation != nil else {
+      logger.error("❌ 缩略图无法生成 tiff 数据")
+      return
+    }
 
-    // do {
-    //   try context.save()
-    //   logger.info("图片剪贴板项目已保存")
-    // } catch {
-    //   logger.error("保存图片剪贴板项目失败: \(error)")
-    // }
+    let id = UUID()
+
+    // 将缩略图转换为 png 文件
+    var thumbnailPngData: Data?
+    if let thumbnailTiffData = imageThumbnail.tiffRepresentation,
+      let thumbnailRep = NSBitmapImageRep(data: thumbnailTiffData),
+      let pngData = thumbnailRep.representation(using: .png, properties: [:])
+    {
+      thumbnailPngData = pngData
+    }
+    guard let thumbnailPngData = thumbnailPngData else {
+      logger.error("❌ 缩略图无法转换为 png 数据")
+      return
+    }
+
+    // 如果 imageInput 是 .image 则保存图片至应用内部存储
+    var imageFilePath: String?
+    if case .image(let image) = imageInput {
+      imageFilePath = ImageFileStorage.shared.saveImage(image, id: id)
+    }
+    logger.info("🖼️ 图片文件路径: \(imageFilePath ?? "nil")")
+
+    let record = ClipRecord(
+      id: id,
+      type: .image,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      imageThumbnail: thumbnailPngData,
+      imageHeight: Int(image.size.height),
+      imageWidth: Int(image.size.width),
+      imageFilePath: imageFilePath,
+    )
+    do {
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 图片内容已保存")
+    } catch {
+      logger.error("❌ 保存图片内容失败: \(error)")
+    }
+
   }
 
-  func addFiles(_ files: [String], source: ClipRecordSource?) {
+  func addFiles(source: ClipRecordSource, files: [String], ) {
     // let item = ClipRecord(
     //   type: .files, filesPaths: files, sourceApp: source?.name, sourceAppBundleId: source?.bundleId,
     //   sourceAppIconData: source?.iconData)
@@ -73,7 +124,7 @@ final class ClipboardStorageService {
     }
   }
 
-  func truncate() {
+  func clear() {
     do {
       try modelContext.transaction {
         let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
@@ -82,7 +133,17 @@ final class ClipboardStorageService {
         }
       }
     } catch {
-      logger.error("Truncate 失败: \(error)")
+      logger.error("清空剪贴板历史记录失败: \(error)")
     }
   }
+}
+
+struct ClipRecordSource {
+  let name: String
+  let bundleId: String
+}
+
+enum ImageInput {
+  case image(NSImage)
+  case filePath(String)
 }

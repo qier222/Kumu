@@ -206,7 +206,7 @@ final class MainWindowManager {
       layer.add(opacityAnim, forKey: "opacityIn")
     }
 
-    logger.info("👁️ 已显示主面板")
+    logger.debug("👁️ 已显示主面板")
   }
 
   func hide(animated: Bool = true) {
@@ -224,7 +224,7 @@ final class MainWindowManager {
       guard let layer = content.layer else {
         isMainWindowVisible = false
         window.orderOut(nil)
-        logger.info("🙈 已隐藏主面板")
+        logger.debug("🙈 已隐藏主面板")
         return
       }
 
@@ -266,14 +266,14 @@ final class MainWindowManager {
         guard let self = self else { return }
         self.isMainWindowVisible = false
         self.window?.orderOut(nil)
-        self.logger.info("🙈 已隐藏主面板")
+        self.logger.debug("🙈 已隐藏主面板")
       }
       layer.add(group, forKey: "hideGroup")
       CATransaction.commit()
     } else {
       isMainWindowVisible = false
       window.orderOut(nil)
-      logger.info("🙈 已隐藏主面板")
+      logger.debug("🙈 已隐藏主面板")
     }
   }
 

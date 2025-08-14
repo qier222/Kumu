@@ -1,18 +1,18 @@
 import AppKit
 
-struct ImageStorage {
-  static let shared = ImageStorage()
+struct ImageFileStorage {
+  static let shared = ImageFileStorage()
 
-  private let baseURL: URL = {
+  private let storageDir: URL = {
     let folder = FileManager.default
       .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent("ClipboardImages")
+      .appendingPathComponent("Clipo/ClipboardImages")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder
   }()
 
   func saveImage(_ image: NSImage, id: UUID) -> String? {
-    let url = baseURL.appendingPathComponent("\(id).png")
+    let url = storageDir.appendingPathComponent("\(id).png")
     guard let tiffData = image.tiffRepresentation,
       let bitmap = NSBitmapImageRep(data: tiffData),
       let pngData = bitmap.representation(using: .png, properties: [:])

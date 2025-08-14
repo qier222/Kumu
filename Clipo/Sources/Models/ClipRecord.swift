@@ -51,6 +51,7 @@ final class ClipRecord {
     imageThumbnail: Data? = nil,
     imageHeight: Int? = nil,
     imageWidth: Int? = nil,
+    imageFilePath: String? = nil,
   ) {
     self.id = id
     self.type = type
@@ -58,6 +59,7 @@ final class ClipRecord {
     self.imageThumbnail = imageThumbnail
     self.imageHeight = imageHeight
     self.imageWidth = imageWidth
+    self.imageFilePath = imageFilePath
     self.createdAt = createdAt
     self.sourceApp = sourceApp
     self.sourceAppBundleId = sourceAppBundleId

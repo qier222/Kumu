@@ -33,27 +33,27 @@ public struct ClipRecordListView: View {
   }
 
   @ViewBuilder
-  private func cardView(for item: ClipRecord) -> some View {
+  private func cardView(for clipRecord: ClipRecord) -> some View {
     Group {
-      if item.type == .image {
-        ImageCardView(clipboardItem: item)
+      if clipRecord.type == .image {
+        ImageCardView(clipRecord: clipRecord)
       } else {
-        TextCardView(clipboardItem: item)
+        TextCardView(clipRecord: clipRecord)
       }
     }
     .contentShape(Rectangle())
     .onTapGesture(count: 2) {
-      paste(for: item)
+      paste(for: clipRecord)
     }
     .contextMenu {
       Button(
-        action: { paste(for: item) },
+        action: { paste(for: clipRecord) },
         label: { Label("粘贴到当前应用", systemImage: "doc.on.clipboard") }
       )
 
-      if item.type == .text {
+      if clipRecord.type == .text {
         Button(
-          action: { pasteAsPlainText(for: item) },
+          action: { pasteAsPlainText(for: clipRecord) },
           label: { Label("粘贴为纯文本", systemImage: "doc.plaintext") }
         )
       }

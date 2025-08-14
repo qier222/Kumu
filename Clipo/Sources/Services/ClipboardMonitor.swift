@@ -2,6 +2,7 @@ import AppKit
 import Logging
 import Observation
 import SwiftData
+import UniformTypeIdentifiers
 
 final class ClipboardMonitor {
   private var timer: Timer?
@@ -58,6 +59,10 @@ final class ClipboardMonitor {
     logger.info("✅ 剪贴板监控器已停止")
   }
 
+  deinit {
+    stopMonitoring()
+  }
+
   private func getSourceApplication(_ pasteboard: NSPasteboard) -> ClipRecordSource? {
     if let frontmostApp = NSWorkspace.shared.frontmostApplication,
       let appName = frontmostApp.localizedName
@@ -69,7 +74,7 @@ final class ClipboardMonitor {
     return nil
   }
 
-  func saveClipboardContent(_ pasteboard: NSPasteboard) {
+  private func saveClipboardContent(_ pasteboard: NSPasteboard) {
     logger.info("💾 开始保存剪贴板内容")
 
     // 如果存在内部标记，说明是应用主动发起的粘贴，跳过保存
@@ -78,41 +83,86 @@ final class ClipboardMonitor {
       return
     }
 
-    let source = getSourceApplication(pasteboard)
-    logger.info("📱 来源应用: \(source?.name ?? "Unknown") (\(source?.bundleId ?? "Unknown"))")
+    // 获取来源应用
+    let source =
+      getSourceApplication(pasteboard) ?? ClipRecordSource(name: "Unknown", bundleId: "Unknown")
+    logger.info("📱 来源应用: \(source.name) (\(source.bundleId))")
 
     // 检查应用是否在过滤列表中
-    if appFilterService?.shouldFilterApp(bundleId: source?.bundleId) ?? false {
-      logger.info("🚫 应用 \(source?.name ?? "Unknown") 在过滤列表中，跳过保存剪贴板内容")
+    guard let appFilterService = appFilterService else {
+      logger.error("❌ appFilterService 服务未初始化")
+      return
+    }
+    if appFilterService.shouldFilterApp(bundleId: source.bundleId) {
+      logger.info("🚫 应用 \(source.name) 在过滤列表中，跳过保存剪贴板内容")
       return
     }
 
-    let textContent = pasteboard.string(forType: .string)
-    let imageData = pasteboard.data(forType: .tiff)
-    let filesPaths = pasteboard.data(forType: .fileURL)
-
-    logger.info(
-      "💾 有文本？\(textContent != nil ? "🟢" : "🔴")｜有图片？\(imageData != nil ? "🟢" : "🔴")｜有文件？\(filesPaths != nil ? "🟢" : "🔴")"
-    )
-
-    if soundEffectService == nil {
-      logger.error("❌ soundEffectService 服务未初始化")
-    }
-
+    // 检查clipboardStorageService是否初始化
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
       return
     }
 
+    // 保存文件
+    let pasteboardHasFiles = pasteboard.canReadItem(withDataConformingToTypes: [
+      UTType.fileURL.identifier
+    ])
+    if pasteboardHasFiles {
+      let filesPaths =
+        pasteboard.readObjects(forClasses: [NSURL.self], options: nil)?
+        .compactMap { $0 as? URL } ?? []
+
+      let fileCount = filesPaths.count
+      let fileExtensions = filesPaths.map { $0.pathExtension }
+
+      // 当只有一个文件并且文件扩展名是图片扩展名，则保存为图片
+      let isSingleImageFile = fileCount == 1 && ImageUtils.isImageFileExtension(fileExtensions[0])
+      if isSingleImageFile {
+        let filePath = filesPaths[0].path()
+        logger.info("🖼️ 检测到单个图片文件，保存为图片: \(filePath)")
+        soundEffectService?.playCopySoundEffect()
+        clipboardStorageService.addImage(
+          source: source, imageInput: .filePath(filePath))
+        return
+      }
+
+      soundEffectService?.playCopySoundEffect()
+      let files = filesPaths.map { $0.path() }
+      logger.info("🖼️ 检测到 \(fileCount) 个文件，保存为文件: \(files)")
+      clipboardStorageService.addFiles(source: source, files: files)
+      return
+    }
+
+    // 保存图片
+    let pasteboardHasImage = pasteboard.canReadItem(withDataConformingToTypes: [
+      UTType.image.identifier
+    ])
+    if pasteboardHasImage {
+      logger.info("🖼️ 检测到图片数据，保存为图片")
+      soundEffectService?.playCopySoundEffect()
+      let imageData = pasteboard.data(forType: .tiff)
+      guard let imageData = imageData else {
+        logger.error("❌ 无法获取图片数据")
+        return
+      }
+      guard let image = NSImage(data: imageData) else {
+        logger.error("❌ 无法创建 NSImage 对象")
+        return
+      }
+      clipboardStorageService.addImage(source: source, imageInput: .image(image), )
+      return
+    }
+
+    // 保存文本
+    let textContent = pasteboard.string(forType: .string)
     if let textContent = textContent {
       soundEffectService?.playCopySoundEffect()
-      clipboardStorageService.addText(textContent, source: source)
-    } else {
-      logger.info("⚠️ 没有找到可保存的内容")
+      clipboardStorageService.addText(source: source, text: textContent)
+      return
     }
+
+    logger.info("⚠️ 没有找到可保存的内容")
   }
 
-  deinit {
-    stopMonitoring()
-  }
 }

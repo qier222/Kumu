@@ -80,7 +80,7 @@ final class GlobalHotkeyService {
       receivedID.signature == Self.hotKeySignature,
       receivedID.id == Self.hotKeyId
     {
-      Self.logger.info("🔑 系统级热键触发 Cmd+Shift+V")
+      Self.logger.debug("🔑 系统级热键触发 Cmd+Shift+V")
       Services.shared.mainWindowManager.toggle()
     }
   }
