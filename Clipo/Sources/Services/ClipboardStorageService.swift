@@ -10,22 +10,26 @@ final class ClipboardStorageService {
     self.modelContext = modelContext
   }
 
-  func addText(source: ClipRecordSource, text: String, ) {
+  func addText(source: ClipRecordSource, text: String, ) -> ClipRecord? {
     logger.info("💾 开始保存文本内容: \(text.prefix(100))...")
+
+    let record = ClipRecord(
+      id: UUID(),
+      type: .text,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      textContent: text
+    )
 
     do {
       try modelContext.transaction {
-        let record = ClipRecord(
-          type: .text,
-          sourceApp: source.name,
-          sourceAppBundleId: source.bundleId,
-          textContent: text
-        )
         modelContext.insert(record)
       }
       logger.info("✅ 文本内容已保存")
+      return record
     } catch {
       logger.error("❌ 保存文本内容失败: \(error)")
+      return nil
     }
   }
 
@@ -113,7 +117,7 @@ final class ClipboardStorageService {
     // }
   }
 
-  func deleteItem(_ item: ClipRecord) {
+  func deleteRecord(_ item: ClipRecord) {
     do {
       try modelContext.transaction {
         modelContext.delete(item)
@@ -121,6 +125,21 @@ final class ClipboardStorageService {
       logger.info("剪贴板项目已删除")
     } catch {
       logger.error("删除剪贴板项目失败: \(error)")
+    }
+  }
+
+  func updateRecord(id: UUID, changes: (ClipRecord) -> Void) throws {
+    let descriptor = FetchDescriptor<ClipRecord>(
+      predicate: #Predicate { $0.id == id }
+    )
+
+    guard let record = try modelContext.fetch(descriptor).first else {
+      throw NSError(
+        domain: "UpdateError", code: 404, userInfo: [NSLocalizedDescriptionKey: "Record not found"])
+    }
+
+    try modelContext.transaction {
+      changes(record)
     }
   }
 

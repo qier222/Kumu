@@ -38,6 +38,9 @@ final class ClipRecord {
   // Rich text card
   var richTextContent: Data?
 
+  // Color card
+  var color: String?
+
   init(
     id: UUID = UUID(),
     type: ClipboardType,

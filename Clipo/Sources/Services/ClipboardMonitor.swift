@@ -98,71 +98,136 @@ final class ClipboardMonitor {
       return
     }
 
-    // 检查clipboardStorageService是否初始化
+    // 保存文件
+    saveFile(pasteboard, source: source)
+
+    // 保存图片
+    saveImage(pasteboard, source: source)
+
+    // 保存文本
+    saveText(pasteboard, source: source)
+
+    logger.info("⚠️ 没有找到可保存的内容")
+  }
+
+  private func saveImage(_ pasteboard: NSPasteboard, source: ClipRecordSource) {
+    let hasImage = pasteboard.canReadItem(withDataConformingToTypes: [
+      UTType.image.identifier
+    ])
+
+    guard hasImage else {
+      logger.info("⚠️ 没有找到图片数据")
+      return
+    }
+
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
       return
     }
 
-    // 保存文件
-    let pasteboardHasFiles = pasteboard.canReadItem(withDataConformingToTypes: [
-      UTType.fileURL.identifier
-    ])
-    if pasteboardHasFiles {
-      let filesPaths =
-        pasteboard.readObjects(forClasses: [NSURL.self], options: nil)?
-        .compactMap { $0 as? URL } ?? []
-
-      let fileCount = filesPaths.count
-      let fileExtensions = filesPaths.map { $0.pathExtension }
-
-      // 当只有一个文件并且文件扩展名是图片扩展名，则保存为图片
-      let isSingleImageFile = fileCount == 1 && ImageUtils.isImageFileExtension(fileExtensions[0])
-      if isSingleImageFile {
-        let filePath = filesPaths[0].path()
-        logger.info("🖼️ 检测到单个图片文件，保存为图片: \(filePath)")
-        soundEffectService?.playCopySoundEffect()
-        clipboardStorageService.addImage(
-          source: source, imageInput: .filePath(filePath))
-        return
-      }
-
-      soundEffectService?.playCopySoundEffect()
-      let files = filesPaths.map { $0.path() }
-      logger.info("🖼️ 检测到 \(fileCount) 个文件，保存为文件: \(files)")
-      clipboardStorageService.addFiles(source: source, files: files)
+    logger.info("🖼️ 检测到图片数据，保存为图片")
+    soundEffectService?.playCopySoundEffect()
+    let imageData = pasteboard.data(forType: .tiff)
+    guard let imageData = imageData else {
+      logger.error("❌ 无法获取图片数据")
       return
     }
-
-    // 保存图片
-    let pasteboardHasImage = pasteboard.canReadItem(withDataConformingToTypes: [
-      UTType.image.identifier
-    ])
-    if pasteboardHasImage {
-      logger.info("🖼️ 检测到图片数据，保存为图片")
-      soundEffectService?.playCopySoundEffect()
-      let imageData = pasteboard.data(forType: .tiff)
-      guard let imageData = imageData else {
-        logger.error("❌ 无法获取图片数据")
-        return
-      }
-      guard let image = NSImage(data: imageData) else {
-        logger.error("❌ 无法创建 NSImage 对象")
-        return
-      }
-      clipboardStorageService.addImage(source: source, imageInput: .image(image), )
+    guard let image = NSImage(data: imageData) else {
+      logger.error("❌ 无法创建 NSImage 对象")
       return
     }
-
-    // 保存文本
-    let textContent = pasteboard.string(forType: .string)
-    if let textContent = textContent {
-      soundEffectService?.playCopySoundEffect()
-      clipboardStorageService.addText(source: source, text: textContent)
-      return
-    }
-
-    logger.info("⚠️ 没有找到可保存的内容")
+    clipboardStorageService.addImage(source: source, imageInput: .image(image), )
   }
 
+  private func saveFile(_ pasteboard: NSPasteboard, source: ClipRecordSource) {
+    let hasFiles = pasteboard.canReadItem(withDataConformingToTypes: [
+      UTType.fileURL.identifier
+    ])
+    guard hasFiles else {
+      logger.info("⚠️ 没有找到文件数据")
+      return
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return
+    }
+
+    let filesPaths =
+      pasteboard.readObjects(forClasses: [NSURL.self], options: nil)?
+      .compactMap { $0 as? URL } ?? []
+
+    let fileCount = filesPaths.count
+    let fileExtensions = filesPaths.map { $0.pathExtension }
+
+    // 当只有一个文件并且文件扩展名是图片扩展名，则保存为图片
+    let isSingleImageFile = fileCount == 1 && ImageUtils.isImageFileExtension(fileExtensions[0])
+    if isSingleImageFile {
+      let filePath = filesPaths[0].path()
+      logger.info("🖼️ 检测到单个图片文件，保存为图片: \(filePath)")
+      soundEffectService?.playCopySoundEffect()
+      clipboardStorageService.addImage(
+        source: source, imageInput: .filePath(filePath))
+      return
+    }
+
+    soundEffectService?.playCopySoundEffect()
+    let files = filesPaths.map { $0.path() }
+    logger.info("🖼️ 检测到 \(fileCount) 个文件，保存为文件: \(files)")
+    clipboardStorageService.addFiles(source: source, files: files)
+  }
+
+  private func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) {
+    let textContent = pasteboard.string(forType: .string)
+    guard let textContent = textContent else {
+      return
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return
+    }
+
+    soundEffectService?.playCopySoundEffect()
+    let clipRecord = clipboardStorageService.addText(source: source, text: textContent)
+    guard let clipRecord = clipRecord else {
+      return
+    }
+
+    updateIfSavedClipRecordIsColor(clipRecord)
+  }
+
+  private func updateIfSavedClipRecordIsColor(_ clipRecord: ClipRecord) -> Bool {
+    let textContent = clipRecord.textContent
+    guard let textContent = textContent else {
+      return false
+    }
+
+    let color = ColorUtils.stringToColor(textContent)
+
+    guard let color = color else {
+      return false
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return false
+    }
+
+    clipRecord.type = .color
+    clipRecord.color = color.toRGBAString()
+
+    do {
+      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+        record.type = .color
+        record.color = color.toRGBAString()
+      }
+      logger.info("✅ 更新颜色成功: \(color.toRGBAString())")
+    } catch {
+      logger.error("❌ 更新颜色失败: \(error)")
+      return false
+    }
+
+    return true
+  }
 }

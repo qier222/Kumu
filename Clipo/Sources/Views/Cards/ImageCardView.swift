@@ -12,28 +12,26 @@ struct ImageCardView: View {
           .foregroundColor(.gray)
       }
 
-      ZStack {
-        if let imageData = clipRecord.imageThumbnail,
-          let nsImage = NSImage(data: imageData)
-        {
-          Image(nsImage: nsImage)
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: 120)
-        } else {
-          // 显示占位符图片或错误状态
-          RoundedRectangle(cornerRadius: 8)
-            .fill(Color.gray.opacity(0.3))
-            .frame(maxWidth: .infinity, maxHeight: 120)
-            .overlay(
-              Text("图片加载失败")
-                .foregroundColor(.gray)
-                .font(.caption)
-            )
-        }
-
-        CardBottomView(clipRecord: clipRecord)
+      if let imageData = clipRecord.imageThumbnail,
+        let nsImage = NSImage(data: imageData)
+      {
+        Image(nsImage: nsImage)
+          .resizable()
+          .scaledToFit()
+          .frame(maxWidth: .infinity, maxHeight: 120)
+      } else {
+        // 显示占位符图片或错误状态
+        RoundedRectangle(cornerRadius: 8)
+          .fill(Color.gray.opacity(0.3))
+          .frame(maxWidth: .infinity, maxHeight: 120)
+          .overlay(
+            Text("图片加载失败")
+              .foregroundColor(.gray)
+              .font(.caption)
+          )
       }
+
+      CardBottomView(clipRecord: clipRecord)
     }
     .padding(8)
     .frame(width: 240, height: 172)
