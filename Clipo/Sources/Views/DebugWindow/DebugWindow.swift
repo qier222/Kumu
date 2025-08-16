@@ -32,6 +32,9 @@ public struct DebugWindow: View {
 
       VStack(alignment: .leading, spacing: 8) {
         HStack {
+          Button("打开数据库") {
+            openWindow(id: "database")
+          }
           Button("检查辅助功能权限") {
             accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
           }

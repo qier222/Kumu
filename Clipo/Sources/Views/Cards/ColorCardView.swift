@@ -26,7 +26,7 @@ struct ColorCardView: View {
           let size: CGFloat = 118
           let padding: CGFloat = 10
           let hash = bitFingerprint8_FNV1a(clipRecord.color ?? "")
-          let color = ColorUtils.rgbToColor(clipRecord.color ?? "")
+          let color = ColorUtils.rgbStringToColor(clipRecord.color ?? "")
 
           HStack {}
             .frame(width: size, height: size)

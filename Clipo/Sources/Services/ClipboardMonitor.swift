@@ -203,7 +203,7 @@ final class ClipboardMonitor {
       return false
     }
 
-    let color = ColorUtils.stringToColor(textContent)
+    let color = textContent.toColor()
 
     guard let color = color else {
       return false
@@ -214,15 +214,13 @@ final class ClipboardMonitor {
       return false
     }
 
-    clipRecord.type = .color
-    clipRecord.color = color.toRGBAString()
-
     do {
+      let colorString = color.toRGBAString()
       try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
         record.type = .color
-        record.color = color.toRGBAString()
+        record.color = colorString
       }
-      logger.info("✅ 更新颜色成功: \(color.toRGBAString())")
+      logger.info("✅ 更新颜色成功: \(colorString)")
     } catch {
       logger.error("❌ 更新颜色失败: \(error)")
       return false
