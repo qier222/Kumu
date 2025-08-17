@@ -24,19 +24,27 @@ struct ClipoApp: App {
   }
 
   var body: some Scene {
-    WindowGroup("调试", id: "debug") {
-      DebugWindow()
-        .environment(appState)
-        .environment(\.modelContext, ModelContext(modelContainer))
-    }
+    #if DEBUG
+      Window("调试", id: "debug") {
+        DebugWindow()
+          .environment(appState)
+          .environment(\.modelContext, ModelContext(modelContainer))
+      }
 
-    WindowGroup("数据库", id: "database") {
-      DatabaseWindow()
-        .environment(appState)
-        .environment(\.modelContext, ModelContext(modelContainer))
-    }
+      Window("数据库", id: "database") {
+        DatabaseWindow()
+          .environment(appState)
+          .environment(\.modelContext, ModelContext(modelContainer))
+      }
 
-    WindowGroup("偏好设置", id: "preferences") {
+      Window("UserDefaults", id: "userdefaults") {
+        UserDefaultsWindow()
+          .environment(appState)
+          .environment(\.modelContext, ModelContext(modelContainer))
+      }
+    #endif
+
+    Window("偏好设置", id: "preferences") {
       PreferencesWindow()
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))

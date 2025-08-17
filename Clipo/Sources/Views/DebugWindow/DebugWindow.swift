@@ -32,8 +32,22 @@ public struct DebugWindow: View {
 
       VStack(alignment: .leading, spacing: 8) {
         HStack {
+          Button("打开偏好设置") {
+            let isPreferencesWindowOpen = NSApp.windows.contains {
+              $0.identifier?.rawValue == "preferences"
+            }
+            if !isPreferencesWindowOpen {
+              openWindow(id: "preferences")
+            } else {
+              NSApp.windows.first(where: { $0.identifier?.rawValue == "preferences" })?
+                .makeKeyAndOrderFront(nil)
+            }
+          }
           Button("打开数据库") {
             openWindow(id: "database")
+          }
+          Button("查看 UserDefaults") {
+            openWindow(id: "userdefaults")
           }
           Button("检查辅助功能权限") {
             accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
@@ -41,11 +55,8 @@ public struct DebugWindow: View {
           Button("清空剪贴板历史记录") {
             Services.shared.clipboardStorageService.clear()
           }
-          Button("打开偏好设置") {
-            openWindow(id: "preferences")
-          }
           Button("清空 UserDefaults") {
-            UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
+            PreferencesInspector.clearAll()
           }
         }
         .buttonStyle(.borderedProminent)

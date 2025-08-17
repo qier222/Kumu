@@ -137,3 +137,21 @@ enum PreferencesJSON {
     }
   }
 }
+
+// UserDefaults 浏览与维护封装（仅在本文件中直接访问 UserDefaults）
+struct PreferencesInspector {
+  static func appBundleIdentifier() -> String {
+    Bundle.main.bundleIdentifier ?? ""
+  }
+
+  static func currentDomain() -> [String: Any] {
+    let bundleId = appBundleIdentifier()
+    return UserDefaults.standard.persistentDomain(forName: bundleId) ?? [:]
+  }
+
+  static func clearAll() {
+    if let bundleId = Bundle.main.bundleIdentifier {
+      UserDefaults.standard.removePersistentDomain(forName: bundleId)
+    }
+  }
+}
