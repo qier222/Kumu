@@ -10,6 +10,11 @@ enum ClipboardType: String, Codable {
   case link
 }
 
+enum RichTextFormat: String, Codable {
+  case rtf
+  case html
+}
+
 @Model
 final class ClipRecord {
   @Attribute(.unique) var id: UUID
@@ -37,7 +42,8 @@ final class ClipRecord {
   var filesSize: Int?
 
   // Rich text card
-  var richTextContent: Data?
+  var richTextContent: String?
+  var richTextFormat: RichTextFormat?
 
   // Color card
   var color: String?

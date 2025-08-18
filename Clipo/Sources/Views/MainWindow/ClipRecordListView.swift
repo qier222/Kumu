@@ -41,6 +41,8 @@ public struct ClipRecordListView: View {
         ColorCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .link {
         LinkCardView(clipRecord: clipRecord)
+      } else if clipRecord.type == .richText {
+        RichTextCardView(clipRecord: clipRecord)
       } else {
         TextCardView(clipRecord: clipRecord)
       }

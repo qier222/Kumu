@@ -106,9 +106,18 @@ final class ClipboardMonitor {
     saveImage(pasteboard, source: source)
 
     // 保存文本
-    saveText(pasteboard, source: source)
+    let textClipRecord = saveText(pasteboard, source: source)
 
-    logger.info("⚠️ 没有找到可保存的内容")
+    guard let textClipRecord = textClipRecord else {
+      logger.info("⚠️ 没有找到可保存的内容")
+      return
+    }
+
+    Task {
+      await convertClipRecordToColorIfNeeded(textClipRecord)
+      await convertClipRecordToLinkIfNeeded(textClipRecord)
+      await convertClipRecordToRichTextIfNeeded(textClipRecord, pasteboard: pasteboard)
+    }
   }
 
   private func saveImage(_ pasteboard: NSPasteboard, source: ClipRecordSource) {
@@ -178,27 +187,20 @@ final class ClipboardMonitor {
     clipboardStorageService.addFiles(source: source, files: files)
   }
 
-  private func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) {
+  private func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> ClipRecord? {
     let textContent = pasteboard.string(forType: .string)
     guard let textContent = textContent else {
-      return
+      return nil
     }
 
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
-      return
+      return nil
     }
 
     soundEffectService?.playCopySoundEffect()
     let clipRecord = clipboardStorageService.addText(source: source, text: textContent)
-    guard let clipRecord = clipRecord else {
-      return
-    }
-
-    Task {
-      await convertClipRecordToColorIfNeeded(clipRecord)
-      await convertClipRecordToLinkIfNeeded(clipRecord)
-    }
+    return clipRecord
   }
 
   private func convertClipRecordToColorIfNeeded(_ clipRecord: ClipRecord) async -> Bool {
@@ -267,6 +269,36 @@ final class ClipboardMonitor {
       logger.info("✅ 更新链接成功: \(url.absoluteString)")
     } catch {
       logger.error("❌ 更新链接失败: \(error)")
+      return false
+    }
+
+    return true
+  }
+
+  private func convertClipRecordToRichTextIfNeeded(
+    _ clipRecord: ClipRecord, pasteboard: NSPasteboard
+  ) async -> Bool {
+    let rtf = pasteboard.string(forType: .rtf)
+    let html = pasteboard.string(forType: .html)
+
+    guard rtf != nil || html != nil else {
+      logger.info("⚠️ 没有找到富文本数据")
+      return false
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return false
+    }
+
+    do {
+      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+        record.type = .richText
+        record.richTextContent = rtf ?? html
+        record.richTextFormat = rtf != nil ? .rtf : .html
+      }
+    } catch {
+      logger.error("❌ 更新富文本失败: \(error)")
       return false
     }
 

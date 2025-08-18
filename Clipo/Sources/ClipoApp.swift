@@ -16,7 +16,7 @@ struct ClipoApp: App {
     appDelegate.modelContainer = self.modelContainer
     Services.shared = Services(modelContainer: modelContainer)
 
-    logger.info("✅ Clipo Application Support Directory: \(Constants.appSupportURL)")
+    logger.info("✅ Clipo Application Support Directory: \(Constants.appSupportURL.path)")
   }
 
   var body: some Scene {
