@@ -157,6 +157,8 @@ public struct DatabaseWindow: View {
       return "富文本"
     case .color:
       return item.color ?? "颜色"
+    case .link:
+      return "链接"
     }
   }
 }

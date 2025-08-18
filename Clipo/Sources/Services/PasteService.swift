@@ -84,6 +84,13 @@ final class PasteService {
         logger.error("❌ 找不到颜色数据，无法粘贴")
         return false
       }
+    case .link:
+      if let url = record.textContent {
+        success = pasteText(url)
+      } else {
+        logger.error("❌ 找不到网页链接，无法粘贴")
+        return false
+      }
     }
 
     if success {

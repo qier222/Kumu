@@ -12,7 +12,8 @@ let project = Project(
       sources: ["Clipo/Sources/**"],
       resources: ["Clipo/Resources/**"],
       dependencies: [
-        .external(name: "Logging")
+        .external(name: "Logging"),
+        .external(name: "SwiftSoup"),
       ]
     ),
     .target(

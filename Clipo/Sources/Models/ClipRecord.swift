@@ -7,6 +7,7 @@ enum ClipboardType: String, Codable {
   case files
   case richText
   case color
+  case link
 }
 
 @Model
@@ -16,7 +17,7 @@ final class ClipRecord {
   var createdAt: Date
   var lastPasteAt: Date
   var pasteCount: Int
-  var folder: ClipFolder?
+  @Relationship(deleteRule: .cascade) var folder: ClipFolder?
 
   // Source app
   var sourceApp: String?
@@ -26,7 +27,7 @@ final class ClipRecord {
   var textContent: String?
 
   // Image card
-  var imageThumbnail: Data?
+  @Attribute(.externalStorage) var imageThumbnail: Data?
   var imageHeight: Int?
   var imageWidth: Int?
   var imageFilePath: String?
@@ -40,6 +41,10 @@ final class ClipRecord {
 
   // Color card
   var color: String?
+
+  // Link card
+  var linkTitle: String?
+  @Attribute(.externalStorage) var linkImage: Data?
 
   init(
     id: UUID = UUID(),

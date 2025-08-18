@@ -12,15 +12,11 @@ struct ClipoApp: App {
   let modelContainer: ModelContainer
 
   init() {
-    do {
-      self.modelContainer = try ModelContainer(for: ClipRecord.self, ClipFolder.self)
-    } catch {
-      fatalError("❌ 无法初始化 SwiftData: \(error)")
-    }
+    self.modelContainer = createModelContainer()
     appDelegate.modelContainer = self.modelContainer
     Services.shared = Services(modelContainer: modelContainer)
 
-    logger.info("✅ Clipo @main init 执行完毕")
+    logger.info("✅ Clipo Application Support Directory: \(Constants.appSupportURL)")
   }
 
   var body: some Scene {

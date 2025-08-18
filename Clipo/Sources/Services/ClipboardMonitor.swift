@@ -1,4 +1,5 @@
 import AppKit
+import Foundation
 import Logging
 import Observation
 import SwiftData
@@ -194,10 +195,13 @@ final class ClipboardMonitor {
       return
     }
 
-    updateIfSavedClipRecordIsColor(clipRecord)
+    Task {
+      await convertClipRecordToColorIfNeeded(clipRecord)
+      await convertClipRecordToLinkIfNeeded(clipRecord)
+    }
   }
 
-  private func updateIfSavedClipRecordIsColor(_ clipRecord: ClipRecord) -> Bool {
+  private func convertClipRecordToColorIfNeeded(_ clipRecord: ClipRecord) async -> Bool {
     let textContent = clipRecord.textContent
     guard let textContent = textContent else {
       return false
@@ -223,6 +227,46 @@ final class ClipboardMonitor {
       logger.info("✅ 更新颜色成功: \(colorString)")
     } catch {
       logger.error("❌ 更新颜色失败: \(error)")
+      return false
+    }
+
+    return true
+  }
+
+  private func convertClipRecordToLinkIfNeeded(_ clipRecord: ClipRecord) async -> Bool {
+    let textContent = clipRecord.textContent
+    guard let textContent = textContent else {
+      return false
+    }
+
+    let url = URL(string: textContent)
+
+    guard let url = url else {
+      return false
+    }
+
+    guard url.scheme == "http" || url.scheme == "https" else {
+      return false
+    }
+
+    guard let clipboardStorageService = clipboardStorageService else {
+      logger.error("❌ clipboardStorageService 服务未初始化")
+      return false
+    }
+
+    let meta = await HtmlUtils.getWebpageMeta(url: url.absoluteString)
+
+    do {
+      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+        record.type = .link
+        if let meta = meta {
+          record.linkTitle = meta.title
+          record.linkImage = meta.image
+        }
+      }
+      logger.info("✅ 更新链接成功: \(url.absoluteString)")
+    } catch {
+      logger.error("❌ 更新链接失败: \(error)")
       return false
     }
 
