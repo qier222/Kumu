@@ -27,7 +27,7 @@ struct LinkCardView: View {
       CardBottomView(clipRecord: clipRecord)
 
     }
-    .frame(width: 240, height: 172)
+    .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height)
     .background(.white.opacity(0.8))
     .cornerRadius(16)
     // .glassEffect(.clear, in: .rect(cornerRadius: 16.0))

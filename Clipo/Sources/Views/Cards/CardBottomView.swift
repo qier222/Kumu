@@ -1,5 +1,13 @@
 import SwiftUI
 
+let typeMap: [ClipRecordType: String] = [
+  .text: "Text",
+  .image: "Image",
+  .files: "Files",
+  .richText: "Rich Text",
+  .color: "Color",
+]
+
 struct CardBottomView: View {
   let clipRecord: ClipRecord
 
@@ -14,7 +22,7 @@ struct CardBottomView: View {
           {
             Image(nsImage: icon)
               .resizable()
-              .frame(width: 24, height: 24)
+              .frame(width: 32, height: 32)
               .cornerRadius(8)
               .shadow(
                 color: Color.black.opacity(0.16),
@@ -25,26 +33,24 @@ struct CardBottomView: View {
           } else {
             Image(systemName: "questionmark.circle")
               .resizable()
-              .frame(width: 24, height: 24)
+              .frame(width: 32, height: 32)
               .cornerRadius(8)
           }
-          Text(clipRecord.sourceApp ?? "Unknown")
-            .font(.caption)
-            .foregroundColor(.white)
-            .shadow(radius: 2)
+          VStack {
+            Text(typeMap[clipRecord.type] ?? "Unknown")
+              .font(.system(size: 12))
+              .foregroundColor(.white)
+              .shadow(radius: 2)
+              .frame(alignment: .leading)
+            Text(clipRecord.createdAt.formatted(date: .abbreviated, time: .omitted))
+              .font(.system(size: 8))
+              .foregroundColor(.white)
+              .shadow(radius: 1)
+              .frame(alignment: .leading)
+          }
           Spacer()
-          Text(
-            clipRecord.type == .text
-              ? "Text"
-              : clipRecord.type == .image
-                ? "Image"
-                : clipRecord.type == .files
-                  ? "Files" : clipRecord.type == .richText ? "Rich Text" : "Color"
-          )
-          .font(.caption)
-          .foregroundColor(.white)
         }
-        .padding(6)
+        .padding(10)
         .background(.black.opacity(0.5))
       }
     }

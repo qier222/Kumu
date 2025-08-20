@@ -1,24 +1,10 @@
 import Foundation
 import SwiftData
 
-enum ClipboardType: String, Codable {
-  case text
-  case image
-  case files
-  case richText
-  case color
-  case link
-}
-
-enum RichTextFormat: String, Codable {
-  case rtf
-  case html
-}
-
 @Model
 final class ClipRecord {
   @Attribute(.unique) var id: UUID
-  var type: ClipboardType
+  var type: ClipRecordType
   var createdAt: Date
   var lastPasteAt: Date
   var pasteCount: Int
@@ -54,7 +40,7 @@ final class ClipRecord {
 
   init(
     id: UUID = UUID(),
-    type: ClipboardType,
+    type: ClipRecordType,
     createdAt: Date = .now,
     lastPasteAt: Date = .now,
     pasteCount: Int = 0,
@@ -81,4 +67,18 @@ final class ClipRecord {
     self.pasteCount = pasteCount
     self.folder = folder
   }
+}
+
+enum ClipRecordType: String, Codable {
+  case text
+  case image
+  case files
+  case richText
+  case color
+  case link
+}
+
+enum RichTextFormat: String, Codable {
+  case rtf
+  case html
 }
