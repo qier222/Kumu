@@ -5,10 +5,10 @@ import SwiftData
 final class FileRecord {
   @Attribute(.unique) var id: UUID
   var path: String
-  var size: Int
+  var size: Int64
   var createdAt: Date
 
-  init(id: UUID = UUID(), path: String, size: Int, createdAt: Date = .now) {
+  init(id: UUID = UUID(), path: String, size: Int64, createdAt: Date = .now) {
     self.id = id
     self.path = path
     self.size = size

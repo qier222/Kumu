@@ -104,17 +104,93 @@ final class ClipboardStorageService {
 
   }
 
-  func addFiles(source: ClipRecordSource, files: [String], ) {
-    // let item = ClipRecord(
-    //   type: .files, filesPaths: files, sourceApp: source?.name, sourceAppBundleId: source?.bundleId,
-    //   sourceAppIconData: source?.iconData)
-    // context.insert(item)
-    // do {
-    //   try context.save()
-    //   logger.info("文件剪贴板项目已保存")
-    // } catch {
-    //   logger.error("保存文件剪贴板项目失败: \(error)")
-    // }
+  func addFiles(source: ClipRecordSource, files: [URL], ) {
+    let fileRecords = files.map { file in
+      let normalized = FileUtils.normalizedFileURL(fromPath: file.path()).path
+      return FileRecord(
+        id: UUID(),
+        path: normalized,
+        size: 0,
+        createdAt: .now
+      )
+    }
+
+    let record = ClipRecord(
+      id: UUID(),
+      type: .files,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      files: fileRecords
+    )
+
+    do {
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 文件内容已保存")
+    } catch {
+      logger.error("❌ 保存文件内容失败: \(error)")
+    }
+
+    // 预先提取不可变值，避免在并发闭包中捕获非 Sendable 对象
+    let recordId = record.id
+    let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
+
+    // 计算每个文件/目录的实际大小，并在全部计算完成后统一写入数据库
+    Task.detached { [weak self] in
+      guard let self = self else { return }
+
+      let results: [(UUID, Int64)] = await withTaskGroup(of: (UUID, Int64).self) { group in
+        for input in inputs {
+          group.addTask {
+            let url = FileUtils.normalizedFileURL(fromPath: input.path)
+            var isDirectory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+
+            self.logger.info(
+              "💾 计算文件大小: \(url.path), exists: \(exists), isDirectory: \(isDirectory.boolValue)")
+
+            let size: Int64
+            if exists {
+              if isDirectory.boolValue {
+                size = (try? FileUtils.directorySize(at: url)) ?? 0
+              } else {
+                size = (try? FileUtils.fileSizeBytes(at: url)) ?? 0
+              }
+            } else {
+              size = 0
+            }
+            return (input.id, size)
+          }
+        }
+
+        var collected: [(UUID, Int64)] = []
+        for await result in group {
+          collected.append(result)
+        }
+        return collected
+      }
+
+      let sizesById = Dictionary(uniqueKeysWithValues: results)
+
+      await MainActor.run {
+        do {
+          try self.updateRecord(id: recordId) { rec in
+            guard let files = rec.files else { return }
+            for file in files {
+              if let newSize = sizesById[file.id] {
+                self.logger.info(
+                  "💾 更新文件大小: \(file.path) -> \(newSize)")
+                file.size = newSize
+              }
+            }
+          }
+          self.logger.info("✅ 已更新文件大小（\(results.count) 个）")
+        } catch {
+          self.logger.error("❌ 更新文件大小失败: \(error)")
+        }
+      }
+    }
   }
 
   func deleteRecord(_ item: ClipRecord) {

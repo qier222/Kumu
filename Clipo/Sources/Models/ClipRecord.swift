@@ -53,6 +53,13 @@ final class ClipRecord {
     imageHeight: Int? = nil,
     imageWidth: Int? = nil,
     imageFilePath: String? = nil,
+    files: [FileRecord]? = nil,
+    richTextContent: String? = nil,
+    richTextFormat: RichTextFormat? = nil,
+    color: String? = nil,
+    colorFormat: ColorFormat? = nil,
+    linkTitle: String? = nil,
+    linkImage: Data? = nil,
   ) {
     self.id = id
     self.type = type
@@ -61,6 +68,13 @@ final class ClipRecord {
     self.imageHeight = imageHeight
     self.imageWidth = imageWidth
     self.imageFilePath = imageFilePath
+    self.files = files
+    self.richTextContent = richTextContent
+    self.richTextFormat = richTextFormat
+    self.color = color
+    self.colorFormat = colorFormat
+    self.linkTitle = linkTitle
+    self.linkImage = linkImage
     self.createdAt = createdAt
     self.sourceApp = sourceApp
     self.sourceAppBundleId = sourceAppBundleId

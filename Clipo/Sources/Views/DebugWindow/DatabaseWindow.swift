@@ -9,18 +9,22 @@ public struct DatabaseWindow: View {
   private var clipRecords: [ClipRecord]
   @Query(sort: \ClipFolderRecord.createdAt, order: .reverse)
   private var clipFolders: [ClipFolderRecord]
+  @Query(sort: \FileRecord.createdAt, order: .reverse)
+  private var fileRecords: [FileRecord]
 
   private let logger = Logger(label: "com.getclipo.database-window")
 
   private enum DBTable: String, CaseIterable, Identifiable {
     case clipRecord = "ClipRecord"
-    case clipFolder = "ClipFolder"
+    case clipFolderRecord = "ClipFolderRecord"
+    case fileRecord = "FileRecord"
 
     var id: String { rawValue }
     var title: String {
       switch self {
       case .clipRecord: return "ClipRecord"
-      case .clipFolder: return "ClipFolder"
+      case .clipFolderRecord: return "ClipFolderRecord"
+      case .fileRecord: return "FileRecord"
       }
     }
   }
@@ -52,8 +56,10 @@ public struct DatabaseWindow: View {
         switch selectedTable {
         case .clipRecord:
           recordsTable
-        case .clipFolder:
+        case .clipFolderRecord:
           foldersTable
+        case .fileRecord:
+          filesTable
         }
       }
     }
@@ -129,15 +135,32 @@ public struct DatabaseWindow: View {
     }
   }
 
-  private var currentCount: Int {
-    switch selectedTable {
-    case .clipRecord: return clipRecords.count
-    case .clipFolder: return clipFolders.count
+  private var filesTable: some View {
+    Table(fileRecords) {
+      TableColumn("路径") { file in
+        Text(file.path)
+      }
+
+      TableColumn("大小") { file in
+        Text(DataSizeUtils.formatBytesToReadableSize(file.size))
+      }
+
+      TableColumn("创建时间") { file in
+        Text(format(date: file.createdAt))
+      }
     }
   }
 
   private func format(date: Date) -> String {
     date.formatted(date: .abbreviated, time: .shortened)
+  }
+
+  private var currentCount: Int {
+    switch selectedTable {
+    case .clipRecord: return clipRecords.count
+    case .clipFolderRecord: return clipFolders.count
+    case .fileRecord: return fileRecords.count
+    }
   }
 
   private func summary(for item: ClipRecord) -> String {
