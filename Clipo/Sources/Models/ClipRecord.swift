@@ -8,7 +8,7 @@ final class ClipRecord {
   var createdAt: Date
   var lastPasteAt: Date
   var pasteCount: Int
-  @Relationship(deleteRule: .cascade) var folder: ClipFolder?
+  @Relationship(deleteRule: .cascade) var folder: ClipFolderRecord?
 
   // Source app
   var sourceApp: String?
@@ -16,6 +16,7 @@ final class ClipRecord {
 
   // Text card
   var textContent: String?
+  var textContentLength: Int?
 
   // Image card
   @Attribute(.externalStorage) var imageThumbnail: Data?
@@ -24,8 +25,7 @@ final class ClipRecord {
   var imageFilePath: String?
 
   // File card
-  var filesPaths: [String]?
-  var filesSize: Int?
+  @Relationship(deleteRule: .cascade) var files: [FileRecord]?
 
   // Rich text card
   var richTextContent: String?
@@ -33,6 +33,7 @@ final class ClipRecord {
 
   // Color card
   var color: String?
+  var colorFormat: ColorFormat?
 
   // Link card
   var linkTitle: String?
@@ -44,7 +45,7 @@ final class ClipRecord {
     createdAt: Date = .now,
     lastPasteAt: Date = .now,
     pasteCount: Int = 0,
-    folder: ClipFolder? = nil,
+    folder: ClipFolderRecord? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
     textContent: String? = nil,
@@ -81,4 +82,16 @@ enum ClipRecordType: String, Codable {
 enum RichTextFormat: String, Codable {
   case rtf
   case html
+}
+
+enum ColorFormat: String, Codable {
+  case hex
+  case rgb
+  case hsl
+  case hwb
+  case cmyk
+  case lab
+  case lch
+  case oklab
+  case oklch
 }

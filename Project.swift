@@ -14,6 +14,7 @@ let project = Project(
       dependencies: [
         .external(name: "Logging"),
         .external(name: "SwiftSoup"),
+        .external(name: "Defaults"),
       ]
     ),
     .target(

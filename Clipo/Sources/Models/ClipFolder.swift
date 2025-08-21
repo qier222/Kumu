@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class ClipFolder {
+final class ClipFolderRecord {
   @Attribute(.unique) var id: UUID
   var name: String
   var createdAt: Date

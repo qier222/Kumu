@@ -16,6 +16,9 @@ public struct MainWindow: View {
         Services.shared.mainWindowManager.updateWindowFrameForDockEdgeChange()
       }
       .preferredColorScheme(.light)
+    // .overlay(alignment: .top) {
+    //   VerticalTopBar()
+    // }
   }
 
 }

@@ -7,8 +7,8 @@ public struct DatabaseWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var clipRecords: [ClipRecord]
-  @Query(sort: \ClipFolder.createdAt, order: .reverse)
-  private var clipFolders: [ClipFolder]
+  @Query(sort: \ClipFolderRecord.createdAt, order: .reverse)
+  private var clipFolders: [ClipFolderRecord]
 
   private let logger = Logger(label: "com.getclipo.database-window")
 
@@ -151,7 +151,7 @@ public struct DatabaseWindow: View {
       let heightText = item.imageHeight.map(String.init) ?? "?"
       return "图片 \(widthText)x\(heightText)"
     case .files:
-      let count = item.filesPaths?.count ?? 0
+      let count = item.files?.count ?? 0
       return "文件 \(count) 个"
     case .richText:
       return "富文本"

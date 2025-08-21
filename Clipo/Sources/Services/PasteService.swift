@@ -64,7 +64,7 @@ final class PasteService {
         return false
       }
     case .files:
-      if let paths = record.filesPaths, !paths.isEmpty {
+      if let paths = record.files?.map(\.path), !paths.isEmpty {
         success = pasteFiles(paths)
       } else {
         logger.error("❌ 找不到文件路径，无法粘贴")

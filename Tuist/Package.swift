@@ -22,5 +22,7 @@ let package = Package(
     // You can read more about dependencies here: https://docs.tuist.io/documentation/tuist/dependencies
     .package(url: "https://github.com/apple/swift-log", from: "1.6.4"),
     .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.10.3"),
+    .package(url: "https://github.com/sindresorhus/Defaults", from: "9.0.2"),
+    .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.3.0"),
   ]
 )
