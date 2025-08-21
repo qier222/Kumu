@@ -1,3 +1,4 @@
+import Defaults
 import SwiftData
 import SwiftUI
 
@@ -5,7 +6,7 @@ public struct ClipRecordListView: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var records: [ClipRecord]
-  @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
+  @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   public init() {}
 

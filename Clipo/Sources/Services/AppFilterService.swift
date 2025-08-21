@@ -1,8 +1,8 @@
+import Defaults
 import Foundation
 import Logging
 import Observation
 
-@Observable
 class AppFilterService {
   private let logger = Logger(label: "com.getclipo.app-filter")
 
@@ -23,7 +23,7 @@ class AppFilterService {
   }
 
   func loadFilteredApps() {
-    let loaded = PreferencesJSON.load(Preferences.filteredApps, as: [FilteredApp].self) ?? []
+    let loaded = Defaults[.filteredApps]
     filteredApps = loaded.sorted {
       $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
     }
@@ -31,7 +31,7 @@ class AppFilterService {
   }
 
   private func saveFilteredApps() {
-    PreferencesJSON.save(filteredApps, to: Preferences.filteredApps)
+    Defaults[.filteredApps] = filteredApps
     logger.info("💾 已保存过滤应用列表，共 \(filteredApps.count) 个")
   }
 

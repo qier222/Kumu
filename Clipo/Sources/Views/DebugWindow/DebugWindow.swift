@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import SwiftData
 import SwiftUI
 
@@ -56,7 +57,7 @@ public struct DebugWindow: View {
             Services.shared.clipboardStorageService.clear()
           }
           Button("清空 UserDefaults") {
-            PreferencesInspector.clearAll()
+            Defaults.removeAll()
           }
         }
         .buttonStyle(.borderedProminent)

@@ -1,33 +1,30 @@
 import AVFoundation
 import AppKit
+import Defaults
 import Foundation
 import Logging
 
 final class SoundEffectService {
   private let logger = Logger(label: "com.getclipo.sound-effect-service")
-  private var isPlaySoundEnabled: Bool
   private var copySound: AVAudioPlayer?
-  private var defaultsObserver: NSObjectProtocol?
+  private var defaultsObserver: Task<Void, Never>?
+  private var playSound: Bool
 
   init() {
-    isPlaySoundEnabled = UserDefaults.standard.value(for: Preferences.playSound)
-
-    if let url = Bundle.main.url(forResource: "copy", withExtension: "wav") {
-      copySound = try? AVAudioPlayer(contentsOf: url)
-      copySound?.prepareToPlay()
+    playSound = Defaults[.playSound]
+    guard let url = Bundle.main.url(forResource: "copy", withExtension: "wav") else {
+      logger.error("🔴 未找到 copy.wav 音频文件")
+      return
     }
+    copySound = try? AVAudioPlayer(contentsOf: url)
+    copySound?.prepareToPlay()
+    setupDefaultsObserver()
+  }
 
-    // 监听 UserDefaults 改变，同步本地缓存，避免每次播放时读取
-    defaultsObserver = NotificationCenter.default.addObserver(
-      forName: UserDefaults.didChangeNotification,
-      object: UserDefaults.standard,
-      queue: .main
-    ) { [weak self] _ in
-      guard let self = self else { return }
-      let newValue: Bool = UserDefaults.standard.value(for: Preferences.playSound)
-      if newValue != self.isPlaySoundEnabled {
-        self.isPlaySoundEnabled = newValue
-        self.logger.info(newValue ? "🔔 已开启复制音效" : "🔕 已关闭复制音效")
+  private func setupDefaultsObserver() {
+    defaultsObserver = Task {
+      for await value in Defaults.updates(.playSound) {
+        playSound = value
       }
     }
   }
@@ -38,7 +35,7 @@ final class SoundEffectService {
       return
     }
 
-    guard isPlaySoundEnabled else {
+    guard playSound else {
       logger.debug("🔇 偏好设置关闭了复制音效，跳过播放")
       return
     }
@@ -47,8 +44,6 @@ final class SoundEffectService {
   }
 
   deinit {
-    if let observer = defaultsObserver {
-      NotificationCenter.default.removeObserver(observer)
-    }
+    defaultsObserver?.cancel()
   }
 }

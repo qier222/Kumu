@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import Logging
 import QuartzCore
 import SwiftData
@@ -6,19 +7,18 @@ import SwiftUI
 
 final class MainWindowManager {
   private let logger = Logger(label: "com.getclipo.main-window.manager")
-  var isMainWindowVisible: Bool = false
+  private var panelDockEdge: PanelDockEdge = Defaults[.panelDockEdge]
+  private var defaultsObserver: Task<Void, Never>?
 
+  var isMainWindowVisible: Bool = false
   var window: NonactivatingPanel?
   private var contentContainer: NSView?
   private let modelContext: ModelContext
-
   private let edgeMargin: CGFloat = 4
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
   }
-
-  @AppStorage(Preferences.panelDockEdge) var panelDockEdge: PanelDockEdge
 
   private func getWindowRect(on screen: NSScreen) -> NSRect {
     let visible = screen.visibleFrame
@@ -283,5 +283,17 @@ final class MainWindowManager {
     } else {
       show(animated: animated)
     }
+  }
+
+  private func setupDefaultsObserver() {
+    defaultsObserver = Task {
+      for await value in Defaults.updates(.panelDockEdge) {
+        panelDockEdge = value
+      }
+    }
+  }
+
+  deinit {
+    defaultsObserver?.cancel()
   }
 }

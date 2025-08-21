@@ -1,16 +1,11 @@
+import Defaults
 import SwiftUI
 
-struct Person: Identifiable {
-  let id = UUID()
-  let name: String
-  let phoneNumber: String
-}
-
 struct GeneralPreferencesView: View {
-  @AppStorage(Preferences.launchAtLogin) private var launchAtLogin: Bool
-  @AppStorage(Preferences.showInMenuBar) private var showInMenuBar: Bool
-  @AppStorage(Preferences.playSound) private var playSound: Bool
-  @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
+  @Default(.launchAtLogin) private var launchAtLogin: Bool
+  @Default(.showInMenuBar) private var showInMenuBar: Bool
+  @Default(.playSound) private var playSound: Bool
+  @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   var body: some View {
 

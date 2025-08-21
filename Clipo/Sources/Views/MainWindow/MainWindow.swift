@@ -1,7 +1,8 @@
+import Defaults
 import SwiftUI
 
 public struct MainWindow: View {
-  @AppStorage(Preferences.panelDockEdge) private var panelDockEdge: PanelDockEdge
+  @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   public init() {}
 

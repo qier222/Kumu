@@ -1,3 +1,4 @@
+import Defaults
 import Logging
 import SwiftUI
 
@@ -67,7 +68,15 @@ public struct UserDefaultsWindow: View {
   }
 
   private func loadItems() {
-    let domain = PreferencesInspector.currentDomain()
+    let domain: [String: Any]
+    if let bundleID = Bundle.main.bundleIdentifier,
+      let persistent = UserDefaults.standard.persistentDomain(forName: bundleID)
+    {
+      domain = persistent
+    } else {
+      domain = UserDefaults.standard.dictionaryRepresentation()
+    }
+
     let mapped: [Item] =
       domain
       .filter { key, _ in !key.hasPrefix("NSSplitView") && !key.hasPrefix("NSWindow") }
