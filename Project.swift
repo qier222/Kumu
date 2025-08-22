@@ -15,6 +15,7 @@ let project = Project(
         .external(name: "Logging"),
         .external(name: "SwiftSoup"),
         .external(name: "Defaults"),
+        .external(name: "KeyboardShortcuts"),
       ]
     ),
     .target(

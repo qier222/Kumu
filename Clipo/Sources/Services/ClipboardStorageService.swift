@@ -18,7 +18,8 @@ final class ClipboardStorageService {
       type: .text,
       sourceApp: source.name,
       sourceAppBundleId: source.bundleId,
-      textContent: text
+      text: text,
+      textCount: text.count,
     )
 
     do {
@@ -48,33 +49,10 @@ final class ClipboardStorageService {
       image = imageFromFilePath
     }
 
-    // 生成缩略图
-    let thumbnailHeight: CGFloat = 200
-    let imageThumbnail: NSImage
-    if image.size.width > thumbnailHeight {
-      imageThumbnail = ImageUtils.resized(image: image, target: .height(thumbnailHeight))
-    } else {
-      imageThumbnail = image
-    }
-    guard imageThumbnail.tiffRepresentation != nil else {
-      logger.error("❌ 缩略图无法生成 tiff 数据")
-      return
-    }
-
     let id = UUID()
 
-    // 将缩略图转换为 png 文件
-    var thumbnailPngData: Data?
-    if let thumbnailTiffData = imageThumbnail.tiffRepresentation,
-      let thumbnailRep = NSBitmapImageRep(data: thumbnailTiffData),
-      let pngData = thumbnailRep.representation(using: .png, properties: [:])
-    {
-      thumbnailPngData = pngData
-    }
-    guard let thumbnailPngData = thumbnailPngData else {
-      logger.error("❌ 缩略图无法转换为 png 数据")
-      return
-    }
+    // 生成缩略图
+    let imageThumbnail = generateThumbnailData(from: image)
 
     // 如果 imageInput 是 .image 则保存图片至应用内部存储
     var imageFilePath: String?
@@ -88,7 +66,7 @@ final class ClipboardStorageService {
       type: .image,
       sourceApp: source.name,
       sourceAppBundleId: source.bundleId,
-      imageThumbnail: thumbnailPngData,
+      imageThumbnail: imageThumbnail,
       imageHeight: Int(image.size.height),
       imageWidth: Int(image.size.width),
       imageFilePath: imageFilePath,
@@ -132,65 +110,9 @@ final class ClipboardStorageService {
       logger.error("❌ 保存文件内容失败: \(error)")
     }
 
-    // 预先提取不可变值，避免在并发闭包中捕获非 Sendable 对象
-    let recordId = record.id
-    let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
-
     // 计算每个文件/目录的实际大小，并在全部计算完成后统一写入数据库
-    Task.detached { [weak self] in
-      guard let self = self else { return }
-
-      let results: [(UUID, Int64)] = await withTaskGroup(of: (UUID, Int64).self) { group in
-        for input in inputs {
-          group.addTask {
-            let url = FileUtils.normalizedFileURL(fromPath: input.path)
-            var isDirectory: ObjCBool = false
-            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
-
-            self.logger.info(
-              "💾 计算文件大小: \(url.path), exists: \(exists), isDirectory: \(isDirectory.boolValue)")
-
-            let size: Int64
-            if exists {
-              if isDirectory.boolValue {
-                size = (try? FileUtils.directorySize(at: url)) ?? 0
-              } else {
-                size = (try? FileUtils.fileSizeBytes(at: url)) ?? 0
-              }
-            } else {
-              size = 0
-            }
-            return (input.id, size)
-          }
-        }
-
-        var collected: [(UUID, Int64)] = []
-        for await result in group {
-          collected.append(result)
-        }
-        return collected
-      }
-
-      let sizesById = Dictionary(uniqueKeysWithValues: results)
-
-      await MainActor.run {
-        do {
-          try self.updateRecord(id: recordId) { rec in
-            guard let files = rec.files else { return }
-            for file in files {
-              if let newSize = sizesById[file.id] {
-                self.logger.info(
-                  "💾 更新文件大小: \(file.path) -> \(newSize)")
-                file.size = newSize
-              }
-            }
-          }
-          self.logger.info("✅ 已更新文件大小（\(results.count) 个）")
-        } catch {
-          self.logger.error("❌ 更新文件大小失败: \(error)")
-        }
-      }
-    }
+    let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
+    updateFileSize(recordId: record.id, files: inputs)
   }
 
   func deleteRecord(_ item: ClipRecord) {
@@ -230,6 +152,85 @@ final class ClipboardStorageService {
     } catch {
       logger.error("清空剪贴板历史记录失败: \(error)")
     }
+  }
+
+  private func updateFileSize(recordId: UUID, files: [(id: UUID, path: String)]) {
+    Task.detached { [weak self] in
+      guard let self = self else { return }
+
+      let results: [(UUID, Int64)] = await withTaskGroup(of: (UUID, Int64).self) { group in
+        for file in files {
+          group.addTask {
+            let url = FileUtils.normalizedFileURL(fromPath: file.path)
+            var isDirectory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+
+            let size: Int64
+            if exists {
+              if isDirectory.boolValue {
+                size = (try? FileUtils.directorySize(at: url)) ?? 0
+              } else {
+                size = (try? FileUtils.fileSizeBytes(at: url)) ?? 0
+              }
+            } else {
+              size = 0
+            }
+            return (file.id, size)
+          }
+        }
+
+        var collected: [(UUID, Int64)] = []
+        for await result in group {
+          collected.append(result)
+        }
+        return collected
+      }
+
+      let sizesById = Dictionary(uniqueKeysWithValues: results)
+
+      await MainActor.run {
+        do {
+          try self.updateRecord(id: recordId) { rec in
+            guard let files = rec.files else { return }
+            for file in files {
+              if let newSize = sizesById[file.id] {
+                file.size = newSize
+              }
+            }
+          }
+          self.logger.info("✅ 已更新文件大小（\(results.count) 个）")
+        } catch {
+          self.logger.error("❌ 更新文件大小失败: \(error)")
+        }
+      }
+    }
+  }
+
+  private func generateThumbnailData(from: NSImage) -> Data? {
+    let thumbnailHeight: CGFloat = 200
+    let imageThumbnail: NSImage
+    if from.size.width > thumbnailHeight {
+      imageThumbnail = ImageUtils.resized(image: from, target: .height(thumbnailHeight))
+    } else {
+      imageThumbnail = from
+    }
+    guard imageThumbnail.tiffRepresentation != nil else {
+      logger.error("❌ 缩略图无法生成 tiff 数据")
+      return nil
+    }
+
+    var thumbnailPngData: Data?
+    if let thumbnailTiffData = imageThumbnail.tiffRepresentation,
+      let thumbnailRep = NSBitmapImageRep(data: thumbnailTiffData),
+      let pngData = thumbnailRep.representation(using: .png, properties: [:])
+    {
+      thumbnailPngData = pngData
+    }
+    guard let thumbnailPngData = thumbnailPngData else {
+      logger.error("❌ 缩略图无法转换为 png 数据")
+      return nil
+    }
+    return thumbnailPngData
   }
 }
 

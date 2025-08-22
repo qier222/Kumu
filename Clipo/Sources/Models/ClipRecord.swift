@@ -15,20 +15,21 @@ final class ClipRecord {
   var sourceAppBundleId: String?
 
   // Text card
-  var textContent: String?
-  var textContentLength: Int?
+  var text: String?
+  var textCount: Int?
 
   // Image card
   @Attribute(.externalStorage) var imageThumbnail: Data?
   var imageHeight: Int?
   var imageWidth: Int?
   var imageFilePath: String?
+  var imageFormat: ImageFormat?
 
   // File card
   @Relationship(deleteRule: .cascade) var files: [FileRecord]?
 
   // Rich text card
-  var richTextContent: String?
+  var richText: String?
   var richTextFormat: RichTextFormat?
 
   // Color card
@@ -48,13 +49,14 @@ final class ClipRecord {
     folder: ClipFolderRecord? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
-    textContent: String? = nil,
+    text: String? = nil,
+    textCount: Int? = nil,
     imageThumbnail: Data? = nil,
     imageHeight: Int? = nil,
     imageWidth: Int? = nil,
     imageFilePath: String? = nil,
     files: [FileRecord]? = nil,
-    richTextContent: String? = nil,
+    richText: String? = nil,
     richTextFormat: RichTextFormat? = nil,
     color: String? = nil,
     colorFormat: ColorFormat? = nil,
@@ -63,13 +65,13 @@ final class ClipRecord {
   ) {
     self.id = id
     self.type = type
-    self.textContent = textContent
+    self.text = text
     self.imageThumbnail = imageThumbnail
     self.imageHeight = imageHeight
     self.imageWidth = imageWidth
     self.imageFilePath = imageFilePath
     self.files = files
-    self.richTextContent = richTextContent
+    self.richText = richText
     self.richTextFormat = richTextFormat
     self.color = color
     self.colorFormat = colorFormat
@@ -81,6 +83,7 @@ final class ClipRecord {
     self.lastPasteAt = lastPasteAt
     self.pasteCount = pasteCount
     self.folder = folder
+    self.textCount = textCount
   }
 }
 
@@ -108,4 +111,17 @@ enum ColorFormat: String, Codable {
   case lch
   case oklab
   case oklch
+}
+
+enum ImageFormat: String, Codable {
+  case png
+  case jpg
+  case jpeg
+  case gif
+  case webp
+  case heic
+  case heif
+  case bmp
+  case tiff
+  case tif
 }

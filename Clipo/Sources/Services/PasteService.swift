@@ -51,7 +51,7 @@ final class PasteService {
     let success: Bool
     switch record.type {
     case .text:
-      guard let text = record.textContent else {
+      guard let text = record.text else {
         logger.error("❌ 该文本记录无内容，无法粘贴")
         return false
       }
@@ -71,21 +71,21 @@ final class PasteService {
         return false
       }
     case .richText:
-      if let rtf = record.richTextContent {
+      if let rtf = record.text {
         success = pasteRichText(rtf, format: record.richTextFormat ?? .rtf)
       } else {
         logger.error("❌ 找不到富文本数据，无法粘贴")
         return false
       }
     case .color:
-      if let text = record.textContent {
+      if let text = record.text {
         success = pasteText(text)
       } else {
         logger.error("❌ 找不到颜色数据，无法粘贴")
         return false
       }
     case .link:
-      if let url = record.textContent {
+      if let url = record.text {
         success = pasteText(url)
       } else {
         logger.error("❌ 找不到网页链接，无法粘贴")
@@ -147,13 +147,13 @@ final class PasteService {
   }
 
   // 粘贴富文本内容到当前活跃的应用
-  private func pasteRichText(_ richTextContent: String, format: RichTextFormat) -> Bool {
+  private func pasteRichText(_ richText: String, format: RichTextFormat) -> Bool {
     logger.info("📄 开始粘贴富文本内容...")
 
     // 将富文本设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
-    pasteboard.setString(richTextContent, forType: format == .rtf ? .rtf : .html)
+    pasteboard.setString(richText, forType: format == .rtf ? .rtf : .html)
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
 

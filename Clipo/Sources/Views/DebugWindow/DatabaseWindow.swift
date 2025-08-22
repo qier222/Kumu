@@ -166,7 +166,7 @@ public struct DatabaseWindow: View {
   private func summary(for item: ClipRecord) -> String {
     switch item.type {
     case .text:
-      return item.textContent?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)
+      return item.text?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)
         .description
         ?? "(空文本)"
     case .image:

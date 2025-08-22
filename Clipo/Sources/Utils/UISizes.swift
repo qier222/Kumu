@@ -1,8 +1,9 @@
 import Foundation
 
 struct UISizes {
-  static let CardSize = CGSize(width: 240, height: 200)
+  static let CardSize = CGSize(width: 240, height: 206)
   static let CardMargin: CGFloat = 8
+  static let CardPadding: CGFloat = 10
   static let VerticalMainWindowWidth: CGFloat = CardSize.width + CardMargin * 2
   static let HorizontalMainWindowHeight: CGFloat = CardSize.height + CardMargin * 2
 }

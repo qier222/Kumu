@@ -194,8 +194,8 @@ final class ClipboardMonitor {
   }
 
   private func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> ClipRecord? {
-    let textContent = pasteboard.string(forType: .string)
-    guard let textContent = textContent else {
+    let text = pasteboard.string(forType: .string)
+    guard let text = text else {
       return nil
     }
 
@@ -205,17 +205,17 @@ final class ClipboardMonitor {
     }
 
     soundEffectService?.playCopySoundEffect()
-    let clipRecord = clipboardStorageService.addText(source: source, text: textContent)
+    let clipRecord = clipboardStorageService.addText(source: source, text: text)
     return clipRecord
   }
 
   private func convertClipRecordToColorIfNeeded(_ clipRecord: ClipRecord) async {
-    let textContent = clipRecord.textContent
-    guard let textContent = textContent else {
+    let text = clipRecord.text
+    guard let text = text else {
       return
     }
 
-    let color = textContent.toColor()
+    let color = text.toColor()
 
     guard let color = color else {
       return
@@ -239,12 +239,12 @@ final class ClipboardMonitor {
   }
 
   private func convertClipRecordToLinkIfNeeded(_ clipRecord: ClipRecord) async {
-    let textContent = clipRecord.textContent
-    guard let textContent = textContent else {
+    let text = clipRecord.text
+    guard let text = text else {
       return
     }
 
-    let url = URL(string: textContent)
+    let url = URL(string: text)
 
     guard let url = url else {
       return
@@ -294,7 +294,7 @@ final class ClipboardMonitor {
     do {
       try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
         record.type = .richText
-        record.richTextContent = rtf ?? html
+        record.richText = rtf ?? html
         record.richTextFormat = rtf != nil ? .rtf : .html
       }
     } catch {

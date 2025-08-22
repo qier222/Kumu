@@ -7,7 +7,7 @@ struct RichTextCardView: View {
     VStack {
       VStack {
         if clipRecord.richTextFormat == .rtf,
-          let content = clipRecord.richTextContent,
+          let content = clipRecord.richText,
           let rtfData = content.data(using: .utf8),
           let attributedString = try? NSAttributedString(
             data: rtfData,
@@ -18,7 +18,7 @@ struct RichTextCardView: View {
           RTFTextView(attributedString: attributedString)
             .frame(maxHeight: 100)
         } else if clipRecord.richTextFormat == .html {
-          HTMLWebView(html: clipRecord.richTextContent ?? "")
+          HTMLWebView(html: clipRecord.richText ?? "")
             .frame(maxWidth: .infinity, maxHeight: 100)
             .background(.clear)
         }

@@ -15,9 +15,9 @@ struct LinkCardView: View {
             .scaledToFit()
             .frame(height: 50)
         }
-        Text(clipRecord.textContent ?? "")
+        Text(clipRecord.text ?? "")
 
-        Text(URL(string: clipRecord.textContent ?? "")?.displayHost ?? "")
+        Text(URL(string: clipRecord.text ?? "")?.displayHost ?? "")
           .font(.caption)
           .foregroundColor(.secondary)
           .frame(maxWidth: .infinity, alignment: .leading)

@@ -3,40 +3,86 @@ import SwiftUI
 
 struct ImageCardView: View {
   let clipRecord: ClipRecord
+  private let title: String?
+
+  init(clipRecord: ClipRecord) {
+    self.clipRecord = clipRecord
+    if let format = clipRecord.imageFormat {
+      title = "\(format.rawValue.uppercased()) Image"
+    } else {
+      title = nil
+    }
+  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("\(clipRecord.imageWidth ?? 0)x\(clipRecord.imageHeight ?? 0)")
-          .font(.caption)
-          .foregroundColor(.gray)
-      }
+    VStack(spacing: 0) {
+      let area = CGSize(width: UISizes.CardSize.width - UISizes.CardPadding * 2, height: 148)
 
       if let imageData = clipRecord.imageThumbnail,
         let nsImage = NSImage(data: imageData)
       {
-        Image(nsImage: nsImage)
-          .resizable()
-          .scaledToFit()
-          .frame(maxWidth: .infinity, maxHeight: 120)
+        let shouldScaleDown = nsImage.size.width > area.width || nsImage.size.height > area.height
+        ZStack {
+          MosaicBackgroundView()
+            .frame(width: area.width, height: area.height)
+          if shouldScaleDown {
+            Image(nsImage: nsImage)
+              .resizable()
+              .scaledToFit()
+              .frame(maxWidth: area.width, maxHeight: area.height)
+          } else {
+            Image(nsImage: nsImage)
+              .frame(maxWidth: area.width, maxHeight: area.height)
+          }
+        }
       } else {
         // 显示占位符图片或错误状态
         RoundedRectangle(cornerRadius: 8)
           .fill(Color.gray.opacity(0.3))
-          .frame(maxWidth: .infinity, maxHeight: 120)
+          .frame(width: area.width, height: area.height)
           .overlay(
             Text("图片加载失败")
               .foregroundColor(.gray)
               .font(.caption)
           )
       }
+    }.padding(10)
 
-      CardBottomView(clipRecord: clipRecord)
+    CardBottomView(
+      clipRecord: clipRecord,
+      extraInfo: "\(clipRecord.imageWidth ?? 0)x\(clipRecord.imageHeight ?? 0)",
+      title: title
+    )
+  }
+}
+
+private struct MosaicBackgroundView: View {
+  let squareSize: CGFloat
+  let grayColor: Color
+
+  init(squareSize: CGFloat = 4, grayColor: Color = .gray.opacity(0.28)) {
+    self.squareSize = squareSize
+    self.grayColor = grayColor
+  }
+
+  var body: some View {
+    Canvas { context, size in
+      let columns = Int(ceil(size.width / squareSize))
+      let rows = Int(ceil(size.height / squareSize))
+
+      for row in 0..<rows {
+        for col in 0..<columns where (row + col) % 2 == 1 {
+          // 左上角 (0,0) 为透明，交替为灰色
+          let rect = CGRect(
+            x: CGFloat(col) * squareSize,
+            y: CGFloat(row) * squareSize,
+            width: squareSize,
+            height: squareSize
+          )
+          context.fill(Path(rect), with: .color(.black.opacity(0.06)))
+        }
+      }
     }
-    .padding(8)
-    .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height)
-    .background(.white.opacity(0.8))
-    .cornerRadius(16)
-    // .glassEffect(.clear, in: .rect(cornerRadius: 16.0))
+    .drawingGroup(opaque: false)
   }
 }

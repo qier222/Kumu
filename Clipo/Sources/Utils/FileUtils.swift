@@ -50,6 +50,10 @@ struct FileUtils {
     return url.pathExtension.lowercased()
   }
 
+  static func filename(of url: URL) -> String {
+    return String(url.path.split(separator: "/").last ?? "")
+  }
+
   /// 将任意路径字符串标准化为文件 URL，处理以下情况：
   /// - 百分号编码（%20 等）
   /// - 带有 file:// 前缀的字符串

@@ -17,16 +17,46 @@ struct ColorUtils {
       return rgbColor
     }
 
-    let uiColor = appleColorStringToColor(colorString)
-    if uiColor != nil {
-      logger.info("🎨 colorString is apple: \(colorString)")
-      return uiColor
-    }
+    // let uiColor = appleColorStringToColor(colorString)
+    // if uiColor != nil {
+    //   logger.info("🎨 colorString is apple: \(colorString)")
+    //   return uiColor
+    // }
 
     let hslColor = hslStringToColor(colorString)
     if hslColor != nil {
       logger.info("🎨 colorString is hsl: \(colorString)")
       return hslColor
+    }
+
+    let lchColor = lchStringToColor(colorString)
+    if lchColor != nil {
+      logger.info("🎨 colorString is lch: \(colorString)")
+      return lchColor
+    }
+
+    let labColor = labStringToColor(colorString)
+    if labColor != nil {
+      logger.info("🎨 colorString is lab: \(colorString)")
+      return labColor
+    }
+
+    let oklabColor = oklabStringToColor(colorString)
+    if oklabColor != nil {
+      logger.info("🎨 colorString is oklab: \(colorString)")
+      return oklabColor
+    }
+
+    let oklchColor = oklchStringToColor(colorString)
+    if oklchColor != nil {
+      logger.info("🎨 colorString is oklch: \(colorString)")
+      return oklchColor
+    }
+
+    let cmykColor = cmykStringToColor(colorString)
+    if cmykColor != nil {
+      logger.info("🎨 colorString is cmyk: \(colorString)")
+      return cmykColor
     }
 
     return nil
@@ -238,6 +268,51 @@ struct ColorUtils {
       return pComponent + (qComponent - pComponent) * (2.0 / 3.0 - tempValue) * 6.0
     }
     return pComponent
+  }
+
+  static func getColorFormat(_ colorString: String) -> String? {
+    let trimmed = colorString.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if trimmed.isEmpty { return nil }
+
+    logger.info("🎨 colorString: \(colorString) trimmed: \(trimmed)")
+
+    if trimmed.hasPrefix("#") {
+      return "HEX"
+    }
+    if trimmed.hasPrefix("rgb(") && trimmed.hasSuffix(")") {
+      return "RGB"
+    }
+    if trimmed.hasPrefix("rgba(") && trimmed.hasSuffix(")") {
+      return "RGBA"
+    }
+    if trimmed.hasPrefix("hsl(") && trimmed.hasSuffix(")") {
+      return "HSL"
+    }
+    if trimmed.hasPrefix("hsla(") && trimmed.hasSuffix(")") {
+      return "HSLA"
+    }
+    if trimmed.hasPrefix("oklab(") && trimmed.hasSuffix(")") {
+      return "OKLab"
+    }
+    if trimmed.hasPrefix("oklch(") && trimmed.hasSuffix(")") {
+      return "OKLCH"
+    }
+    if trimmed.hasPrefix("lab(") && trimmed.hasSuffix(")") {
+      return "Lab"
+    }
+    if trimmed.hasPrefix("lch(") && trimmed.hasSuffix(")") {
+      return "LCH"
+    }
+    if trimmed.hasPrefix("cmyk(") && trimmed.hasSuffix(")") {
+      return "CMYK"
+    }
+    if trimmed.hasPrefix("uicolor(") && trimmed.hasSuffix(")") {
+      return "UIColor"
+    }
+    if trimmed.hasPrefix("nscolor(") && trimmed.hasSuffix(")") {
+      return "NSColor"
+    }
+    return nil
   }
 }
 

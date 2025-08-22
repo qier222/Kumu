@@ -35,7 +35,7 @@ public struct ClipRecordListView: View {
 
   @ViewBuilder
   private func cardView(for clipRecord: ClipRecord) -> some View {
-    Group {
+    BasicCardView(clipRecord: clipRecord) {
       if clipRecord.type == .image {
         ImageCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .color {
@@ -44,6 +44,8 @@ public struct ClipRecordListView: View {
         LinkCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .richText {
         RichTextCardView(clipRecord: clipRecord)
+      } else if clipRecord.type == .files {
+        FilesCardView(clipRecord: clipRecord)
       } else {
         TextCardView(clipRecord: clipRecord)
       }
