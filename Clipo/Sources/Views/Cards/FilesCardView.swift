@@ -76,6 +76,7 @@ struct SingleFileCardView: View {
         .truncationMode(.middle)
         .foregroundColor(.primary)
         .padding(.top, 18)
+        .padding(.horizontal, 8)
       VStack {
         Text(pathTextLine1)
           .lineLimit(1)
@@ -107,7 +108,7 @@ struct MultipleFilesCardView: View {
         let ext = String(filename.split(separator: ".").last ?? "")
         let icon = FileIconProvider.icon(for: ext)
 
-        HStack {
+        HStack(spacing: 5) {
           VStack {
             Image(nsImage: icon).resizable().frame(width: 18, height: 18)
               .foregroundColor(fileIconColor)
@@ -115,12 +116,12 @@ struct MultipleFilesCardView: View {
 
           VStack(alignment: .leading, spacing: 0) {
             Text(filename)
-              .font(.system(size: 13, weight: .medium))
+              .font(.system(size: 12, weight: .medium))
               .lineLimit(1)
               .truncationMode(.tail)
               .foregroundColor(.primary)
             Text("\(ext.uppercased()) · \(DataSizeUtils.formatBytesToReadableSize(file.size))")
-              .font(.system(size: 10, weight: .medium))
+              .font(.system(size: 9, weight: .medium))
               .foregroundColor(.secondary)
           }
         }

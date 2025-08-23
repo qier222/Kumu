@@ -119,9 +119,15 @@ final class ClipboardMonitor {
     }
 
     Task {
-      await convertClipRecordToColorIfNeeded(textClipRecord)
-      await convertClipRecordToLinkIfNeeded(textClipRecord)
-      await convertClipRecordToRichTextIfNeeded(textClipRecord, pasteboard: pasteboard)
+      let isColorUpdated = await convertClipRecordToColorIfNeeded(textClipRecord)
+      if isColorUpdated { return }
+
+      let isLinkUpdated = await convertClipRecordToLinkIfNeeded(textClipRecord)
+      if isLinkUpdated { return }
+
+      let isRichTextUpdated =
+        await convertClipRecordToRichTextIfNeeded(textClipRecord, pasteboard: pasteboard)
+      if isRichTextUpdated { return }
     }
   }
 
@@ -209,21 +215,21 @@ final class ClipboardMonitor {
     return clipRecord
   }
 
-  private func convertClipRecordToColorIfNeeded(_ clipRecord: ClipRecord) async {
+  private func convertClipRecordToColorIfNeeded(_ clipRecord: ClipRecord) async -> Bool {
     let text = clipRecord.text
     guard let text = text else {
-      return
+      return false
     }
 
     let color = text.toColor()
 
     guard let color = color else {
-      return
+      return false
     }
 
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
-      return
+      return false
     }
 
     do {
@@ -233,33 +239,35 @@ final class ClipboardMonitor {
         record.color = colorString
       }
       logger.info("✅ 更新颜色成功: \(colorString)")
+      return true
     } catch {
       logger.error("❌ 更新颜色失败: \(error)")
+      return false
     }
   }
 
-  private func convertClipRecordToLinkIfNeeded(_ clipRecord: ClipRecord) async {
+  private func convertClipRecordToLinkIfNeeded(_ clipRecord: ClipRecord) async -> Bool {
     let text = clipRecord.text
     guard let text = text else {
-      return
+      return false
     }
 
     let url = URL(string: text)
 
     guard let url = url else {
-      return
+      return false
     }
 
     guard url.scheme == "http" || url.scheme == "https" else {
-      return
+      return false
     }
 
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
-      return
+      return false
     }
 
-    let meta = await HtmlUtils.getWebpageMeta(url: url.absoluteString)
+    let meta = await HtmlUtils.getWebpageMetaFromURLSession(url: url.absoluteString)
 
     do {
       try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
@@ -267,28 +275,50 @@ final class ClipboardMonitor {
         if let meta = meta {
           record.linkTitle = meta.title
           record.linkImage = meta.image
+          record.linkFavicon = meta.favicon
         }
       }
       logger.info("✅ 更新链接成功: \(url.absoluteString)")
     } catch {
       logger.error("❌ 更新链接失败: \(error)")
     }
+
+    // 如果 meta 信息缺失了部分，则使用 WebView 获取
+    if meta?.title == nil || meta?.image == nil || meta?.favicon == nil {
+      let newMeta = await HtmlUtils.getWebpageMetaFromWebView(url: url.absoluteString)
+      if newMeta != nil {
+        logger.info("🌐 getWebpageMetaFromWebView 获取 meta 信息: \(newMeta)")
+        do {
+          try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+            record.type = .link
+            record.linkTitle = meta?.title ?? newMeta?.title
+            record.linkImage = meta?.image ?? newMeta?.image
+            record.linkFavicon = meta?.favicon ?? newMeta?.favicon
+          }
+          logger.info("✅ getWebpageMetaFromWebView 更新链接成功: \(url.absoluteString)")
+        } catch {
+          logger.error("❌ getWebpageMetaFromWebView 更新链接失败: \(error)")
+        }
+      }
+    }
+
+    return true
   }
 
   private func convertClipRecordToRichTextIfNeeded(
     _ clipRecord: ClipRecord, pasteboard: NSPasteboard
-  ) async {
+  ) async -> Bool {
     let rtf = pasteboard.string(forType: .rtf)
     let html = pasteboard.string(forType: .html)
 
     guard rtf != nil || html != nil else {
       logger.info("⚠️ 没有找到富文本数据")
-      return
+      return false
     }
 
     guard let clipboardStorageService = clipboardStorageService else {
       logger.error("❌ clipboardStorageService 服务未初始化")
-      return
+      return false
     }
 
     do {
@@ -297,8 +327,11 @@ final class ClipboardMonitor {
         record.richText = rtf ?? html
         record.richTextFormat = rtf != nil ? .rtf : .html
       }
+      logger.info("✅ 更新富文本成功")
+      return true
     } catch {
       logger.error("❌ 更新富文本失败: \(error)")
+      return false
     }
   }
 }

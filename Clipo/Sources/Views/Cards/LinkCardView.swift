@@ -3,33 +3,69 @@ import SwiftUI
 struct LinkCardView: View {
   let clipRecord: ClipRecord
 
+  private let url: URL?
+
+  init(clipRecord: ClipRecord) {
+    self.clipRecord = clipRecord
+    self.url = URL(string: clipRecord.text ?? "")
+  }
+
   var body: some View {
-    VStack {
-      VStack {
-        Text(clipRecord.linkTitle ?? "")
-        if let imageData = clipRecord.linkImage,
-          let nsImage = NSImage(data: imageData)
-        {
-          Image(nsImage: nsImage)
-            .resizable()
-            .scaledToFit()
-            .frame(height: 50)
+    VStack(alignment: .leading, spacing: 0) {
+      Text(clipRecord.linkTitle ?? url?.displayHostPort ?? "")
+        .font(.system(size: 13, weight: .medium))
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .foregroundColor(.primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+      Text(url?.displayHostPortWithPath ?? "")
+        .font(.system(size: 10, weight: .medium))
+        .foregroundColor(.secondary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 5)
+
+      if let imageData = clipRecord.linkImage,
+        let nsImage = NSImage(data: imageData)
+      {
+        Image(nsImage: nsImage)
+          .resizable()
+          .scaledToFit()
+          .frame(width: 220, height: 115)
+          .background(.white)
+          .cornerRadius(6)
+          .overlay(
+            RoundedRectangle(cornerRadius: 6)
+              .stroke(.white, lineWidth: 1)
+          )
+      } else {
+        VStack {
+          let favicon = clipRecord.linkFavicon
+          if let favicon = favicon, let nsImage = NSImage(data: favicon) {
+            Image(nsImage: nsImage)
+              .resizable()
+              .scaledToFit()
+              .frame(width: 24, height: 24)
+          } else {
+            Image(systemName: "globe")
+              .font(.system(size: 24))
+              .foregroundColor(Color(red: 0.75, green: 0.75, blue: 0.75))
+          }
         }
-        Text(clipRecord.text ?? "")
-
-        Text(URL(string: clipRecord.text ?? "")?.displayHost ?? "")
-          .font(.caption)
-          .foregroundColor(.secondary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Spacer()
-      }.padding(8)
-
-      CardBottomView(clipRecord: clipRecord)
-
+        .frame(width: 220, height: 115)
+        .background(.white)
+        .cornerRadius(6)
+      }
     }
-    .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height)
-    .background(.white.opacity(0.8))
-    .cornerRadius(16)
-    // .glassEffect(.clear, in: .rect(cornerRadius: 16.0))
+    .padding(.horizontal, 10)
+    .padding(.top, 8)
+    .frame(
+      height: UISizes.CardSize.height - UISizes.CardPadding - UISizes.CardBottomViewHeight,
+      alignment: .topLeading)
+
+    let scheme = url?.scheme?.uppercased()
+    CardBottomView(clipRecord: clipRecord, extraInfo: scheme)
   }
 }

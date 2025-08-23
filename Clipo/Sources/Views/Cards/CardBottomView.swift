@@ -6,6 +6,7 @@ let typeMap: [ClipRecordType: String] = [
   .files: "Files",
   .richText: "Rich Text",
   .color: "Color",
+  .link: "Link",
 ]
 
 struct CardBottomView: View {
@@ -71,7 +72,7 @@ struct CardBottomView: View {
       }
       .padding([.trailing], 10)
       .padding([.leading], 7)
-      .frame(width: 240, height: 50, alignment: .leading)
+      .frame(width: 240, height: UISizes.CardBottomViewHeight, alignment: .leading)
       .background(
         LinearGradient(
           colors: [.white.opacity(0), .white],

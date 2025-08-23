@@ -39,6 +39,7 @@ final class ClipRecord {
   // Link card
   var linkTitle: String?
   @Attribute(.externalStorage) var linkImage: Data?
+  @Attribute(.externalStorage) var linkFavicon: Data?
 
   init(
     id: UUID = UUID(),

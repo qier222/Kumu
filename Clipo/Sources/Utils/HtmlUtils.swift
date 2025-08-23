@@ -1,33 +1,40 @@
+import AppKit
 import Foundation
 import Logging
 import SwiftSoup
 
 struct WebpageMeta {
-  var title: String
+  var title: String?
   var image: Data?
+  var favicon: Data?
 }
 
 struct HtmlUtils {
   static let logger = Logger(label: "com.getclipo.html-utils")
 
-  static func getWebpageMeta(url: String) async -> WebpageMeta? {
+  static func getWebpageMetaFromURLSession(url: String) async -> WebpageMeta? {
+    logger.info("🌐 开始获取网页元数据: \(url)")
+
     let document = await fetchHTML(url)
-    guard let document = document else {
+
+    guard let document: Document = document else {
       return nil
     }
 
     let title = getTitle(document)
-    guard let title = title else {
-      return nil
+    let imageUrl = getWebpageImageUrl(document)
+    let faviconUrl = getFavicon(document)
+
+    var image: Data? = nil
+    if let imageUrl = imageUrl {
+      image = await fetchImage(imageUrl, baseURL: url)
+    }
+    var favicon: Data? = nil
+    if let faviconUrl = faviconUrl {
+      favicon = await fetchImage(faviconUrl, baseURL: url)
     }
 
-    let image = getWebpageImageUrl(document)
-    if let image = image {
-      let imageData = await fetchImage(image)
-      return WebpageMeta(title: title, image: imageData)
-    }
-
-    return WebpageMeta(title: title)
+    return WebpageMeta(title: title, image: image, favicon: favicon)
   }
 
   static func fetchHTML(_ urlString: String) async -> Document? {
@@ -60,19 +67,54 @@ struct HtmlUtils {
   }
 
   private static func getWebpageImageUrl(_ doc: Document) -> String? {
-    if let ogImage = try? doc.select("meta[property=og:image]").attr("content"), !ogImage.isEmpty {
-      return ogImage
+    return getImageUrlFromMetaTags(doc: doc)
+  }
+
+  /// 统一的图片 URL 获取逻辑
+  private static func getImageUrlFromMetaTags(doc: Document? = nil) -> String? {
+    // 如果提供了 Document，使用 SwiftSoup 解析
+    if let doc = doc {
+      if let ogImage = try? doc.select("meta[property=og:image]").attr("content"), !ogImage.isEmpty
+      {
+        return ogImage
+      }
+      if let twitterImage = try? doc.select("meta[name=twitter:image]").attr("content"),
+        !twitterImage.isEmpty
+      {
+        return twitterImage
+      }
+      return nil
     }
-    if let twitterImage = try? doc.select("meta[name=twitter:image]").attr("content"),
-      !twitterImage.isEmpty
-    {
-      return twitterImage
-    }
+
     return nil
   }
 
-  private static func fetchImage(_ url: String) async -> Data? {
-    guard let url = URL(string: url) else {
+  static func fetchImage(_ urlString: String, baseURL: String? = nil) async -> Data? {
+    // 处理相对路径，转换为绝对路径
+    let absoluteURLString: String
+    if let baseURL = baseURL, !urlString.hasPrefix("http") {
+      // 如果是相对路径，需要与 baseURL 组合
+      if urlString.hasPrefix("/") {
+        // 绝对路径，只需要域名
+        if let url = URL(string: baseURL), let scheme = url.scheme, let host = url.host {
+          absoluteURLString = "\(scheme)://\(host)\(urlString)"
+        } else {
+          absoluteURLString = urlString
+        }
+      } else {
+        // 相对路径，需要完整路径
+        if let baseURLObj = URL(string: baseURL) {
+          absoluteURLString = baseURLObj.appendingPathComponent(urlString).absoluteString
+        } else {
+          absoluteURLString = urlString
+        }
+      }
+    } else {
+      absoluteURLString = urlString
+    }
+
+    guard let url = URL(string: absoluteURLString) else {
+      logger.error("❌ Invalid image URL: \(absoluteURLString)")
       return nil
     }
 
@@ -84,10 +126,99 @@ struct HtmlUtils {
 
     do {
       let (data, _) = try await URLSession.shared.data(for: request)
+
+      // 检查是否为 ICO 格式，如果是则转换为 PNG
+      if isICOFormat(data) {
+        logger.info("🔄 Converting ICO favicon to PNG format")
+        if let pngData = convertICOToPNG(data) {
+          return pngData
+        } else {
+          logger.warning("⚠️ Failed to convert ICO to PNG, returning original data")
+        }
+      }
+
       return data
     } catch {
       logger.error("🌐 Failed to fetch image: \(error.localizedDescription)")
       return nil
     }
+  }
+
+  /// 检测数据是否为 ICO 格式
+  private static func isICOFormat(_ data: Data) -> Bool {
+    guard data.count >= 4 else { return false }
+
+    // ICO 文件头：前 4 字节应该是 0x00000100
+    let header = data.prefix(4)
+    return header == Data([0x00, 0x00, 0x01, 0x00])
+  }
+
+  /// 将 ICO 格式转换为 PNG 格式
+  private static func convertICOToPNG(_ icoData: Data) -> Data? {
+    guard let image = NSImage(data: icoData) else {
+      logger.error("❌ Failed to create NSImage from ICO data")
+      return nil
+    }
+
+    // 获取最佳尺寸的图片（通常 ICO 包含多个尺寸）
+    let sizes = [16, 32, 48, 64, 128, 256]
+    var bestImage: NSImage?
+    var bestSize: Int = 0
+
+    for size in sizes {
+      if let representation = image.bestRepresentation(
+        for: NSRect(x: 0, y: 0, width: size, height: size), context: nil, hints: nil)
+      {
+        let newImage = NSImage(size: NSSize(width: size, height: size))
+        newImage.addRepresentation(representation)
+        bestImage = newImage
+        bestSize = size
+        break
+      }
+    }
+
+    guard let finalImage = bestImage else {
+      logger.error("❌ Failed to get best representation from ICO")
+      return nil
+    }
+
+    // 转换为 PNG 数据
+    guard let tiffData = finalImage.tiffRepresentation,
+      let bitmap = NSBitmapImageRep(data: tiffData),
+      let pngData = bitmap.representation(using: .png, properties: [:])
+    else {
+      logger.error("❌ Failed to convert image to PNG format")
+      return nil
+    }
+
+    logger.info("✅ Successfully converted ICO to PNG (size: \(bestSize)x\(bestSize))")
+    return pngData
+  }
+
+  private static func getFavicon(_ doc: Document) -> String? {
+    let favicon = try? doc.select("link[rel=icon]").attr("href")
+    if let favicon = favicon, !favicon.isEmpty {
+      return favicon
+    }
+
+    let appleTouchIcon = try? doc.select("link[rel=apple-touch-icon]").attr("href")
+    if let appleTouchIcon = appleTouchIcon, !appleTouchIcon.isEmpty {
+      return appleTouchIcon
+    }
+
+    let shortcutIcon = try? doc.select("link[rel=shortcut icon]").attr("href")
+    if let shortcutIcon = shortcutIcon, !shortcutIcon.isEmpty {
+      return shortcutIcon
+    }
+
+    return nil
+  }
+
+  // 使用 WebView 获取meta信息（瘦包装器，委托给 WebViewMetaExtractor）
+  @MainActor
+  static func getWebpageMetaFromWebView(url: String, timeout: TimeInterval = 10.0) async
+    -> WebpageMeta?
+  {
+    await WebViewMetaExtractor.getWebpageMetaFromWebView(url: url, timeout: timeout)
   }
 }
