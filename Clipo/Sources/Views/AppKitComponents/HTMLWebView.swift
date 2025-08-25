@@ -14,7 +14,15 @@ struct HTMLWebView: NSViewRepresentable {
       <html>
       <head>
       <style>
-      body { background-color: transparent; }
+      body { 
+        background-color: transparent;
+        padding: 10px;
+        margin: 0;
+      }
+      * {
+        font-size: 13px !important;
+        line-height: 16px !important;
+      }
       </style>
       </head>
       <body>

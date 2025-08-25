@@ -16,7 +16,7 @@ struct ImageCardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      let area = CGSize(width: UISizes.CardSize.width - UISizes.CardPadding * 2, height: 148)
+      let area = CGSize(width: UISizes.CardContentWidth, height: 164)
 
       if let imageData = clipRecord.imageThumbnail,
         let nsImage = NSImage(data: imageData)

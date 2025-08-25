@@ -4,33 +4,35 @@ struct RichTextCardView: View {
   let clipRecord: ClipRecord
 
   var body: some View {
-    VStack {
-      VStack {
-        if clipRecord.richTextFormat == .rtf,
-          let content = clipRecord.richText,
-          let rtfData = content.data(using: .utf8),
-          let attributedString = try? NSAttributedString(
-            data: rtfData,
-            options: [.documentType: NSAttributedString.DocumentType.rtf],
-            documentAttributes: nil
-          )
-        {
-          RTFTextView(attributedString: attributedString)
-            .frame(maxHeight: 100)
-        } else if clipRecord.richTextFormat == .html {
-          HTMLWebView(html: clipRecord.richText ?? "")
-            .frame(maxWidth: .infinity, maxHeight: 100)
-            .background(.clear)
-        }
-        Spacer()
-      }.padding(8)
+    // VStack {
+    //   if clipRecord.richTextFormat == .rtf,
+    //     let content = clipRecord.richText,
+    //     let rtfData = content.data(using: .utf8),
+    //     let attributedString = try? NSAttributedString(
+    //       data: rtfData,
+    //       options: [.documentType: NSAttributedString.DocumentType.rtf],
+    //       documentAttributes: nil
+    //     )
+    //   {
+    //     RTFTextView(attributedString: attributedString)
+    //       .frame(maxWidth: .infinity, maxHeight: .infinity)
+    //   } else if clipRecord.richTextFormat == .html {
+    //     HTMLWebView(html: clipRecord.richText ?? "")
+    //       .frame(maxWidth: .infinity, maxHeight: .infinity)
+    //       .background(.clear)
+    //   }
+    // }.padding(0)
 
-      CardBottomView(clipRecord: clipRecord)
-
+    VStack(alignment: .leading) {
+      Text(clipRecord.text ?? "")
+        .font(.body)
+        .foregroundColor(.primary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
-    .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height)
-    .background(.white.opacity(0.8))
-    .cornerRadius(16)
-    // .glassEffect(.clear, in: .rect(cornerRadius: 16.0))
+    .padding([.top, .horizontal], 10)
+    .frame(alignment: .topLeading)
+
+    let extraInfo = "\(clipRecord.textCount ?? 0) characters"
+    CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
   }
 }

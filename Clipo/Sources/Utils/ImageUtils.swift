@@ -1,20 +1,20 @@
 import AppKit
 
-enum ThumbnailDimension {
+enum ImageDimension {
   case width(CGFloat)
   case height(CGFloat)
-  case size(CGSize)
+  case maxSize(CGSize)
 }
 
 struct ImageUtils {
-  static func resized(image: NSImage, target: ThumbnailDimension) -> NSImage {
+  static func resized(image: NSImage, target: ImageDimension) -> NSImage {
     let originalSize = image.size
     var newSize = CGSize.zero
 
     switch target {
-    case .size(let size):
-      let aspectWidth = size.width / originalSize.width
-      let aspectHeight = size.height / originalSize.height
+    case .maxSize(let maxSize):
+      let aspectWidth = maxSize.width / originalSize.width
+      let aspectHeight = maxSize.height / originalSize.height
       let scale = min(aspectWidth, aspectHeight)
       newSize = CGSize(
         width: originalSize.width * scale,
@@ -41,5 +41,11 @@ struct ImageUtils {
 
   static func isImageFileExtension(_ ext: String) -> Bool {
     return ["jpg", "jpeg", "png", "gif", "bmp", "tiff", "webp"].contains(ext)
+  }
+}
+
+extension NSImage {
+  func resized(_ size: ImageDimension) -> NSImage {
+    return ImageUtils.resized(image: self, target: size)
   }
 }

@@ -12,3 +12,4 @@
 - 应用名字叫 Clipo，域名是 getclipo.com
 - Logger 里面的 label 参数统一用 `com.getclipo.` 开头
 - 只需要支持 macOS 15 及更高版本系统
+- Lint 提示的警告信息不需要处理，只处理错误

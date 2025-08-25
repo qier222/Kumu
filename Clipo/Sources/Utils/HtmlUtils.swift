@@ -21,9 +21,27 @@ struct HtmlUtils {
       return nil
     }
 
-    let title = getTitle(document)
-    let imageUrl = getWebpageImageUrl(document)
-    let faviconUrl = getFavicon(document)
+    var title = getTitle(document)
+    var imageUrl = getWebpageImageUrl(document)
+    var faviconUrl = getFavicon(document)
+
+    if TwitterSpiderBoy.isTwitterURL(url) {
+      let twitterDocument = TwitterSpiderBoy.getDocument(url: url)
+      if let twitterDocument = twitterDocument {
+        title = getTitle(twitterDocument)
+        imageUrl = getWebpageImageUrl(twitterDocument)
+        faviconUrl = getFavicon(twitterDocument)
+      }
+    }
+
+    if YouTubeSpiderBoy.isYouTubeURL(url) {
+      if YouTubeSpiderBoy.isContainVideoId(url: url) {
+        let youtubeMetadata = YouTubeSpiderBoy.getYoutubeVideoMetadata(url: url)
+        return youtubeMetadata
+      } else {
+        return nil  // 交给 webview 去处理
+      }
+    }
 
     var image: Data? = nil
     if let imageUrl = imageUrl {
@@ -59,33 +77,35 @@ struct HtmlUtils {
   private static func getTitle(_ doc: Document) -> String? {
     do {
       let title = try doc.title()
-      return title.isEmpty ? nil : title
+      if !title.isEmpty {
+        return title
+      }
     } catch {
       logger.error("🧾 Failed to get title: \(error.localizedDescription)")
-      return nil
     }
+
+    let ogTitle = try? doc.select("meta[name=title]").attr("content")
+    if let ogTitle = ogTitle, !ogTitle.isEmpty {
+      return ogTitle
+    }
+
+    let twitterTitle = try? doc.select("meta[name=twitter:title]").attr("content")
+    if let twitterTitle = twitterTitle, !twitterTitle.isEmpty {
+      return twitterTitle
+    }
+
+    return nil
   }
 
   private static func getWebpageImageUrl(_ doc: Document) -> String? {
-    return getImageUrlFromMetaTags(doc: doc)
-  }
-
-  /// 统一的图片 URL 获取逻辑
-  private static func getImageUrlFromMetaTags(doc: Document? = nil) -> String? {
-    // 如果提供了 Document，使用 SwiftSoup 解析
-    if let doc = doc {
-      if let ogImage = try? doc.select("meta[property=og:image]").attr("content"), !ogImage.isEmpty
-      {
-        return ogImage
-      }
-      if let twitterImage = try? doc.select("meta[name=twitter:image]").attr("content"),
-        !twitterImage.isEmpty
-      {
-        return twitterImage
-      }
-      return nil
+    if let ogImage = try? doc.select("meta[property=og:image]").attr("content"), !ogImage.isEmpty {
+      return ogImage
     }
-
+    if let twitterImage = try? doc.select("meta[name=twitter:image]").attr("content"),
+      !twitterImage.isEmpty
+    {
+      return twitterImage
+    }
     return nil
   }
 
@@ -212,13 +232,5 @@ struct HtmlUtils {
     }
 
     return nil
-  }
-
-  // 使用 WebView 获取meta信息（瘦包装器，委托给 WebViewMetaExtractor）
-  @MainActor
-  static func getWebpageMetaFromWebView(url: String, timeout: TimeInterval = 10.0) async
-    -> WebpageMeta?
-  {
-    await WebViewMetaExtractor.getWebpageMetaFromWebView(url: url, timeout: timeout)
   }
 }

@@ -210,7 +210,7 @@ final class ClipboardStorageService {
     let thumbnailHeight: CGFloat = 200
     let imageThumbnail: NSImage
     if from.size.width > thumbnailHeight {
-      imageThumbnail = ImageUtils.resized(image: from, target: .height(thumbnailHeight))
+      imageThumbnail = from.resized(.height(thumbnailHeight))
     } else {
       imageThumbnail = from
     }

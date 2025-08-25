@@ -6,6 +6,77 @@ import WebKit
 struct WebViewMetaExtractor {
   static let logger = Logger(label: "com.getclipo.webview-meta-extractor")
 
+  @MainActor
+  private static func contentRuleList() async -> WKContentRuleList? {
+    let rules = """
+      [
+        {
+          "trigger": { "url-filter": ".*", "resource-type": ["image", "media", "font"] },
+          "action": { "type": "block" }
+        }
+      ]
+      """
+    return await withCheckedContinuation { (c: CheckedContinuation<WKContentRuleList?, Never>) in
+      WKContentRuleListStore.default().compileContentRuleList(
+        forIdentifier: "com.getclipo.meta.block.v1",
+        encodedContentRuleList: rules
+      ) { ruleList, error in
+        if let error = error {
+          logger.warning("🧱 内容拦截器编译失败: \(error.localizedDescription)")
+          c.resume(returning: nil)
+          return
+        }
+        if ruleList != nil { logger.info("🧱 已启用内容拦截器（屏蔽图片/媒体/字体）") }
+        c.resume(returning: ruleList)
+      }
+    }
+  }
+
+  // 元信息提取脚本（独立常量，避免函数过长）
+  private static let metaScript: String = """
+    (function(){
+      function getAttr(selector, attr){
+        var el = document.querySelector(selector);
+        return el ? (el.getAttribute(attr) || '') : '';
+      }
+      function firstNonEmpty(arr){
+        for (var i=0; i<arr.length; i++){ if (arr[i] && arr[i].trim() !== '') return arr[i]; }
+        return '';
+      }
+      var title = firstNonEmpty([
+        getAttr('meta[property="og:title"]','content'),
+        getAttr('meta[name="og:title"]','content'),
+        getAttr('meta[name="title"]','content'),
+        document.title || ''
+      ]);
+      var image = firstNonEmpty([
+        getAttr('meta[property="og:image"]','content'),
+        getAttr('meta[name="og:image"]','content'),
+        getAttr('meta[property="og:image:secure_url"]','content'),
+        getAttr('meta[name="twitter:image"]','content'),
+        getAttr('meta[name="twitter:image:src"]','content'),
+        getAttr('meta[itemprop="image"]','content')
+      ]);
+      var favicon = '';
+      var rels = ['icon','shortcut icon','apple-touch-icon','apple-touch-icon-precomposed','mask-icon'];
+      for (var i=0; i<rels.length; i++){
+        var link = document.querySelector('link[rel="'+rels[i]+'"]');
+        if (link) { favicon = link.getAttribute('href') || ''; if (favicon) break; }
+      }
+      if (!favicon){
+        var anyIcon = document.querySelector('link[rel*="icon"]');
+        if (anyIcon) favicon = anyIcon.getAttribute('href') || '';
+      }
+      return JSON.stringify({ title: title || '', image: image || '', favicon: favicon || '' });
+    })();
+    """
+
+  private struct ExtractedMeta {
+    let title: String?
+    let imageUrlString: String?
+    let faviconUrlString: String?
+  }
+
   // 专为导航等待的代理（WKNavigationDelegate 必须为 class）
   final class NavigationWaiter: NSObject, WKNavigationDelegate {
     var onFinish: ((Bool) -> Void)?
@@ -33,7 +104,6 @@ struct WebViewMetaExtractor {
   }
 
   // 入口 API（保持与 HtmlUtils 同步）
-  @MainActor
   static func getWebpageMetaFromWebView(url: String, timeout: TimeInterval = 10.0) async
     -> WebpageMeta?
   {
@@ -43,11 +113,12 @@ struct WebViewMetaExtractor {
       return nil
     }
 
-    // 统一准备上下文（如遇到 X.com 则改写并注入 headers）
-    let xRules = xComAdaptation(for: originalURL)
-    let effectiveURL = xRules?.effectiveURL ?? originalURL
-    let webView = makeWebView(userAgent: xRules?.headers["User-Agent"])
-    let request = makeRequest(for: effectiveURL, headers: xRules?.headers)
+    // 统一准备上下文
+    let effectiveURL = originalURL
+
+    // 在主线程上创建并驱动 WKWebView（通过 @MainActor 辅助方法自动切换）
+    let webView = await makeWebView(userAgent: nil)
+    let request = makeRequest(for: effectiveURL, headers: nil)
 
     let didFinish = await load(webView: webView, request: request, timeout: timeout)
     logger.info(
@@ -56,10 +127,16 @@ struct WebViewMetaExtractor {
         : "🌐 WebView 未完全加载，尝试提取: \(effectiveURL.absoluteString)"
     )
 
+    // 加载完成后，等待 1 秒再进行抓取，给动态内容留出渲染时间
+    // if didFinish {
+    //   logger.info("⏳ 页面已完成加载，等待 1 秒后再抓取")
+    //   try? await Task.sleep(nanoseconds: 1_000_000_000)
+    // }
+
     // 调试：抓取页面 HTML
-    let html = await evaluateString(webView, js: "document.documentElement.outerHTML.toString()")
-    logger.info("🧾 网页内容: \(html ?? "空")")
     #if DEBUG
+      let html = await evaluateString(
+        webView, js: "document.documentElement.outerHTML.toString()")
       if let html = html, !html.isEmpty {
         debugSaveHTML(for: effectiveURL, html: html)
       }
@@ -79,56 +156,40 @@ struct WebViewMetaExtractor {
       return nil
     }()
 
-    // 下载图片
-    var imageData: Data?
+    // 并发下载图片与 favicon
+    var imageTask: Task<Data?, Never>?
     if let imageUrlString = meta.imageUrlString {
-      imageData = await HtmlUtils.fetchImage(imageUrlString, baseURL: effectiveURL.absoluteString)
+      let base = effectiveURL.absoluteString
+      imageTask = Task { await HtmlUtils.fetchImage(imageUrlString, baseURL: base) }
     }
 
-    var faviconData: Data?
+    var faviconTask: Task<Data?, Never>?
     if let faviconURLString = faviconURLString {
-      faviconData = await HtmlUtils.fetchImage(
-        faviconURLString, baseURL: effectiveURL.absoluteString)
+      let base = effectiveURL.absoluteString
+      faviconTask = Task { await HtmlUtils.fetchImage(faviconURLString, baseURL: base) }
     }
+
+    let imageData = await imageTask?.value
+    let faviconData = await faviconTask?.value
 
     return WebpageMeta(title: meta.title, image: imageData, favicon: faviconData)
   }
 
   // MARK: - Helpers
 
-  // 将 X.com 相关逻辑集中于此：改写为 twitter.com，并提供所需 Headers
-  private static func xComAdaptation(for url: URL) -> (
-    effectiveURL: URL, headers: [String: String]
-  )? {
-    let host = url.host?.lowercased() ?? ""
-    guard host == "x.com" || host == "www.x.com" else { return nil }
-    guard var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
-    comps.host = "twitter.com"
-    guard let newURL = comps.url else { return nil }
-    logger.info("🔁 x.com 已改写为 twitter.com: \(newURL.absoluteString)")
-    let headers: [String: String] = [
-      "Host": "twitter.com",
-      "Sec-Fetch-Site": "none",
-      "Connection": "keep-alive",
-      "Sec-Fetch-Mode": "navigate",
-      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "User-Agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
-      "Accept-Language": "en-US,en;q=0.9",
-      "Sec-Fetch-Dest": "document",
-      "Accept-Encoding": "gzip, deflate, br",
-    ]
-    return (newURL, headers)
-  }
-
   @MainActor
-  private static func makeWebView(userAgent: String?) -> WKWebView {
+  private static func makeWebView(userAgent: String?) async -> WKWebView {
     let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .nonPersistent()
     configuration.defaultWebpagePreferences.allowsContentJavaScript = true
+    if let ruleList = await contentRuleList() {
+      configuration.userContentController.add(ruleList)
+    }
     let webView = WKWebView(frame: .zero, configuration: configuration)
     webView.customUserAgent =
       userAgent
-      ?? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+      ?? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+      + "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
     return webView
   }
 
@@ -141,8 +202,8 @@ struct WebViewMetaExtractor {
   }
 
   @MainActor
-  private static func load(webView: WKWebView, request: URLRequest, timeout: TimeInterval)
-    async -> Bool
+  private static func load(webView: WKWebView, request: URLRequest, timeout: TimeInterval) async
+    -> Bool
   {
     let waiter = NavigationWaiter()
     webView.navigationDelegate = waiter
@@ -185,48 +246,8 @@ struct WebViewMetaExtractor {
   }
 
   @MainActor
-  private static func extractMeta(webView: WKWebView) async -> (
-    title: String?, imageUrlString: String?, faviconUrlString: String?
-  ) {
-    let extractMetaJS = """
-      (function(){
-        function getAttr(selector, attr){
-          var el = document.querySelector(selector);
-          return el ? (el.getAttribute(attr) || '') : '';
-        }
-        function firstNonEmpty(arr){
-          for (var i=0; i<arr.length; i++){ if (arr[i] && arr[i].trim() !== '') return arr[i]; }
-          return '';
-        }
-        var title = firstNonEmpty([
-          getAttr('meta[property="og:title"]','content'),
-          getAttr('meta[name="og:title"]','content'),
-          getAttr('meta[name="title"]','content'),
-          document.title || ''
-        ]);
-        var image = firstNonEmpty([
-          getAttr('meta[property="og:image"]','content'),
-          getAttr('meta[name="og:image"]','content'),
-          getAttr('meta[property="og:image:secure_url"]','content'),
-          getAttr('meta[name="twitter:image"]','content'),
-          getAttr('meta[name="twitter:image:src"]','content'),
-          getAttr('meta[itemprop="image"]','content')
-        ]);
-        var favicon = '';
-        var rels = ['icon','shortcut icon','apple-touch-icon','apple-touch-icon-precomposed','mask-icon'];
-        for (var i=0; i<rels.length; i++){
-          var link = document.querySelector('link[rel="'+rels[i]+'"]');
-          if (link) { favicon = link.getAttribute('href') || ''; if (favicon) break; }
-        }
-        if (!favicon){
-          var anyIcon = document.querySelector('link[rel*="icon"]');
-          if (anyIcon) favicon = anyIcon.getAttribute('href') || '';
-        }
-        return JSON.stringify({ title: title || '', image: image || '', favicon: favicon || '' });
-      })();
-      """
-
-    if let jsonString = await evaluateString(webView, js: extractMetaJS),
+  private static func extractMeta(webView: WKWebView) async -> ExtractedMeta {
+    if let jsonString = await evaluateString(webView, js: metaScript),
       let jsonData = jsonString.data(using: .utf8)
     {
       struct Extracted: Decodable {
@@ -238,10 +259,11 @@ struct WebViewMetaExtractor {
         let title = meta.title.isEmpty ? nil : meta.title
         let imageUrlString = meta.image.isEmpty ? nil : meta.image
         let faviconUrlString = meta.favicon.isEmpty ? nil : meta.favicon
-        return (title, imageUrlString, faviconUrlString)
+        return ExtractedMeta(
+          title: title, imageUrlString: imageUrlString, faviconUrlString: faviconUrlString)
       }
     }
-    return (nil, nil, nil)
+    return ExtractedMeta(title: nil, imageUrlString: nil, faviconUrlString: nil)
   }
 
   #if DEBUG

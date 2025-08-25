@@ -274,7 +274,7 @@ final class ClipboardMonitor {
         record.type = .link
         if let meta = meta {
           record.linkTitle = meta.title
-          record.linkImage = meta.image
+          record.linkImage = resizeOGImage(meta.image)
           record.linkFavicon = meta.favicon
         }
       }
@@ -285,14 +285,17 @@ final class ClipboardMonitor {
 
     // 如果 meta 信息缺失了部分，则使用 WebView 获取
     if meta?.title == nil || meta?.image == nil || meta?.favicon == nil {
-      let newMeta = await HtmlUtils.getWebpageMetaFromWebView(url: url.absoluteString)
+      let newMeta = await WebViewMetaExtractor.getWebpageMetaFromWebView(
+        url: url.absoluteString, timeout: 10)
       if newMeta != nil {
         logger.info("🌐 getWebpageMetaFromWebView 获取 meta 信息: \(newMeta)")
         do {
           try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
             record.type = .link
             record.linkTitle = meta?.title ?? newMeta?.title
-            record.linkImage = meta?.image ?? newMeta?.image
+            if meta?.image == nil, let image = newMeta?.image {
+              record.linkImage = resizeOGImage(image)
+            }
             record.linkFavicon = meta?.favicon ?? newMeta?.favicon
           }
           logger.info("✅ getWebpageMetaFromWebView 更新链接成功: \(url.absoluteString)")
@@ -333,5 +336,21 @@ final class ClipboardMonitor {
       logger.error("❌ 更新富文本失败: \(error)")
       return false
     }
+  }
+
+  private func resizeOGImage(_ imageData: Data?) -> Data? {
+    guard let imageData = imageData else {
+      return nil
+    }
+
+    let image = NSImage(data: imageData)
+
+    guard let image = image else {
+      return nil
+    }
+
+    let resizedImage = image.resized(
+      .maxSize(CGSize(width: UISizes.CardContentWidth * 2, height: 132 * 2)))
+    return resizedImage.tiffRepresentation
   }
 }

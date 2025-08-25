@@ -6,15 +6,15 @@ import SwiftUI
 public struct DatabaseWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
-  private var clipRecords: [ClipRecord]
+  var clipRecords: [ClipRecord]
   @Query(sort: \ClipFolderRecord.createdAt, order: .reverse)
-  private var clipFolders: [ClipFolderRecord]
+  var clipFolders: [ClipFolderRecord]
   @Query(sort: \FileRecord.createdAt, order: .reverse)
-  private var fileRecords: [FileRecord]
+  var fileRecords: [FileRecord]
 
   private let logger = Logger(label: "com.getclipo.database-window")
 
-  private enum DBTable: String, CaseIterable, Identifiable {
+  enum DBTable: String, CaseIterable, Identifiable {
     case clipRecord = "ClipRecord"
     case clipFolderRecord = "ClipFolderRecord"
     case fileRecord = "FileRecord"
@@ -29,7 +29,10 @@ public struct DatabaseWindow: View {
     }
   }
 
-  @State private var selectedTable: DBTable = .clipRecord
+  @State var selectedTable: DBTable = .clipRecord
+  @State var selectedClipRecordIDs: Set<ClipRecord.ID> = []
+  @State var selectedClipFolderIDs: Set<ClipFolderRecord.ID> = []
+  @State var selectedFileRecordIDs: Set<FileRecord.ID> = []
 
   public init() {}
 
@@ -52,15 +55,23 @@ public struct DatabaseWindow: View {
 
       Divider()
 
-      Group {
-        switch selectedTable {
-        case .clipRecord:
-          recordsTable
-        case .clipFolderRecord:
-          foldersTable
-        case .fileRecord:
-          filesTable
+      HStack(spacing: 12) {
+        Group {
+          switch selectedTable {
+          case .clipRecord:
+            recordsTable
+          case .clipFolderRecord:
+            foldersTable
+          case .fileRecord:
+            filesTable
+          }
         }
+        .frame(minWidth: 500)
+
+        Divider()
+
+        KeyValueDetailView(title: detailTitle, items: detailItems)
+          .frame(minWidth: 320)
       }
     }
     .padding(16)
@@ -68,10 +79,16 @@ public struct DatabaseWindow: View {
     .onAppear {
       logger.info("📚 打开数据库查看窗口")
     }
+    .onChange(of: selectedTable) {
+      // 切换表时清空选择
+      selectedClipRecordIDs.removeAll()
+      selectedClipFolderIDs.removeAll()
+      selectedFileRecordIDs.removeAll()
+    }
   }
 
   private var recordsTable: some View {
-    Table(clipRecords) {
+    Table(clipRecords, selection: $selectedClipRecordIDs) {
       TableColumn("类型") { item in
         Text(item.type.rawValue)
       }
@@ -119,7 +136,7 @@ public struct DatabaseWindow: View {
   }
 
   private var foldersTable: some View {
-    Table(clipFolders) {
+    Table(clipFolders, selection: $selectedClipFolderIDs) {
       TableColumn("名称") { folder in
         Text(folder.name)
       }
@@ -136,7 +153,7 @@ public struct DatabaseWindow: View {
   }
 
   private var filesTable: some View {
-    Table(fileRecords) {
+    Table(fileRecords, selection: $selectedFileRecordIDs) {
       TableColumn("路径") { file in
         Text(file.path)
       }
@@ -149,10 +166,6 @@ public struct DatabaseWindow: View {
         Text(format(date: file.createdAt))
       }
     }
-  }
-
-  private func format(date: Date) -> String {
-    date.formatted(date: .abbreviated, time: .shortened)
   }
 
   private var currentCount: Int {
@@ -177,11 +190,13 @@ public struct DatabaseWindow: View {
       let count = item.files?.count ?? 0
       return "文件 \(count) 个"
     case .richText:
-      return "富文本"
+      return item.richText ?? "-"
     case .color:
       return item.color ?? "颜色"
     case .link:
       return "链接"
     }
   }
+
+  // 详情映射扩展见 `DatabaseWindow+DetailMapping.swift`
 }

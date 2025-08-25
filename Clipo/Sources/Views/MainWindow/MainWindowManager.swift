@@ -18,24 +18,28 @@ final class MainWindowManager {
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
+    setupDefaultsObserver()
   }
 
   private func getWindowRect(on screen: NSScreen) -> NSRect {
     let visible = screen.visibleFrame
+    let menuBarHeight: CGFloat = 30  // NSStatusBar.system.thickness is broken
     let full = screen.frame
-    let edge = panelDockEdge
-    if edge == .left {
+    let verticalPanelHeight = full.height - menuBarHeight - edgeMargin
+
+    if panelDockEdge == .left {
       return NSRect(
-        x: visible.minX + edgeMargin, y: visible.minY + edgeMargin,
+        x: visible.minX + edgeMargin,
+        y: full.minY + edgeMargin,
         width: UISizes.VerticalMainWindowWidth,
-        height: visible.height - edgeMargin)
-    } else if edge == .right {
+        height: verticalPanelHeight)
+    } else if panelDockEdge == .right {
       return NSRect(
         x: full.maxX - UISizes.VerticalMainWindowWidth - edgeMargin,
         y: visible.minY + edgeMargin,
         width: UISizes.VerticalMainWindowWidth,
-        height: visible.height - edgeMargin)
-    } else if edge == .top {
+        height: verticalPanelHeight)
+    } else if panelDockEdge == .top {
       return NSRect(
         x: full.minX + edgeMargin,
         y: visible.maxY - UISizes.HorizontalMainWindowHeight - edgeMargin,
@@ -129,23 +133,6 @@ final class MainWindowManager {
       contentContainer = container
     }
     logger.info("🪟 主面板已创建/更新")
-  }
-
-  func updateWindowFrameForDockEdgeChange() {
-    guard let window = self.window else {
-      logger.warning("⚠️ 主面板未初始化，无法更新窗口尺寸")
-      return
-    }
-
-    let screen = window.screen ?? NSScreen.main
-    guard let targetScreen = screen else {
-      logger.error("❌ 无法定位屏幕，放弃更新窗口尺寸")
-      return
-    }
-
-    let newRect = getWindowRect(on: targetScreen)
-    logger.info("🔁 停靠方向变化，更新窗口尺寸: \(newRect.debugDescription)")
-    window.setFrame(newRect, display: true, animate: true)
   }
 
   func show(animated: Bool = true) {
@@ -289,6 +276,7 @@ final class MainWindowManager {
     defaultsObserver = Task {
       for await value in Defaults.updates(.panelDockEdge) {
         panelDockEdge = value
+        self.logger.info("🔁 停靠方向变化，更新窗口尺寸: \(value)")
       }
     }
   }
