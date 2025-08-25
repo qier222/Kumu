@@ -50,7 +50,7 @@ final class PasteService {
 
     let success: Bool
     switch record.type {
-    case .text:
+    case .text, .color, .link:
       guard let text = record.text else {
         logger.error("❌ 该文本记录无内容，无法粘贴")
         return false
@@ -71,24 +71,10 @@ final class PasteService {
         return false
       }
     case .richText:
-      if let rtf = record.text {
-        success = pasteRichText(rtf, format: record.richTextFormat ?? .rtf)
+      if let richText = record.richText {
+        success = pasteRichText(richText, format: record.richTextFormat ?? .rtf)
       } else {
         logger.error("❌ 找不到富文本数据，无法粘贴")
-        return false
-      }
-    case .color:
-      if let text = record.text {
-        success = pasteText(text)
-      } else {
-        logger.error("❌ 找不到颜色数据，无法粘贴")
-        return false
-      }
-    case .link:
-      if let url = record.text {
-        success = pasteText(url)
-      } else {
-        logger.error("❌ 找不到网页链接，无法粘贴")
         return false
       }
     }
@@ -148,12 +134,72 @@ final class PasteService {
 
   // 粘贴富文本内容到当前活跃的应用
   private func pasteRichText(_ richText: String, format: RichTextFormat) -> Bool {
-    logger.info("📄 开始粘贴富文本内容...")
+    logger.info("📄 开始粘贴富文本内容，格式: \(format)")
+    logger.info("📄 富文本内容预览: \(richText.prefix(100))...")
 
     // 将富文本设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
-    pasteboard.setString(richText, forType: format == .rtf ? .rtf : .html)
+
+    var success = false
+
+    if format == .rtf {
+      // RTF 格式：直接使用 setData 方法
+      guard let rtfData = richText.data(using: .utf8) else {
+        logger.error("❌ 无法将 RTF 字符串转换为 UTF-8 数据")
+        return false
+      }
+      success = pasteboard.setData(rtfData, forType: .rtf)
+      if success {
+        logger.info("✅ 成功设置 RTF 数据到剪贴板")
+      } else {
+        logger.error("❌ 设置 RTF 数据到剪贴板失败")
+      }
+    } else {
+      // HTML 格式：转换为 NSAttributedString 然后使用 writeObjects
+      guard let htmlData = richText.data(using: .utf8) else {
+        logger.error("❌ 无法将 HTML 字符串转换为 UTF-8 数据")
+        return false
+      }
+
+      // 尝试将 HTML 数据转换为 NSAttributedString
+      var attributedString: NSAttributedString?
+      do {
+        attributedString = try NSAttributedString(
+          data: htmlData,
+          options: [.documentType: NSAttributedString.DocumentType.html],
+          documentAttributes: nil
+        )
+        logger.info("✅ 成功将 HTML 转换为 NSAttributedString")
+      } catch {
+        logger.error("❌ HTML 转 NSAttributedString 失败: \(error)")
+        // 如果转换失败，回退到直接设置 HTML 数据
+        success = pasteboard.setData(htmlData, forType: .html)
+        if success {
+          logger.info("✅ 回退：成功设置 HTML 数据到剪贴板")
+        } else {
+          logger.error("❌ 回退：设置 HTML 数据到剪贴板也失败")
+        }
+        // 跳过后续的 writeObjects 操作
+        attributedString = nil
+      }
+
+      // 如果成功转换为 NSAttributedString，使用 writeObjects
+      if let attributedString = attributedString {
+        success = pasteboard.writeObjects([attributedString])
+        if success {
+          logger.info("✅ 成功使用 writeObjects 写入 NSAttributedString")
+        } else {
+          logger.error("❌ 使用 writeObjects 写入 NSAttributedString 失败")
+        }
+      }
+    }
+
+    if !success {
+      logger.error("❌ 富文本粘贴设置失败")
+      return false
+    }
+
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
 

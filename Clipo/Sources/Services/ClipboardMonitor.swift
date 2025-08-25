@@ -267,41 +267,37 @@ final class ClipboardMonitor {
       return false
     }
 
-    let meta = await HtmlUtils.getWebpageMetaFromURLSession(url: url.absoluteString)
-
-    do {
-      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
-        record.type = .link
-        if let meta = meta {
-          record.linkTitle = meta.title
-          record.linkImage = resizeOGImage(meta.image)
-          record.linkFavicon = meta.favicon
-        }
-      }
-      logger.info("✅ 更新链接成功: \(url.absoluteString)")
-    } catch {
-      logger.error("❌ 更新链接失败: \(error)")
-    }
-
-    // 如果 meta 信息缺失了部分，则使用 WebView 获取
-    if meta?.title == nil || meta?.image == nil || meta?.favicon == nil {
-      let newMeta = await WebViewMetaExtractor.getWebpageMetaFromWebView(
-        url: url.absoluteString, timeout: 10)
-      if newMeta != nil {
-        logger.info("🌐 getWebpageMetaFromWebView 获取 meta 信息: \(newMeta)")
+    if TwitterSpiderBoy.isTwitterURL(url.absoluteString) {
+      let meta = await HtmlUtils.getWebpageMetaFromURLSession(url: url.absoluteString)
+      if meta != nil {
         do {
           try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
             record.type = .link
-            record.linkTitle = meta?.title ?? newMeta?.title
-            if meta?.image == nil, let image = newMeta?.image {
-              record.linkImage = resizeOGImage(image)
-            }
-            record.linkFavicon = meta?.favicon ?? newMeta?.favicon
+            record.linkTitle = meta?.title
+            record.linkImage = resizeOGImage(meta?.image)
+            record.linkFavicon = meta?.favicon
           }
-          logger.info("✅ getWebpageMetaFromWebView 更新链接成功: \(url.absoluteString)")
+          logger.info("✅ 更新链接成功: \(url.absoluteString)")
         } catch {
-          logger.error("❌ getWebpageMetaFromWebView 更新链接失败: \(error)")
+          logger.error("❌ 更新链接失败: \(error)")
         }
+      }
+    }
+
+    let meta = await WebViewMetaExtractor.getWebpageMetaFromWebView(
+      url: url.absoluteString, timeout: 10)
+    if meta != nil {
+      logger.info("🌐 getWebpageMetaFromWebView 获取 meta 信息: \(meta)")
+      do {
+        try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+          record.type = .link
+          record.linkTitle = meta?.title
+          record.linkImage = resizeOGImage(meta?.image)
+          record.linkFavicon = meta?.favicon
+        }
+        logger.info("✅ getWebpageMetaFromWebView 更新链接成功: \(url.absoluteString)")
+      } catch {
+        logger.error("❌ getWebpageMetaFromWebView 更新链接失败: \(error)")
       }
     }
 
