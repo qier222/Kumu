@@ -4,10 +4,10 @@ import SwiftSoup
 
 struct TwitterSpiderBoy {
   static let logger = Logger(label: "com.getclipo.twitter-spider-boy")
-  static func getDocument(url: String) -> Document? {
+  static func getDocument(url: String) async -> Document? {
     guard let effectiveURL = rewriteXDotComIfNeeded(url) else { return nil }
     let request = makeTwitterLikeRequest(url: effectiveURL)
-    guard let data = syncFetch(request: request) else { return nil }
+    guard let data = await Request.fetch(request: request) else { return nil }
     guard let html = decodeHTMLData(data) else { return nil }
     return try? SwiftSoup.parse(html)
   }
@@ -21,7 +21,7 @@ struct TwitterSpiderBoy {
 
   // MARK: - Helpers
   private static func rewriteXDotComIfNeeded(_ urlString: String) -> URL? {
-    guard var components = URLComponents(string: urlString) else {
+    guard var components: URLComponents = URLComponents(string: urlString) else {
       logger.error("❌ 无效 URL: \(urlString)")
       return nil
     }
@@ -58,34 +58,6 @@ struct TwitterSpiderBoy {
     request.setValue("gzip, deflate, br", forHTTPHeaderField: "Accept-Encoding")
     request.timeoutInterval = 10
     return request
-  }
-
-  private static func syncFetch(request: URLRequest) -> Data? {
-    logger.info("🌐 请求 Twitter 页面: \(request.url?.absoluteString ?? "")")
-    var receivedData: Data?
-    var receivedError: Error?
-    let semaphore = DispatchSemaphore(value: 0)
-    let task = URLSession.shared.dataTask(with: request) { data, _, error in
-      receivedData = data
-      receivedError = error
-      semaphore.signal()
-    }
-    task.resume()
-    let waitResult = semaphore.wait(timeout: .now() + 12)
-    if waitResult == .timedOut {
-      logger.warning("⏰ 请求超时: \(request.url?.absoluteString ?? "")")
-      task.cancel()
-      return nil
-    }
-    if let error = receivedError {
-      logger.error("❌ 请求失败: \(error.localizedDescription)")
-      return nil
-    }
-    guard let data = receivedData else {
-      logger.error("❌ 未收到数据")
-      return nil
-    }
-    return data
   }
 
   private static func decodeHTMLData(_ data: Data) -> String? {

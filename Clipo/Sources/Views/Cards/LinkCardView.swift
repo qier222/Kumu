@@ -27,6 +27,7 @@ struct LinkCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 5)
 
+      let cornerRadius: CGFloat = 10
       let previewWidth = UISizes.CardSize.width - UISizes.CardPadding * 2
       let previewHeight: CGFloat = 132
       if let imageData = clipRecord.linkImage,
@@ -38,9 +39,9 @@ struct LinkCardView: View {
           .scaledToFill()
           .frame(width: previewWidth, height: previewHeight)
           // .background(.white)
-          .cornerRadius(6)
+          .cornerRadius(cornerRadius)
           .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: cornerRadius)
               .stroke(.white, lineWidth: 1)
           )
       } else {
@@ -59,7 +60,7 @@ struct LinkCardView: View {
         }
         .frame(width: previewWidth, height: previewHeight)
         .background(.white)
-        .cornerRadius(6)
+        .cornerRadius(cornerRadius)
       }
     }
     .padding(.horizontal, 10)

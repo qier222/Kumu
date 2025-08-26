@@ -16,7 +16,16 @@ struct BasicCardView<Content: View>: View {
     }
     .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height, alignment: .topLeading)
     .background(.white.opacity(0.75))
-    .cornerRadius(16)
-    // .glassEffect(.clear, in: .rect(cornerRadius: 16.0))
+    .cornerRadius(20)
+    .contextMenu {
+      CardContextMenu(clipRecord: clipRecord)
+    }
+    .onTapGesture(count: 2) {
+      paste(for: clipRecord)
+    }
+  }
+
+  private func paste(for record: ClipRecord) {
+    _ = Services.shared.pasteService.paste(record)
   }
 }

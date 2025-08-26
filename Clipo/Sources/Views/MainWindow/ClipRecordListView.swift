@@ -50,30 +50,5 @@ public struct ClipRecordListView: View {
         TextCardView(clipRecord: clipRecord)
       }
     }
-    .contentShape(Rectangle())
-    .onTapGesture(count: 2) {
-      paste(for: clipRecord)
-    }
-    .contextMenu {
-      Button(
-        action: { paste(for: clipRecord) },
-        label: { Label("粘贴到当前应用", systemImage: "doc.on.clipboard") }
-      )
-
-      if clipRecord.type == .text {
-        Button(
-          action: { pasteAsPlainText(for: clipRecord) },
-          label: { Label("粘贴为纯文本", systemImage: "doc.plaintext") }
-        )
-      }
-    }
-  }
-
-  private func paste(for record: ClipRecord) {
-    _ = Services.shared.pasteService.paste(record)
-  }
-
-  private func pasteAsPlainText(for _: ClipRecord) {
-    // 预留：支持以纯文本粘贴
   }
 }

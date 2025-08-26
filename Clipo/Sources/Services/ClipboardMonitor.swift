@@ -267,38 +267,25 @@ final class ClipboardMonitor {
       return false
     }
 
-    if TwitterSpiderBoy.isTwitterURL(url.absoluteString) {
-      let meta = await HtmlUtils.getWebpageMetaFromURLSession(url: url.absoluteString)
-      if meta != nil {
-        do {
-          try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
-            record.type = .link
-            record.linkTitle = meta?.title
-            record.linkImage = resizeOGImage(meta?.image)
-            record.linkFavicon = meta?.favicon
-          }
-          logger.info("✅ 更新链接成功: \(url.absoluteString)")
-        } catch {
-          logger.error("❌ 更新链接失败: \(error)")
-        }
-      }
+    let meta: WebpageMetadata?
+    if MetadataSpider.shouldUseURLSession(url.absoluteString) {
+      meta = await MetadataSpider.getWebpageMetaViaURLSession(url: url.absoluteString)
+    } else {
+      meta = await MetadataSpiderWebView.getWebpageMetaViaWebview(
+        url: url.absoluteString, timeout: 10)
     }
+    logger.info("🌐 获取到 meta 信息: \(meta)")
 
-    let meta = await WebViewMetaExtractor.getWebpageMetaFromWebView(
-      url: url.absoluteString, timeout: 10)
-    if meta != nil {
-      logger.info("🌐 getWebpageMetaFromWebView 获取 meta 信息: \(meta)")
-      do {
-        try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
-          record.type = .link
-          record.linkTitle = meta?.title
-          record.linkImage = resizeOGImage(meta?.image)
-          record.linkFavicon = meta?.favicon
-        }
-        logger.info("✅ getWebpageMetaFromWebView 更新链接成功: \(url.absoluteString)")
-      } catch {
-        logger.error("❌ getWebpageMetaFromWebView 更新链接失败: \(error)")
+    do {
+      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+        record.type = .link
+        record.linkTitle = meta?.title
+        record.linkImage = resizeOGImage(meta?.image)
+        record.linkFavicon = meta?.favicon
       }
+      logger.info("✅  更新链接成功: \(url.absoluteString)")
+    } catch {
+      logger.error("❌  更新链接失败: \(error)")
     }
 
     return true

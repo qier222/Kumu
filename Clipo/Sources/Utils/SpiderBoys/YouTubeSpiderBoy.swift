@@ -4,24 +4,24 @@ import SwiftSoup
 
 struct YouTubeSpiderBoy {
   static let logger = Logger(label: "com.getclipo.youtube-spider-boy")
-  static func getYoutubeVideoMetadata(url: String) -> WebpageMeta {
+  static func getYoutubeVideoMetadata(url: String) async -> WebpageMetadata? {
     logger.info("🎬 获取 YouTube 元数据: \(url)")
 
     // 仅处理 youtube.com 域名
     guard isYouTubeURL(url) else {
       logger.warning("🚫 非 YouTube 链接: \(url)")
-      return WebpageMeta(title: nil, image: nil, favicon: nil)
+      return nil
     }
 
     guard let oembedURL = makeOEmbedURL(for: url) else {
       logger.error("❌ 组装 oEmbed URL 失败: \(url)")
-      return WebpageMeta(title: nil, image: nil, favicon: nil)
+      return nil
     }
 
     let oembedRequest = makeDefaultRequest(url: oembedURL)
-    guard let data = syncFetch(request: oembedRequest) else {
+    guard let data = await Request.fetch(request: oembedRequest) else {
       logger.error("❌ 获取 oEmbed 数据失败: \(oembedURL.absoluteString)")
-      return WebpageMeta(title: nil, image: nil, favicon: nil)
+      return nil
     }
 
     let decoder = JSONDecoder()
@@ -29,7 +29,7 @@ struct YouTubeSpiderBoy {
 
     guard let oembed = try? decoder.decode(OEmbedResponse.self, from: data) else {
       logger.error("❌ 解析 oEmbed JSON 失败")
-      return WebpageMeta(title: nil, image: nil, favicon: nil)
+      return nil
     }
 
     // 缩略图：优先使用 i.ytimg.com 基于视频 ID 的 maxresdefault.jpg，失败则回退到 oEmbed 提供的 thumbnail_url
@@ -38,7 +38,7 @@ struct YouTubeSpiderBoy {
       let preferredURL = URL(string: "https://i.ytimg.com/vi/\(videoId)/maxresdefault.jpg")
     {
       let preferredReq = makeImageRequest(url: preferredURL)
-      imageData = syncFetch(request: preferredReq)
+      imageData = await Request.fetch(request: preferredReq)
       if imageData == nil {
         logger.warning("⚠️ 获取高分辨率缩略图失败: \(preferredURL.absoluteString)")
       }
@@ -47,7 +47,7 @@ struct YouTubeSpiderBoy {
       let thumbnailURL = URL(string: thumbnail)
     {
       let fallbackReq = makeImageRequest(url: thumbnailURL)
-      imageData = syncFetch(request: fallbackReq)
+      imageData = await Request.fetch(request: fallbackReq)
       if imageData == nil { logger.warning("⚠️ 获取缩略图失败: \(thumbnail)") }
     }
 
@@ -62,10 +62,10 @@ struct YouTubeSpiderBoy {
     }()
 
     let favReq = makeDefaultRequest(url: faviconURL)
-    faviconData = syncFetch(request: favReq)
+    faviconData = await Request.fetch(request: favReq)
     if faviconData == nil { logger.warning("⚠️ 获取 favicon 失败: \(faviconURL.absoluteString)") }
 
-    return WebpageMeta(title: oembed.title, image: imageData, favicon: faviconData)
+    return WebpageMetadata(title: oembed.title, image: imageData, favicon: faviconData)
   }
 
   static func isYouTubeURL(_ url: String) -> Bool {
@@ -158,34 +158,6 @@ struct YouTubeSpiderBoy {
     )
     request.timeoutInterval = 10
     return request
-  }
-
-  private static func syncFetch(request: URLRequest) -> Data? {
-    logger.info("🌐 请求: \(request.url?.absoluteString ?? "")")
-    var receivedData: Data?
-    var receivedError: Error?
-    let semaphore = DispatchSemaphore(value: 0)
-    let task = URLSession.shared.dataTask(with: request) { data, _, error in
-      receivedData = data
-      receivedError = error
-      semaphore.signal()
-    }
-    task.resume()
-    let waitResult = semaphore.wait(timeout: .now() + 12)
-    if waitResult == .timedOut {
-      logger.warning("⏰ 请求超时: \(request.url?.absoluteString ?? "")")
-      task.cancel()
-      return nil
-    }
-    if let error = receivedError {
-      logger.error("❌ 请求失败: \(error.localizedDescription)")
-      return nil
-    }
-    guard let data = receivedData else {
-      logger.error("❌ 未收到数据")
-      return nil
-    }
-    return data
   }
 
   private struct OEmbedResponse: Decodable {
