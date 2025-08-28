@@ -6,4 +6,19 @@ import SwiftUI
 @Observable
 class AppState {
   private let logger = Logger(label: "com.getclipo.app-state")
+
+  var selectedClipSpace: ClipSpace? = nil
+
+  func selectClipSpace(_ space: ClipSpace?) {
+    selectedClipSpace = space
+    if let space = space {
+      logger.info("📁 切换到 ClipSpace: \(space.name)")
+    } else {
+      logger.info("📋 切换到剪贴板（默认空间）")
+    }
+  }
+
+  var selectedClipSpaceName: String {
+    return selectedClipSpace?.name ?? "剪贴板"
+  }
 }

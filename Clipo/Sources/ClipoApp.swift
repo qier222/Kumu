@@ -14,7 +14,7 @@ struct ClipoApp: App {
   init() {
     self.modelContainer = createModelContainer()
     appDelegate.modelContainer = self.modelContainer
-    Services.shared = Services(modelContainer: modelContainer)
+    Services.shared = Services(modelContainer: modelContainer, appState: appState)
 
     logger.info("✅ Clipo Application Support Directory: \(Constants.appSupportURL.path)")
   }

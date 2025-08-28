@@ -5,6 +5,7 @@ final class Services {
   private let logger = Logger(label: "com.getclipo.services")
   static var shared: Services!
   let modelContext: ModelContext
+  let appState: AppState
 
   let clipboardMonitor: ClipboardMonitor
   let pasteService: PasteService
@@ -16,15 +17,16 @@ final class Services {
   let menuBarService: MenuBarService
   let globalHotkeyService: GlobalHotkeyService
 
-  init(modelContainer: ModelContainer) {
+  init(modelContainer: ModelContainer, appState: AppState) {
     logger.info("🔧 初始化服务容器")
     self.modelContext = ModelContext(modelContainer)
+    self.appState = appState
 
     self.appFilterService = AppFilterService()
     self.soundEffectService = SoundEffectService()
     self.clipboardStorageService = ClipboardStorageService(modelContext: modelContext)
     self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
-    self.mainWindowManager = MainWindowManager(modelContext: modelContext)
+    self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
     self.pasteService = PasteService(modelContext: modelContext)
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService(modelContext: modelContext)

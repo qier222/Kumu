@@ -1,7 +1,16 @@
+import Logging
+import SwiftData
 import SwiftUI
 
 public struct VerticalBottomBar: View {
+  @Environment(\.modelContext) private var modelContext
+  @Environment(AppState.self) private var appState
+  @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
   @State private var isPanelVisible = false
+  @State private var isCreateSpacePanelVisible = false
+  @State private var newSpaceName = ""
+  @FocusState private var isTextFieldFocused: Bool
+  private let logger = Logger(label: "com.getclipo.vertical-bottom-bar")
 
   public init() {}
 
@@ -16,7 +25,7 @@ public struct VerticalBottomBar: View {
         }
       }) {
         HStack {
-          Text("Switcher")
+          Text(appState.selectedClipSpaceName)
             .foregroundColor(.primary)
             .font(.system(size: 13, weight: .semibold))
         }
@@ -28,7 +37,14 @@ public struct VerticalBottomBar: View {
 
       // Plus Button
       Button(action: {
-        print("🔘 Menu Button pressed")
+        print("➕ Create Space Button pressed")
+        withAnimation(.easeInOut(duration: 0.2)) {
+          isCreateSpacePanelVisible.toggle()
+          if isCreateSpacePanelVisible {
+            newSpaceName = ""
+            isTextFieldFocused = true
+          }
+        }
       }) {
         Image(systemName: "plus")
           .foregroundColor(.primary)
@@ -46,22 +62,191 @@ public struct VerticalBottomBar: View {
       // Space Switcher Panel
       Group {
         if isPanelVisible {
-          VStack {
-            HStack {
-              Text("All")
-                .foregroundColor(.primary)
-                .font(.system(size: 13, weight: .semibold))
+          SpaceSwitcherPanel(
+            selectedSpace: appState.selectedClipSpace,
+            availableSpaces: availableSpaces,
+            onSpaceSelected: { space in
+              appState.selectClipSpace(space)
+              withAnimation(.easeInOut(duration: 0.2)) {
+                isPanelVisible = false
+              }
             }
-            .frame(maxWidth: .infinity, maxHeight: 36, alignment: .leading)
-          }
-          .frame(width: 200, height: 52)
-          .padding(8)
-          .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+          )
           .transition(.opacity.combined(with: .move(edge: .top)))
         }
       }
       .offset(y: -70),  // 将 Panel 向上偏移，不占用内部空间
       alignment: .topLeading
     )
+    .overlay(
+      // Create Space Panel
+      Group {
+        if isCreateSpacePanelVisible {
+          VStack(spacing: 8) {
+            HStack {
+              TextField("Space 名称", text: $newSpaceName)
+                .textFieldStyle(.plain)
+                .focused($isTextFieldFocused)
+                .font(.system(size: 13, weight: .semibold))
+                .onSubmit {
+                  createNewSpace()
+                }
+
+              Button(action: {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                  isCreateSpacePanelVisible = false
+                }
+              }) {
+                Image(systemName: "xmark")
+                  .foregroundColor(.secondary)
+                  .font(.system(size: 11, weight: .semibold))
+              }
+              .buttonStyle(.plain)
+            }
+
+            HStack {
+              Spacer()
+
+              Button("取消") {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                  isCreateSpacePanelVisible = false
+                }
+              }
+              .buttonStyle(.plain)
+              .foregroundColor(.secondary)
+              .font(.system(size: 12, weight: .medium))
+
+              Button("创建") {
+                createNewSpace()
+              }
+              .buttonStyle(.borderedProminent)
+              .controlSize(.small)
+              .disabled(newSpaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+          }
+          .frame(width: 240, height: 80)
+          .padding(12)
+          .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+          .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+      }
+      .offset(y: -100),  // 将 Panel 向上偏移，不占用内部空间
+      alignment: .topTrailing
+    )
+  }
+
+  // MARK: - Private Methods
+
+  private func createNewSpace() {
+    let trimmedName = newSpaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    guard !trimmedName.isEmpty else {
+      logger.warning("⚠️ Space 名称不能为空")
+      return
+    }
+
+    logger.info("➕ 开始创建新的 Space: \(trimmedName)")
+
+    let newSpace = ClipSpace(name: trimmedName)
+
+    do {
+      try modelContext.transaction {
+        modelContext.insert(newSpace)
+      }
+
+      logger.info("✅ 成功创建新的 Space: \(trimmedName)")
+
+      // 重置状态
+      withAnimation(.easeInOut(duration: 0.2)) {
+        isCreateSpacePanelVisible = false
+        newSpaceName = ""
+      }
+
+    } catch {
+      logger.error("❌ 创建 Space 失败: \(error)")
+    }
+  }
+}
+
+// MARK: - SpaceSwitcherPanel
+
+private struct SpaceSwitcherPanel: View {
+  let selectedSpace: ClipSpace?
+  let availableSpaces: [ClipSpace]
+  let onSpaceSelected: (ClipSpace?) -> Void
+
+  var body: some View {
+    VStack(spacing: 4) {
+      // 剪贴板（默认空间）
+      SpaceItem(
+        name: "剪贴板",
+        isSelected: selectedSpace == nil,
+        onTap: { onSpaceSelected(nil) }
+      )
+
+      // 分隔线（如果有自定义空间）
+      if !availableSpaces.isEmpty {
+        Divider()
+          .frame(height: 1)
+          .background(Color.secondary.opacity(0.3))
+          .padding(.horizontal, 8)
+      }
+
+      // 自定义 ClipSpace 列表
+      ForEach(availableSpaces, id: \.id) { space in
+        SpaceItem(
+          name: space.name,
+          isSelected: selectedSpace?.id == space.id,
+          onTap: { onSpaceSelected(space) }
+        )
+      }
+    }
+    .frame(width: 200)
+    .padding(8)
+    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+  }
+}
+
+// MARK: - SpaceItem
+
+private struct SpaceItem: View {
+  let name: String
+  let isSelected: Bool
+  let onTap: () -> Void
+
+  var body: some View {
+    Button(action: onTap) {
+      HStack {
+        // 空间图标
+        Image(systemName: isSelected ? "folder.fill" : "folder")
+          .foregroundColor(isSelected ? .accentColor : .primary)
+          .font(.system(size: 12, weight: .medium))
+          .frame(width: 16, height: 16)
+
+        // 空间名称
+        Text(name)
+          .foregroundColor(isSelected ? .accentColor : .primary)
+          .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+          .lineLimit(1)
+          .truncationMode(.tail)
+
+        Spacer()
+
+        // 选中指示器
+        if isSelected {
+          Image(systemName: "checkmark")
+            .foregroundColor(.accentColor)
+            .font(.system(size: 11, weight: .semibold))
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(height: 32)
+      .padding(.horizontal, 8)
+      .background(
+        RoundedRectangle(cornerRadius: 8)
+          .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+      )
+    }
+    .buttonStyle(.plain)
   }
 }

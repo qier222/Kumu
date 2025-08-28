@@ -14,10 +14,12 @@ final class MainWindowManager {
   var window: NonactivatingPanel?
   private var contentContainer: NSView?
   private let modelContext: ModelContext
+  private let appState: AppState
   private let edgeMargin: CGFloat = 4
 
-  init(modelContext: ModelContext) {
+  init(modelContext: ModelContext, appState: AppState) {
     self.modelContext = modelContext
+    self.appState = appState
     setupDefaultsObserver()
   }
 
@@ -117,6 +119,7 @@ final class MainWindowManager {
 
     let rootView = MainWindow()
       .environment(\.modelContext, modelContext)
+      .environment(appState)
 
     if let panel = window {
       let container = NSView(frame: NSRect(origin: .zero, size: windowRect.size))
