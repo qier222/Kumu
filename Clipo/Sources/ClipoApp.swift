@@ -38,6 +38,12 @@ struct ClipoApp: App {
           .environment(appState)
           .environment(\.modelContext, ModelContext(modelContainer))
       }
+
+      Window("Playground", id: "playground") {
+        PlaygroundWindow()
+          .environment(appState)
+          .environment(\.modelContext, ModelContext(modelContainer))
+      }
     #endif
 
     Window("偏好设置", id: "preferences") {

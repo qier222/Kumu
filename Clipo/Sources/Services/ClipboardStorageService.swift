@@ -141,6 +141,26 @@ final class ClipboardStorageService {
     }
   }
 
+  func moveRecordToSpace(record: ClipRecord, space: ClipSpace) {
+    do {
+      try modelContext.transaction {
+        record.space = space
+      }
+    } catch {
+      logger.error("❌ 移动剪贴板项目失败: \(error)")
+    }
+  }
+
+  func removeRecordFromSpace(record: ClipRecord) {
+    do {
+      try modelContext.transaction {
+        record.space = nil
+      }
+    } catch {
+      logger.error("❌ 移除剪贴板项目失败: \(error)")
+    }
+  }
+
   func clear() {
     do {
       try modelContext.transaction {

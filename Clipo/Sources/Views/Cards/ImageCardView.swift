@@ -48,17 +48,23 @@ struct ImageCardView: View {
       }
     }.padding(10)
 
-    CardBottomView(
-      clipRecord: clipRecord,
-      extraInfo: "\(clipRecord.imageWidth ?? 0)x\(clipRecord.imageHeight ?? 0)",
-      title: title
-    )
+    VStack {
+      Spacer()
+
+      CardBottomView(
+        clipRecord: clipRecord,
+        extraInfo: "\(clipRecord.imageWidth ?? 0)x\(clipRecord.imageHeight ?? 0)",
+        title: title
+      )
+    }
   }
 }
 
 private struct MosaicBackgroundView: View {
   let squareSize: CGFloat
   let grayColor: Color
+
+  @Environment(\.colorScheme) private var colorScheme
 
   init(squareSize: CGFloat = 4, grayColor: Color = .gray.opacity(0.28)) {
     self.squareSize = squareSize
@@ -79,7 +85,9 @@ private struct MosaicBackgroundView: View {
             width: squareSize,
             height: squareSize
           )
-          context.fill(Path(rect), with: .color(.black.opacity(0.06)))
+          context.fill(
+            Path(rect),
+            with: .color(colorScheme == .light ? .black.opacity(0.06) : .white.opacity(0.06)))
         }
       }
     }

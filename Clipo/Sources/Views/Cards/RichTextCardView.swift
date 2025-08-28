@@ -32,7 +32,11 @@ struct RichTextCardView: View {
     .padding([.top, .horizontal], 10)
     .frame(alignment: .topLeading)
 
-    let extraInfo = "\(clipRecord.textCount ?? 0) characters"
-    CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+    VStack {
+      Spacer()
+
+      let extraInfo = "\(clipRecord.textCount ?? 0) characters"
+      CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+    }
   }
 }

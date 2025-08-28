@@ -30,7 +30,6 @@ struct PreferencesWindow: View {
     }
     .navigationSplitViewColumnWidth(.infinity)
     .frame(width: 720, height: 600)
-    .preferredColorScheme(.light)
   }
 
   @ViewBuilder

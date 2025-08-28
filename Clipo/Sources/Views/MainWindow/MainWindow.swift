@@ -12,10 +12,5 @@ public struct MainWindow: View {
         VisualEffectView(material: .menu, blendingMode: .behindWindow)
       )
       .cornerRadius(26)
-      .preferredColorScheme(.light)
-    // .overlay(alignment: .top) {
-    //   VerticalTopBar()
-    // }
   }
-
 }

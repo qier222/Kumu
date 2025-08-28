@@ -7,8 +7,8 @@ public struct DatabaseWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   var clipRecords: [ClipRecord]
-  @Query(sort: \ClipFolderRecord.createdAt, order: .reverse)
-  var clipFolders: [ClipFolderRecord]
+  @Query(sort: \ClipSpace.createdAt, order: .reverse)
+  var clipFolders: [ClipSpace]
   @Query(sort: \FileRecord.createdAt, order: .reverse)
   var fileRecords: [FileRecord]
 
@@ -16,14 +16,14 @@ public struct DatabaseWindow: View {
 
   enum DBTable: String, CaseIterable, Identifiable {
     case clipRecord = "ClipRecord"
-    case clipFolderRecord = "ClipFolderRecord"
+    case clipSpace = "ClipSpace"
     case fileRecord = "FileRecord"
 
     var id: String { rawValue }
     var title: String {
       switch self {
       case .clipRecord: return "ClipRecord"
-      case .clipFolderRecord: return "ClipFolderRecord"
+      case .clipSpace: return "ClipSpace"
       case .fileRecord: return "FileRecord"
       }
     }
@@ -31,7 +31,7 @@ public struct DatabaseWindow: View {
 
   @State var selectedTable: DBTable = .clipRecord
   @State var selectedClipRecordIDs: Set<ClipRecord.ID> = []
-  @State var selectedClipFolderIDs: Set<ClipFolderRecord.ID> = []
+  @State var selectedClipFolderIDs: Set<ClipSpace.ID> = []
   @State var selectedFileRecordIDs: Set<FileRecord.ID> = []
 
   public init() {}
@@ -60,7 +60,7 @@ public struct DatabaseWindow: View {
           switch selectedTable {
           case .clipRecord:
             recordsTable
-          case .clipFolderRecord:
+          case .clipSpace:
             foldersTable
           case .fileRecord:
             filesTable
@@ -117,8 +117,8 @@ public struct DatabaseWindow: View {
           .lineLimit(1)
       }
 
-      TableColumn("文件夹") { item in
-        Text(item.folder?.name ?? "-")
+      TableColumn("空间") { item in
+        Text(item.space?.name ?? "-")
       }
 
       TableColumn("创建时间") { item in
@@ -171,7 +171,7 @@ public struct DatabaseWindow: View {
   private var currentCount: Int {
     switch selectedTable {
     case .clipRecord: return clipRecords.count
-    case .clipFolderRecord: return clipFolders.count
+    case .clipSpace: return clipFolders.count
     case .fileRecord: return fileRecords.count
     }
   }

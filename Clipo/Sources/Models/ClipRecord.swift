@@ -8,7 +8,7 @@ final class ClipRecord {
   var createdAt: Date
   var lastPasteAt: Date
   var pasteCount: Int
-  @Relationship(deleteRule: .cascade) var folder: ClipFolderRecord?
+  @Relationship(deleteRule: .cascade) var space: ClipSpace?
 
   // Source app
   var sourceApp: String?
@@ -47,7 +47,7 @@ final class ClipRecord {
     createdAt: Date = .now,
     lastPasteAt: Date = .now,
     pasteCount: Int = 0,
-    folder: ClipFolderRecord? = nil,
+    space: ClipSpace? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
     text: String? = nil,
@@ -83,7 +83,7 @@ final class ClipRecord {
     self.sourceAppBundleId = sourceAppBundleId
     self.lastPasteAt = lastPasteAt
     self.pasteCount = pasteCount
-    self.folder = folder
+    self.space = space
     self.textCount = textCount
   }
 }

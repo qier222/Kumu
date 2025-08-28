@@ -2,8 +2,9 @@ import SwiftUI
 
 struct LinkCardView: View {
   let clipRecord: ClipRecord
-
   private let url: URL?
+
+  @Environment(\.colorScheme) private var colorScheme
 
   init(clipRecord: ClipRecord) {
     self.clipRecord = clipRecord
@@ -42,7 +43,8 @@ struct LinkCardView: View {
           .cornerRadius(cornerRadius)
           .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-              .stroke(.white, lineWidth: 1)
+              .stroke(
+                colorScheme == .light ? .white.opacity(0.8) : .white.opacity(0.1), lineWidth: 1)
           )
       } else {
         VStack {
@@ -69,7 +71,11 @@ struct LinkCardView: View {
       height: UISizes.CardSize.height - UISizes.CardPadding - UISizes.CardBottomViewHeight,
       alignment: .topLeading)
 
-    let scheme = url?.scheme?.uppercased()
-    CardBottomView(clipRecord: clipRecord, extraInfo: scheme)
+    VStack {
+      Spacer()
+
+      let scheme = url?.scheme?.uppercased()
+      CardBottomView(clipRecord: clipRecord, extraInfo: scheme)
+    }
   }
 }

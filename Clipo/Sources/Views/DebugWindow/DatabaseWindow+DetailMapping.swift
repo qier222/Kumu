@@ -7,7 +7,7 @@ extension DatabaseWindow {
     clipRecords.first { selectedClipRecordIDs.contains($0.id) }
   }
 
-  var selectedClipFolder: ClipFolderRecord? {
+  var selectedClipFolder: ClipSpace? {
     clipFolders.first { selectedClipFolderIDs.contains($0.id) }
   }
 
@@ -19,8 +19,8 @@ extension DatabaseWindow {
     switch selectedTable {
     case .clipRecord:
       return "ClipRecord 详情"
-    case .clipFolderRecord:
-      return "ClipFolderRecord 详情"
+    case .clipSpace:
+      return "ClipSpace 详情"
     case .fileRecord:
       return "FileRecord 详情"
     }
@@ -31,7 +31,7 @@ extension DatabaseWindow {
     case .clipRecord:
       guard let r = selectedClipRecord else { return [] }
       return makeItems(for: r)
-    case .clipFolderRecord:
+    case .clipSpace:
       guard let f = selectedClipFolder else { return [] }
       return makeItems(for: f)
     case .fileRecord:
@@ -60,7 +60,7 @@ extension DatabaseWindow {
       .init(key: "createdAt", value: format(date: record.createdAt)),
       .init(key: "lastPasteAt", value: format(date: record.lastPasteAt)),
       .init(key: "pasteCount", value: String(record.pasteCount)),
-      .init(key: "folder", value: record.folder?.name ?? "-"),
+      .init(key: "space", value: record.space?.name ?? "-"),
     ]
   }
 
@@ -128,7 +128,7 @@ extension DatabaseWindow {
     return items
   }
 
-  func makeItems(for folder: ClipFolderRecord) -> [KeyValueItem] {
+  func makeItems(for folder: ClipSpace) -> [KeyValueItem] {
     var items: [KeyValueItem] = []
     items.append(.init(key: "id", value: describe(folder.id)))
     items.append(.init(key: "name", value: folder.name))

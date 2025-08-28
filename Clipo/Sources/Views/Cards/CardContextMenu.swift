@@ -3,18 +3,9 @@ import SwiftUI
 struct CardContextMenu: View {
   let clipRecord: ClipRecord
 
-  private let activeApp: String
-
-  init(clipRecord: ClipRecord) {
-    self.clipRecord = clipRecord
-
-    let activeApp = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
-    self.activeApp = activeApp
-  }
-
   var body: some View {
     Group {
-      Button("粘贴到 \(activeApp)") {
+      Button("粘贴") {
         _ = Services.shared.pasteService.paste(clipRecord)
       }
       .keyboardShortcut(.return, modifiers: [])
@@ -28,6 +19,9 @@ struct CardContextMenu: View {
       }
       .keyboardShortcut(.space, modifiers: [])
       Divider()
+      Button("在浏览器中打开") {
+        // TODO: 在浏览器中打开
+      }
       Button("添加到空间") {
         // TODO: 添加到空间
       }
@@ -59,6 +53,9 @@ struct CardContextMenu: View {
         }
         Button("URL 解码") {
           // TODO: URL 解码
+        }
+        Button("复制为其他颜色格式") {
+          // TODO: 复制为其他颜色格式
         }
       }
       Divider()

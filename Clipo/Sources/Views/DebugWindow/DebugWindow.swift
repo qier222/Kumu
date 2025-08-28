@@ -44,6 +44,9 @@ public struct DebugWindow: View {
                 .makeKeyAndOrderFront(nil)
             }
           }
+          Button("打开Playground") {
+            openWindow(id: "playground")
+          }
           Button("打开数据库") {
             openWindow(id: "database")
           }

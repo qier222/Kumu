@@ -2,7 +2,7 @@ import AppKit
 
 class NonactivatingPanel: NSPanel {
   override var canBecomeKey: Bool {
-    return false
+    return true
   }
 
   override var canBecomeMain: Bool {

@@ -4,6 +4,7 @@ struct BasicCardView<Content: View>: View {
   let clipRecord: ClipRecord
   let content: Content
   @State private var extraInfo: String? = nil
+  @Environment(\.colorScheme) private var colorScheme
 
   init(clipRecord: ClipRecord, @ViewBuilder content: () -> Content) {
     self.clipRecord = clipRecord
@@ -15,7 +16,8 @@ struct BasicCardView<Content: View>: View {
       content
     }
     .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height, alignment: .topLeading)
-    .background(.white.opacity(0.75))
+    .background(colorScheme == .light ? .white.opacity(0.75) : .black.opacity(0.3))
+    .frame(alignment: .topLeading)
     .cornerRadius(20)
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)

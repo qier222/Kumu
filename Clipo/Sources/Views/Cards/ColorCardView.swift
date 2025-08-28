@@ -20,9 +20,9 @@ struct ColorCardView: View {
   }
 
   var body: some View {
-    VStack(spacing: 6) {
+    VStack(spacing: 0) {
 
-      let size: CGFloat = 118
+      let size: CGFloat = 124
       let padding: CGFloat = 10
       let hash = bitFingerprint8_FNV1a(clipRecord.color ?? "")
       let color = ColorUtils.rgbStringToColor(clipRecord.color ?? "")
@@ -39,8 +39,7 @@ struct ColorCardView: View {
       .fixedSize()
       .background(.white)
       .cornerRadius(.infinity)
-      .padding(.horizontal, 10)
-      .padding([.top], 10)
+      .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
 
       GeometryReader { geo in
@@ -65,11 +64,14 @@ struct ColorCardView: View {
             bottomRight: hash[7] == 1 ? size : padding
           )
           .position(x: geo.size.width - size / 2 - padding, y: size / 2)
-
       }
     }
 
-    let colorFormat = ColorUtils.getColorFormat(clipRecord.text ?? "")
-    CardBottomView(clipRecord: clipRecord, extraInfo: colorFormat)
+    VStack {
+      Spacer()
+
+      let colorFormat = ColorUtils.getColorFormat(clipRecord.text ?? "")
+      CardBottomView(clipRecord: clipRecord, extraInfo: colorFormat)
+    }
   }
 }

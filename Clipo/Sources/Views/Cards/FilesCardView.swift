@@ -6,13 +6,11 @@ struct FilesCardView: View {
   let clipRecord: ClipRecord
   private let title: String?
   private let filesCount: Int
-  private let filesSize: Int64
 
   init(clipRecord: ClipRecord) {
     self.clipRecord = clipRecord
 
     filesCount = clipRecord.files?.count ?? 0
-    filesSize = clipRecord.files?.reduce(0) { $0 + ($1.size) } ?? 0
 
     // Calculate title
     if filesCount == 1 {
@@ -28,16 +26,10 @@ struct FilesCardView: View {
     if filesCount == 0 {
       Text("No files")
     } else if filesCount == 1 {
-      SingleFileCardView(file: clipRecord.files![0])
+      SingleFileCardView(clipRecord: clipRecord)
     } else {
-      MultipleFilesCardView(files: clipRecord.files!)
+      MultipleFilesCardView(clipRecord: clipRecord)
     }
-
-    CardBottomView(
-      clipRecord: clipRecord,
-      extraInfo: DataSizeUtils.formatBytesToReadableSize(filesSize),
-      title: title
-    )
   }
 }
 
@@ -45,15 +37,20 @@ struct SingleFileCardView: View {
   let file: FileRecord
   let icon: NSImage
   let filename: String
+  let fileExtension: String?
+  let clipRecord: ClipRecord
 
-  init(file: FileRecord) {
-    self.file = file
+  init(clipRecord: ClipRecord) {
+    self.file = clipRecord.files![0]
+    self.clipRecord = clipRecord
 
     let url = FileUtils.normalizedFileURL(fromPath: file.path)
     let ext = FileUtils.fileExtension(of: url)
 
     self.icon = FileIconProvider.icon(for: ext)
     self.filename = FileUtils.filename(of: url)
+
+    fileExtension = ext.isEmpty ? nil : ext.uppercased()
   }
 
   var body: some View {
@@ -91,44 +88,69 @@ struct SingleFileCardView: View {
       Spacer()
     }
 
+    VStack {
+      Spacer()
+
+      CardBottomView(
+        clipRecord: clipRecord,
+        extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
+        title: fileExtension.map { "\($0) File" }
+      )
+    }
   }
 }
 
 struct MultipleFilesCardView: View {
+  let clipRecord: ClipRecord
   let files: [FileRecord]
 
-  init(files: [FileRecord]) {
-    self.files = files.sorted { $0.createdAt < $1.createdAt }
+  init(clipRecord: ClipRecord) {
+    self.clipRecord = clipRecord
+    self.files = clipRecord.files!.sorted { $0.createdAt < $1.createdAt }
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      ForEach(files) { file in
-        let filename = String(file.path.split(separator: "/").last ?? "")
-        let ext = String(filename.split(separator: ".").last ?? "")
-        let icon = FileIconProvider.icon(for: ext)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(files) { file in
+          let filename = String(file.path.split(separator: "/").last ?? "")
+          let ext = String(filename.split(separator: ".").last ?? "")
+          let icon = FileIconProvider.icon(for: ext)
 
-        HStack(spacing: 5) {
-          VStack {
-            Image(nsImage: icon).resizable().frame(width: 18, height: 18)
-              .foregroundColor(fileIconColor)
-          }.frame(width: 24, height: 24)
+          HStack(spacing: 5) {
+            VStack {
+              Image(nsImage: icon).resizable().frame(width: 18, height: 18)
+                .foregroundColor(fileIconColor)
+            }.frame(width: 24, height: 24)
 
-          VStack(alignment: .leading, spacing: 0) {
-            Text(filename)
-              .font(.system(size: 12, weight: .medium))
-              .lineLimit(1)
-              .truncationMode(.tail)
-              .foregroundColor(.primary)
-            Text("\(ext.uppercased()) · \(DataSizeUtils.formatBytesToReadableSize(file.size))")
-              .font(.system(size: 9, weight: .medium))
-              .foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+              Text(filename)
+                .font(.system(size: 12, weight: .medium))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundColor(.primary)
+              Text("\(ext.uppercased()) · \(DataSizeUtils.formatBytesToReadableSize(file.size))")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.secondary)
+            }
           }
         }
       }
+      .frame(maxHeight: UISizes.CardSize.height - UISizes.CardPadding, alignment: .top)
+      .padding(.horizontal, 10)
+      .padding(.top, 10)
     }
-    .frame(maxHeight: UISizes.CardSize.height - UISizes.CardPadding, alignment: .top)
-    .padding(.horizontal, 10)
-    .padding(.top, 10)
+    .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
+      scrollView.verticalScroller = nil
+    }
+    .allowsHitTesting(false)
+    .scrollEdgeEffectStyle(.soft, for: .bottom)
+    .safeAreaBar(
+      edge: .bottom,
+      content: {
+        let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
+        CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+      }
+    )
   }
 }

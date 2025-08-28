@@ -1,5 +1,5 @@
 {
-  "originHash" : "5e92e6adbb3f0ae7b59f8b75c5673e0942b36244ddfa49215904df56a1f03d95",
+  "originHash" : "c211f4181c19df7933bc0a04e0780283d3e2c4a7c12b2bd64f07fc3108ffd67e",
   "pins" : [
     {
       "identity" : "defaults",
@@ -44,6 +44,15 @@
       "state" : {
         "revision" : "3a439f9eccc391b264d54516ce640251552eb0c4",
         "version" : "2.10.3"
+      }
+    },
+    {
+      "identity" : "swiftui-introspect",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/siteline/swiftui-introspect",
+      "state" : {
+        "revision" : "9bedf1e79c7b7c34b35b74bef126f56d2400ef7f",
+        "version" : "1.4.0-beta.4"
       }
     }
   ],

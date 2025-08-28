@@ -1,6 +1,7 @@
 import Defaults
 import SwiftData
 import SwiftUI
+import SwiftUIIntrospect
 
 public struct ClipRecordListView: View {
   @Environment(\.modelContext) private var modelContext
@@ -11,26 +12,30 @@ public struct ClipRecordListView: View {
   public init() {}
 
   public var body: some View {
-    let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
-    let axes: Axis.Set = isHorizontal ? .horizontal : .vertical
-
-    ScrollView(axes, showsIndicators: false) {
-      if isHorizontal {
-        LazyHStack(spacing: 8) {
-          ForEach(records, id: \.id) { record in
-            cardView(for: record)
-          }
+    ScrollView {
+      LazyVStack(spacing: 8) {
+        ForEach(records, id: \.id) { record in
+          cardView(for: record)
         }
-        .padding(8)
-      } else {
-        LazyVStack(spacing: 8) {
-          ForEach(records, id: \.id) { record in
-            cardView(for: record)
-          }
-        }
-        .padding(8)
       }
+      .padding(.horizontal, 8)
     }
+    .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
+      scrollView.verticalScroller = nil
+    }
+    .scrollEdgeEffectStyle(.soft, for: .vertical)
+    .safeAreaBar(
+      edge: .top,
+      content: {
+        VerticalTopBar()
+      }
+    )
+    .safeAreaBar(
+      edge: .bottom,
+      content: {
+        VerticalBottomBar()
+      }
+    )
   }
 
   @ViewBuilder
@@ -43,7 +48,7 @@ public struct ClipRecordListView: View {
       } else if clipRecord.type == .link {
         LinkCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .richText {
-        RichTextCardView(clipRecord: clipRecord)
+        TextCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .files {
         FilesCardView(clipRecord: clipRecord)
       } else {
