@@ -28,6 +28,10 @@ final class MainWindowManager {
     let menuBarHeight: CGFloat = 30  // NSStatusBar.system.thickness is broken
     let full = screen.frame
     let verticalPanelHeight = full.height - menuBarHeight - edgeMargin
+    let horizontalCardCountPerRow = CGFloat(MainWindowManager.getHorizontalCardCount())
+    let horizontalPanelWidth =
+      horizontalCardCountPerRow * UISizes.CardSize.width + UISizes.CardMargin
+      * (horizontalCardCountPerRow) + UISizes.MainWindowMargin * 2
 
     if panelDockEdge == .left {
       return NSRect(
@@ -43,16 +47,16 @@ final class MainWindowManager {
         height: verticalPanelHeight)
     } else if panelDockEdge == .top {
       return NSRect(
-        x: full.minX + edgeMargin,
+        x: full.minX + (full.width - horizontalPanelWidth) / 2,
         y: visible.maxY - UISizes.HorizontalMainWindowHeight - edgeMargin,
-        width: full.width - edgeMargin * 2,
+        width: horizontalPanelWidth,
         height: UISizes.HorizontalMainWindowHeight
       )
     } else {
       return NSRect(
-        x: full.minX + edgeMargin,
+        x: full.minX + (full.width - horizontalPanelWidth) / 2,
         y: full.minY + edgeMargin,
-        width: full.width - edgeMargin * 2,
+        width: horizontalPanelWidth,
         height: UISizes.HorizontalMainWindowHeight
       )
     }
@@ -281,6 +285,18 @@ final class MainWindowManager {
         panelDockEdge = value
         self.logger.info("🔁 停靠方向变化，更新窗口尺寸: \(value)")
       }
+    }
+  }
+
+  static func getHorizontalCardCount() -> Int {
+    let screenWidth = NSScreen.main?.frame.width ?? 0
+    let listWidth = screenWidth - UISizes.MainWindowMargin * 2 - UISizes.CardMargin * 2
+    let cardCount = Int(listWidth / UISizes.CardSize.width)
+
+    if cardCount < 5 {
+      return cardCount
+    } else {
+      return 5
     }
   }
 

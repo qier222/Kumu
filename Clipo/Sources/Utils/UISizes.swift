@@ -7,5 +7,6 @@ struct UISizes {
   static let CardBottomViewHeight: CGFloat = 50
   static let CardContentWidth: CGFloat = CardSize.width - CardPadding * 2
   static let VerticalMainWindowWidth: CGFloat = CardSize.width + CardMargin * 2
-  static let HorizontalMainWindowHeight: CGFloat = CardSize.height + CardMargin * 2
+  static let HorizontalMainWindowHeight: CGFloat = 360
+  static let MainWindowMargin: CGFloat = 4
 }

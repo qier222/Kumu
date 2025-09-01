@@ -12,30 +12,72 @@ public struct ClipRecordListView: View {
   public init() {}
 
   public var body: some View {
+    let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
+
     ScrollView {
-      LazyVStack(spacing: 8) {
-        ForEach(records, id: \.id) { record in
-          cardView(for: record)
-        }
+      if isHorizontal {
+        horizontalList()
+      } else {
+        verticalList()
       }
-      .padding(.horizontal, 8)
     }
     .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
       scrollView.verticalScroller = nil
     }
     .scrollEdgeEffectStyle(.soft, for: .vertical)
-    .safeAreaBar(
-      edge: .top,
-      content: {
-        VerticalTopBar()
-      }
-    )
-    .safeAreaBar(
-      edge: .bottom,
-      content: {
+    // .safeAreaBar(
+    //   edge: .top,
+    //   content: {
+    //     VerticalTopBar()
+    //   }
+    // )
+    // .safeAreaBar(
+    //   edge: .bottom,
+    //   content: {
+    //     if isHorizontal {
+    //       HorizontalBottomBar()
+    //     } else {
+    //       VerticalBottomBar()
+    //     }
+    //   }
+    // )
+    .overlay(alignment: .bottom) {
+      if isHorizontal {
+        HorizontalBottomBar()
+      } else {
         VerticalBottomBar()
       }
+    }
+  }
+
+  @ViewBuilder
+  private func horizontalList() -> some View {
+    let columns = Array(
+      repeating: GridItem(
+        .fixed(UISizes.CardSize.width),
+        spacing: UISizes.CardMargin,
+        alignment: .topLeading
+      ),
+      count: MainWindowManager.getHorizontalCardCount()
     )
+
+    LazyVGrid(columns: columns, alignment: .leading, spacing: UISizes.CardMargin) {
+      ForEach(records, id: \.id) { record in
+        cardView(for: record)
+      }
+    }
+    .padding(.horizontal, UISizes.CardMargin)
+    .padding(.vertical, UISizes.CardMargin)
+  }
+
+  @ViewBuilder
+  private func verticalList() -> some View {
+    LazyVStack(spacing: 8) {
+      ForEach(records, id: \.id) { record in
+        cardView(for: record)
+      }
+    }
+    .padding(.horizontal, UISizes.CardMargin)
   }
 
   @ViewBuilder

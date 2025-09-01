@@ -11,7 +11,7 @@ final class ClipboardMonitor {
   private let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.clipboard-monitor")
   weak var appFilterService: AppFilterService?
-  weak var clipboardStorageService: ClipboardStorageService?
+  weak var clipRecordStorageService: ClipRecordStorageService?
   weak var soundEffectService: SoundEffectService?
 
   var isMonitoring: Bool = false
@@ -141,8 +141,8 @@ final class ClipboardMonitor {
       return false
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return false
     }
 
@@ -157,7 +157,7 @@ final class ClipboardMonitor {
       logger.error("❌ 无法创建 NSImage 对象")
       return false
     }
-    clipboardStorageService.addImage(source: source, imageInput: .image(image), )
+    clipRecordStorageService.addImage(source: source, imageInput: .image(image), )
     return true
   }
 
@@ -170,8 +170,8 @@ final class ClipboardMonitor {
       return false
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return false
     }
 
@@ -188,12 +188,12 @@ final class ClipboardMonitor {
       let filePath = files[0].path()
       logger.info("🖼️ 检测到单个图片文件，保存为图片: \(filePath)")
       soundEffectService?.playCopySoundEffect()
-      clipboardStorageService.addImage(
+      clipRecordStorageService.addImage(
         source: source, imageInput: .filePath(filePath))
     } else {
       soundEffectService?.playCopySoundEffect()
       logger.info("💼 检测到 \(fileCount) 个文件，保存为文件: \(files.map { $0.path() })")
-      clipboardStorageService.addFiles(source: source, files: files)
+      clipRecordStorageService.addFiles(source: source, files: files)
     }
 
     return true
@@ -205,13 +205,13 @@ final class ClipboardMonitor {
       return nil
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return nil
     }
 
     soundEffectService?.playCopySoundEffect()
-    let clipRecord = clipboardStorageService.addText(source: source, text: text)
+    let clipRecord = clipRecordStorageService.addText(source: source, text: text)
     return clipRecord
   }
 
@@ -227,14 +227,14 @@ final class ClipboardMonitor {
       return false
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return false
     }
 
     do {
       let colorString = color.toRGBAString()
-      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+      try clipRecordStorageService.updateRecord(id: clipRecord.id) { record in
         record.type = .color
         record.color = colorString
       }
@@ -262,8 +262,8 @@ final class ClipboardMonitor {
       return false
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return false
     }
 
@@ -277,7 +277,7 @@ final class ClipboardMonitor {
     logger.info("🌐 获取到 meta 信息: \(meta)")
 
     do {
-      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+      try clipRecordStorageService.updateRecord(id: clipRecord.id) { record in
         record.type = .link
         record.linkTitle = meta?.title
         record.linkImage = resizeOGImage(meta?.image)
@@ -302,13 +302,13 @@ final class ClipboardMonitor {
       return false
     }
 
-    guard let clipboardStorageService = clipboardStorageService else {
-      logger.error("❌ clipboardStorageService 服务未初始化")
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
       return false
     }
 
     do {
-      try clipboardStorageService.updateRecord(id: clipRecord.id) { record in
+      try clipRecordStorageService.updateRecord(id: clipRecord.id) { record in
         record.type = .richText
         record.richText = rtf ?? html
         record.richTextFormat = rtf != nil ? .rtf : .html

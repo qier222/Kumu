@@ -2,9 +2,9 @@ import AppKit
 import Logging
 import SwiftData
 
-final class ClipboardStorageService {
+final class ClipRecordStorageService {
   let modelContext: ModelContext
-  private let logger = Logger(label: "com.getclipo.clipboard-storage")
+  private let logger = Logger(label: "com.getclipo.clip-record-storage-service")
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
@@ -138,26 +138,6 @@ final class ClipboardStorageService {
 
     try modelContext.transaction {
       changes(record)
-    }
-  }
-
-  func moveRecordToSpace(record: ClipRecord, space: ClipSpace) {
-    do {
-      try modelContext.transaction {
-        record.space = space
-      }
-    } catch {
-      logger.error("❌ 移动剪贴板项目失败: \(error)")
-    }
-  }
-
-  func removeRecordFromSpace(record: ClipRecord) {
-    do {
-      try modelContext.transaction {
-        record.space = nil
-      }
-    } catch {
-      logger.error("❌ 移除剪贴板项目失败: \(error)")
     }
   }
 

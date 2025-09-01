@@ -60,7 +60,7 @@ struct CardContextMenu: View {
       }
       Divider()
       Button(role: .destructive) {
-        Services.shared.clipboardStorageService.deleteRecord(clipRecord)
+        Services.shared.clipRecordStorageService.deleteRecord(clipRecord)
       } label: {
         Text("删除")
       }

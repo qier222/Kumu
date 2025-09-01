@@ -13,7 +13,8 @@ final class Services {
   let mainWindowManager: MainWindowManager
   let mainWindowClickOutsideMonitor: MainWindowClickOutsideMonitor
   let soundEffectService: SoundEffectService
-  let clipboardStorageService: ClipboardStorageService
+  let clipRecordStorageService: ClipRecordStorageService
+  let clipSpaceStorageService: ClipSpaceStorageService
   let menuBarService: MenuBarService
   let globalHotkeyService: GlobalHotkeyService
 
@@ -24,7 +25,8 @@ final class Services {
 
     self.appFilterService = AppFilterService()
     self.soundEffectService = SoundEffectService()
-    self.clipboardStorageService = ClipboardStorageService(modelContext: modelContext)
+    self.clipRecordStorageService = ClipRecordStorageService(modelContext: modelContext)
+    self.clipSpaceStorageService = ClipSpaceStorageService(modelContext: modelContext)
     self.clipboardMonitor = ClipboardMonitor(modelContext: modelContext)
     self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
     self.pasteService = PasteService(modelContext: modelContext)
@@ -40,7 +42,7 @@ final class Services {
     pasteService.mainWindowManager = mainWindowManager
     clipboardMonitor.appFilterService = appFilterService
     clipboardMonitor.soundEffectService = soundEffectService
-    clipboardMonitor.clipboardStorageService = clipboardStorageService
+    clipboardMonitor.clipRecordStorageService = clipRecordStorageService
     mainWindowClickOutsideMonitor.mainWindowManager = mainWindowManager
   }
 }

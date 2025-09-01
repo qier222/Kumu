@@ -57,7 +57,7 @@ public struct DebugWindow: View {
             accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
           }
           Button("清空剪贴板历史记录") {
-            Services.shared.clipboardStorageService.clear()
+            Services.shared.clipRecordStorageService.clear()
           }
           Button("清空 UserDefaults") {
             Defaults.removeAll()
