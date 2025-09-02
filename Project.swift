@@ -8,7 +8,11 @@ let project = Project(
       destinations: .macOS,
       product: .app,
       bundleId: "com.qier222.Clipo",
-      infoPlist: .default,
+      infoPlist: .extendingDefault(
+        with: [
+          "LSUIElement": true
+        ]
+      ),
       sources: ["Clipo/Sources/**"],
       resources: ["Clipo/Resources/**"],
       dependencies: [
