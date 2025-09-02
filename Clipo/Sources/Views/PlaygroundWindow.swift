@@ -6,6 +6,9 @@ struct PlaygroundWindow: View {
       EmojiPickerView()
     }
     .frame(width: 318, height: 460)
-    .border(.gray, width: 1)
+    .overlay(
+      RoundedRectangle(cornerRadius: 12)
+        .stroke(Color.black, lineWidth: 1)
+    )
   }
 }

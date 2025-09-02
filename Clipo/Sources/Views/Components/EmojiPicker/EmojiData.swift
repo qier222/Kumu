@@ -1,3 +1,4 @@
+// swiftlint:disable type_body_length file_length trailing_comma
 struct EmojiData {
   static let smileysAndPeople: [String] = [
     "😀", "😃", "😄", "😁", "😆", "🥹", "😅", "😂", "🤣", "🥲", "☺️", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰",

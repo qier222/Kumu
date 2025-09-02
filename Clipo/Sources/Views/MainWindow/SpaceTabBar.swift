@@ -19,6 +19,7 @@ public struct SpaceTabBar: View {
     .padding(4)
     .frame(maxHeight: 36, alignment: .leading)
     .glassEffect(.regular, in: .capsule)
+    .shadow(color: .black.opacity(0.1), radius: 8)
   }
 }
 
@@ -43,9 +44,6 @@ private struct SpaceTabItem: View {
         Text(space.icon.isEmpty ? "😀" : space.icon)
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
-          .onTapGesture(count: 2) {
-            isShowEmojiPicker = true
-          }
       }
       if isEditing {
         TextField("Space name", text: $newName)
@@ -64,11 +62,6 @@ private struct SpaceTabItem: View {
         Text(space.name)
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
-          .onTapGesture(count: 2) {
-            isEditing = true
-            newName = space.name
-            isTextFieldFocused = true
-          }
       }
     }
     .padding(.horizontal, 8)
@@ -88,6 +81,17 @@ private struct SpaceTabItem: View {
         isShowEmojiPicker = true
       }
     }
+    .popover(
+      isPresented: $isShowEmojiPicker,
+      attachmentAnchor: .rect(.bounds),
+      arrowEdge: .bottom
+    ) {
+      EmojiPickerView { emoji in
+        isShowEmojiPicker = false
+        updateIcon(with: emoji)
+      }
+      .frame(width: 318, height: 460)
+    }
     .onTapGesture {
       appState.selectClipSpace(space)
     }
@@ -99,6 +103,12 @@ private struct SpaceTabItem: View {
       return
     }
     space.name = newName
+    Services.shared.clipSpaceStorageService.updateSpace(space: space)
+  }
+
+  private func updateIcon(with emoji: String) {
+    space.icon = emoji
+    space.iconType = .emoji
     Services.shared.clipSpaceStorageService.updateSpace(space: space)
   }
 }

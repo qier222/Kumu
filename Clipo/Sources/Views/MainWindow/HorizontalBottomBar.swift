@@ -31,6 +31,7 @@ public struct HorizontalBottomBar: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
         .frame(width: 36, height: 36, alignment: .center)
         .cornerRadius(99)
         .shadow(color: .black.opacity(0.1), radius: 8)
@@ -45,6 +46,7 @@ public struct HorizontalBottomBar: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
         .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
         .frame(width: 36, height: 36, alignment: .center)
         .cornerRadius(99)
         .shadow(color: .black.opacity(0.1), radius: 8)

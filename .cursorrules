@@ -10,7 +10,7 @@
 - 使用 SwiftData 时，用 transaction 而不是 save
 - use sindresorhus/Defaults instead of UserDefaults
 - 应用名字叫 Clipo，域名是 getclipo.com
-- Logger 里面的 label 参数统一用 `com.getclipo.` 开头
+- 使用 logger 代替 print，Logger 里面的 label 参数统一用 `com.getclipo.` 开头
 - 只需要支持 macOS 15 及更高版本系统
 - Lint 提示的警告信息不需要处理，只处理错误
 - 当在 PlaygroundWindow.swift 写代码时，将所有代码都写在 PlaygroundWindow.swift 内

@@ -3,10 +3,18 @@ import SwiftUI
 struct TextCardView: View {
   let clipRecord: ClipRecord
 
+  private var displayText: String {
+    guard let text = clipRecord.text, !text.isEmpty else { return "" }
+    let normalized = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(
+      of: "\r", with: "\n")
+    let lines = normalized.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    return lines.prefix(15).joined(separator: "\n")
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading) {
-        Text(clipRecord.text ?? "")
+        Text(displayText)
           .font(.body)
           .foregroundColor(.primary)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
