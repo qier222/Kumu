@@ -8,7 +8,7 @@ final class ClipRecord {
   var createdAt: Date
   var lastPasteAt: Date
   var pasteCount: Int
-  @Relationship(deleteRule: .cascade) var space: ClipSpace?
+  @Relationship(deleteRule: .nullify) var space: ClipSpace?
 
   // Source app
   var sourceApp: String?

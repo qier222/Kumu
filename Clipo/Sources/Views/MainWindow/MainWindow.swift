@@ -1,10 +1,6 @@
-import Defaults
 import SwiftUI
 
 public struct MainWindow: View {
-
-  public init() {}
-
   public var body: some View {
     ClipRecordListView()
       .background(.clear)
