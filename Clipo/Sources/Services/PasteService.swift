@@ -15,17 +15,17 @@ final class PasteService {
 
   // 检查是否有辅助功能权限
   func checkAccessibilityPermission() -> Bool {
-    let checkOptionPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    let options = [checkOptionPrompt: true]
-    let accessEnabled = AXIsProcessTrustedWithOptions(options as CFDictionary)
+    // let checkOptionPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+    // let options = [checkOptionPrompt: true]
+    // let accessEnabled = AXIsProcessTrustedWithOptions(options as CFDictionary)
 
-    if !accessEnabled {
-      logger.warning("⚠️ 需要辅助功能权限才能使用粘贴功能")
-    } else {
-      logger.info("✅ 辅助功能权限已获得")
-    }
+    // if !accessEnabled {
+    //   logger.warning("⚠️ 需要辅助功能权限才能使用粘贴功能")
+    // } else {
+    //   logger.info("✅ 辅助功能权限已获得")
+    // }
 
-    return accessEnabled
+    return AXIsProcessTrusted()
   }
 
   // 请求辅助功能权限
@@ -46,7 +46,12 @@ final class PasteService {
       return false
     }
 
+    // 禁用主窗口焦点用于粘贴并隐藏
+    mainWindowManager?.disableKeyWindowForPaste()
     mainWindowManager?.hide()
+
+    // 聚焦到粘贴目标应用
+    mainWindowManager?.focusOnPasteTargetApp()
 
     let success: Bool
     switch record.type {
@@ -90,6 +95,9 @@ final class PasteService {
         logger.error("❌ 更新粘贴统计失败: \(error)")
       }
     }
+
+    // 粘贴完成后恢复窗口焦点状态
+    mainWindowManager?.restoreKeyWindowAfterPaste()
 
     return success
   }
@@ -135,7 +143,6 @@ final class PasteService {
   // 粘贴富文本内容到当前活跃的应用
   private func pasteRichText(_ richText: String, format: RichTextFormat) -> Bool {
     logger.info("📄 开始粘贴富文本内容，格式: \(format)")
-    logger.info("📄 富文本内容预览: \(richText.prefix(100))...")
 
     // 将富文本设置到剪贴板
     let pasteboard = NSPasteboard.general
@@ -219,6 +226,17 @@ final class PasteService {
   // 发送 Cmd+V 键盘事件
   private func sendPasteKeyCommand() -> Bool {
     logger.info("⌨️ 发送 Cmd+V 键盘事件")
+
+    // 添加延迟确保应用切换完成
+    usleep(100_000)  // 100ms，增加延迟确保应用切换完成
+
+    // 再次确认目标应用是否活跃
+    let (appName, _) = getCurrentActiveApp()
+    if let appName = appName {
+      logger.info("🎯 目标应用: \(appName)")
+    } else {
+      logger.warning("⚠️ 无法确认目标应用，但继续执行粘贴")
+    }
 
     // 创建 Cmd+V 键盘事件
     let cmdKeyDown = CGEvent(

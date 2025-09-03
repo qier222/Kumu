@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import Logging
 import SwiftData
 import SwiftUI
 
@@ -9,8 +10,12 @@ public struct DebugWindow: View {
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
   @State private var accessibilityStatus: Bool?
+  private let logger = Logger(label: "com.getclipo.debug-window")
 
-  public init() {}
+  public init() {
+    logger.info("🔒 检查辅助功能权限 \(AXIsProcessTrusted())")
+    self.accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
+  }
 
   public var body: some View {
     VStack(alignment: .leading, spacing: 16) {

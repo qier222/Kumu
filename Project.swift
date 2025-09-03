@@ -10,7 +10,7 @@ let project = Project(
       bundleId: "com.qier222.Clipo",
       infoPlist: .extendingDefault(
         with: [
-          "LSUIElement": true
+          "LSUIElement": false
         ]
       ),
       sources: ["Clipo/Sources/**"],

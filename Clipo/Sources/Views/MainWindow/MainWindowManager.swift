@@ -157,7 +157,16 @@ final class MainWindowManager {
     let visibleRect = targetScreen.map { getWindowRect(on: $0) }
 
     if let visibleRect { window.setFrame(visibleRect, display: true) }
+
+    // 记录当前活跃应用并启用窗口焦点
+    window.recordActiveAppAndEnableKeyWindow()
+
     window.orderFront(nil)
+
+    // 自动聚焦到 MainWindow
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+
     isMainWindowVisible = true
 
     if animated, let container = contentContainer, let content = container.subviews.first {
@@ -277,6 +286,24 @@ final class MainWindowManager {
     } else {
       show(animated: animated)
     }
+  }
+
+  /// 禁用窗口焦点用于粘贴操作
+  func disableKeyWindowForPaste() {
+    window?.disableKeyWindowForPaste()
+    logger.info("🔒 已禁用主窗口焦点用于粘贴")
+  }
+
+  /// 聚焦到粘贴目标应用
+  func focusOnPasteTargetApp() {
+    window?.focusOnPasteTargetApp()
+    logger.info("🎯 已聚焦到粘贴目标应用")
+  }
+
+  /// 恢复窗口焦点
+  func restoreKeyWindowAfterPaste() {
+    window?.restoreKeyWindowAfterPaste()
+    logger.info("🔑 已恢复主窗口焦点")
   }
 
   private func setupDefaultsObserver() {

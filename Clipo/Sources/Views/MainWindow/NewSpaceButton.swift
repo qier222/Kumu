@@ -15,6 +15,5 @@ public struct NewSpaceButton: View {
     .buttonStyle(.glass)
     .frame(width: 36, height: 36, alignment: .center)
     .cornerRadius(99)
-    .shadow(color: .black.opacity(0.1), radius: 8)
   }
 }

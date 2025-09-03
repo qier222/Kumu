@@ -19,7 +19,7 @@ public struct SpaceTabBar: View {
     .padding(4)
     .frame(maxHeight: 36, alignment: .leading)
     .glassEffect(.regular, in: .capsule)
-    .shadow(color: .black.opacity(0.1), radius: 8)
+    // .shadow(color: .black.opacity(0.1), radius: 8)
   }
 }
 
