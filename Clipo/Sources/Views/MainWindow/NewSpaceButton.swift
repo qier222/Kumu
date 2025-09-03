@@ -4,7 +4,7 @@ import SwiftUI
 public struct NewSpaceButton: View {
   public var body: some View {
     Button(action: {
-      _ = Services.shared.clipSpaceStorageService.createSpace(name: "Untitled")
+      _ = Services.shared.clipSpaceStorageService.createSpace()
     }) {
       Image(systemName: "plus")
         .foregroundColor(.primary)

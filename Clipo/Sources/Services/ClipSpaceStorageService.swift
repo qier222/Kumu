@@ -9,7 +9,7 @@ struct ClipSpaceStorageService {
     self.modelContext = modelContext
   }
 
-  func createSpace(name: String, icon: String = "", iconType: IconType = .emoji) -> ClipSpace {
+  func createSpace(name: String = "", icon: String = "", iconType: IconType = .emoji) -> ClipSpace {
     logger.info("💾 开始创建 Space: \(name)")
     var internalIcon = icon
     let randomEmoji = ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "🟥", "🟧", "🟨", "🟩", "🟦", "🟪"]
@@ -17,7 +17,12 @@ struct ClipSpaceStorageService {
       internalIcon = randomEmoji.randomElement()!
     }
 
-    let space = ClipSpace(name: name, icon: internalIcon, iconType: iconType)
+    var internalName = name
+    if name.isEmpty {
+      internalName = "Untitled"
+    }
+
+    let space = ClipSpace(name: internalName, icon: internalIcon, iconType: iconType)
     do {
       try modelContext.transaction {
         modelContext.insert(space)
