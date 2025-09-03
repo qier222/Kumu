@@ -8,33 +8,45 @@ struct CardContextMenu: View {
   var body: some View {
     Group {
       // 复制和粘贴
-      Button("粘贴") {
+      Button {
         _ = Services.shared.pasteService.paste(clipRecord)
+      } label: {
+        Label("粘贴", systemImage: "document.on.clipboard")
       }
       .keyboardShortcut(.return, modifiers: [])
-      // Button("粘贴为纯文本") {
-      //   // TODO: 粘贴为纯文本
-      // }
-      // .keyboardShortcut(.return, modifiers: [.shift])
-      // Button("复制") {
-      //   // TODO: 复制
-      // }
-      // Button("复制为纯文本") {
-      //   // TODO: 复制为纯文本
-      // }
+
+      Button {
+        // TODO: 粘贴为纯文本
+      } label: {
+        Label("粘贴为纯文本", systemImage: "document.on.clipboard")
+      }
+      .keyboardShortcut(.return, modifiers: [.shift])
+
+      Button {
+        // TODO: 复制
+      } label: {
+        Label("复制", systemImage: "document.on.document")
+      }
+
+      Button {
+        // TODO: 复制为纯文本
+      } label: {
+        Label("复制为纯文本", systemImage: "document.on.document")
+      }
+
       Divider()
 
       // 增删查改
       Button(role: .destructive) {
         Services.shared.clipRecordStorageService.deleteRecord(clipRecord)
       } label: {
-        Text("删除")
+        Label("删除", systemImage: "trash")
       }
       .keyboardShortcut(.delete, modifiers: [])
 
       // 添加到空间
       Divider()
-      Menu("添加到空间") {
+      Menu {
         ForEach(spaces, id: \.id) { space in
           Button {
             Services.shared.clipSpaceStorageService.moveRecordToSpace(
@@ -49,18 +61,24 @@ struct CardContextMenu: View {
 
         Divider()
 
-        Button("新空间") {
+        Button {
           let newSpace = Services.shared.clipSpaceStorageService.createSpace()
           Services.shared.clipSpaceStorageService.moveRecordToSpace(
             record: clipRecord, space: newSpace)
+        } label: {
+          Label("新空间", systemImage: "plus")
         }
+      } label: {
+        Label("添加到空间", systemImage: "circle.hexagonpath")
       }
 
       // 实用工具以及针对不同卡片的操作
-      // Divider()
-      // Button("在浏览器中打开") {
-      //   // TODO: 在浏览器中打开
-      // }
+      Divider()
+      Button {
+        // TODO: 在浏览器中打开
+      } label: {
+        Label("在浏览器中打开", systemImage: "safari")
+      }
       // Menu("实用工具") {
       //   Button("全大写") {
       //     // TODO: 全大写
@@ -94,11 +112,21 @@ struct CardContextMenu: View {
       //   }
       // }
 
+      Divider()
+
       // 预览和分享
-      // Button("预览") {
-      //   // TODO: 预览
-      // }
-      // .keyboardShortcut(.space, modifiers: [])
+      Button {
+        // TODO: 预览
+      } label: {
+        Label("预览", systemImage: "eye")
+      }
+      .keyboardShortcut(.space, modifiers: [])
+
+      Button {
+        // TODO: 分享
+      } label: {
+        Label("分享", systemImage: "square.and.arrow.up")
+      }
     }
   }
 }

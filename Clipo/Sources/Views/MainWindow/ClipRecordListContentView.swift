@@ -45,6 +45,9 @@ private struct ContentView: View {
     } else {
       VerticalList(records: records)
     }
+
+    // Bottom safe area
+    HStack {}.frame(width: 1, height: 44)
   }
 }
 

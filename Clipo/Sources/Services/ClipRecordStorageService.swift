@@ -11,7 +11,7 @@ final class ClipRecordStorageService {
   }
 
   func addText(source: ClipRecordSource, text: String, ) -> ClipRecord? {
-    logger.info("💾 开始保存文本内容: \(text.prefix(100))...")
+    logger.info("💾 开始保存文本内容")
 
     let record = ClipRecord(
       id: UUID(),

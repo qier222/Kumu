@@ -33,21 +33,8 @@ public struct HorizontalBottomBar: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .frame(width: 36, height: 36, alignment: .center)
-        .cornerRadius(99)
 
-        // Menu Button
-        Button(action: {
-          print("➕ Create Space Button pressed")
-        }) {
-          Image(systemName: "ellipsis")
-            .foregroundColor(.primary)
-            .font(.system(size: 13, weight: .semibold))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .frame(width: 36, height: 36, alignment: .center)
-        .cornerRadius(99)
+        MainWindowMenuButton()
       }
       .frame(width: .infinity, alignment: .trailing)
     }
