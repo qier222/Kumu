@@ -42,7 +42,7 @@ private struct ContentView: View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
 
     // Top safe area
-    HStack {}.frame(width: 1, height: 44)
+    HStack {}.frame(width: 1, height: 36)
 
     if isHorizontal {
       HorizontalList(records: records)

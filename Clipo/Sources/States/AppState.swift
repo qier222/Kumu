@@ -7,6 +7,7 @@ import SwiftUI
 class AppState {
   private let logger = Logger(label: "com.getclipo.app-state")
 
+  // Space
   var selectedClipSpace: ClipSpace? = historyClipSpace
 
   func selectClipSpace(_ space: ClipSpace?) {
@@ -21,4 +22,8 @@ class AppState {
   var selectedClipSpaceName: String {
     return selectedClipSpace?.name ?? "History"
   }
+
+  // Search
+  var searchQuery = ""
+  var isSearchFocused = false
 }

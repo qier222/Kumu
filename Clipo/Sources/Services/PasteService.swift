@@ -40,10 +40,10 @@ final class PasteService {
   }
 
   // 统一对外粘贴入口
-  func paste(_ record: ClipRecord) -> Bool {
+  func paste(_ record: ClipRecord) {
     guard checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
-      return false
+      return
     }
 
     // 禁用主窗口焦点用于粘贴并隐藏
@@ -53,79 +53,83 @@ final class PasteService {
     // 聚焦到粘贴目标应用
     mainWindowManager?.focusOnPasteTargetApp()
 
-    let success: Bool
-    switch record.type {
-    case .text, .color, .link:
-      guard let text = record.text else {
-        logger.error("❌ 该文本记录无内容，无法粘贴")
-        return false
-      }
-      success = pasteText(text)
-    case .image:
-      if let filePath = record.imageFilePath {
-        success = pasteImage(filePath)
-      } else {
-        logger.error("❌ 找不到图片数据，无法粘贴")
-        return false
-      }
-    case .files:
-      if let paths = record.files?.map(\.path), !paths.isEmpty {
-        success = pasteFiles(paths)
-      } else {
-        logger.error("❌ 找不到文件路径，无法粘贴")
-        return false
-      }
-    case .richText:
-      if let richText = record.richText {
-        success = pasteRichText(richText, format: record.richTextFormat ?? .rtf)
-      } else {
-        logger.error("❌ 找不到富文本数据，无法粘贴")
-        return false
-      }
-    }
-
-    if success {
-      do {
-        try modelContext.transaction {
-          record.lastPasteAt = .now
-          record.pasteCount += 1
-        }
-        logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
-      } catch {
-        logger.error("❌ 更新粘贴统计失败: \(error)")
-      }
-    }
+    copyToPasteboard(record)
+    sendPasteKeyCommand()
 
     // 粘贴完成后恢复窗口焦点状态
     mainWindowManager?.restoreKeyWindowAfterPaste()
 
-    return success
+    return
+  }
+
+  func copyToPasteboard(_ record: ClipRecord) {
+    guard checkAccessibilityPermission() else {
+      logger.error("❌ 缺少辅助功能权限，无法执行复制操作")
+      return
+    }
+
+    switch record.type {
+    case .text, .color, .link:
+      guard let text = record.text else {
+        logger.error("❌ 该文本记录无内容，无法粘贴")
+        return
+      }
+      writeTextToPasteboard(text)
+    case .image:
+      if let filePath = record.imageFilePath {
+        writeImageToPasteboard(filePath)
+      } else {
+        logger.error("❌ 找不到图片数据，无法粘贴")
+        return
+      }
+    case .files:
+      if let paths = record.files?.map(\.path), !paths.isEmpty {
+        writeFilesToPasteboard(paths)
+      } else {
+        logger.error("❌ 找不到文件路径，无法粘贴")
+        return
+      }
+    case .richText:
+      if let richText = record.richText {
+        writeRichTextToPasteboard(richText, format: record.richTextFormat ?? .rtf)
+      } else {
+        logger.error("❌ 找不到富文本数据，无法粘贴")
+        return
+      }
+    }
+
+    do {
+      try modelContext.transaction {
+        record.lastPasteAt = .now
+        record.pasteCount += 1
+      }
+      logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
+    } catch {
+      logger.error("❌ 更新粘贴统计失败: \(error)")
+    }
   }
 
   // 粘贴文本内容到当前活跃的应用
-  private func pasteText(_ text: String) -> Bool {
-    logger.info("📝 开始粘贴文本内容: \(text.prefix(50))...")
+  private func writeTextToPasteboard(_ text: String) {
+    logger.info("📝 开始复制文本内容到剪贴板")
 
     // 将文本设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
     pasteboard.setString(text, forType: .string)
-    // 添加内部标记，供监控跳过
-    PasteboardMarker.mark(pasteboard)
 
-    // 发送 Cmd+V 键盘事件来粘贴
-    return sendPasteKeyCommand()
+    PasteboardMarker.mark(pasteboard)
   }
 
   // 粘贴图片内容到当前活跃的应用
-  private func pasteImage(_ filePath: String) -> Bool {
+  private func writeImageToPasteboard(_ filePath: String) {
     logger.info("🖼️ 开始粘贴图片内容...")
 
     let image = NSImage(contentsOfFile: filePath)
     guard let image = image else {
       logger.error("❌ 无法从文件路径获取图片: \(filePath)")
       // TODO: 要给用户提示文件无法读取了
-      return false
+      return
     }
 
     // 将图片设置到剪贴板
@@ -135,13 +139,10 @@ final class PasteService {
     pasteboard.writeObjects([image])
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
-
-    // 发送 Cmd+V 键盘事件来粘贴
-    return sendPasteKeyCommand()
   }
 
   // 粘贴富文本内容到当前活跃的应用
-  private func pasteRichText(_ richText: String, format: RichTextFormat) -> Bool {
+  private func writeRichTextToPasteboard(_ richText: String, format: RichTextFormat) {
     logger.info("📄 开始粘贴富文本内容，格式: \(format)")
 
     // 将富文本设置到剪贴板
@@ -154,7 +155,7 @@ final class PasteService {
       // RTF 格式：直接使用 setData 方法
       guard let rtfData = richText.data(using: .utf8) else {
         logger.error("❌ 无法将 RTF 字符串转换为 UTF-8 数据")
-        return false
+        return
       }
       success = pasteboard.setData(rtfData, forType: .rtf)
       if success {
@@ -166,7 +167,7 @@ final class PasteService {
       // HTML 格式：转换为 NSAttributedString 然后使用 writeObjects
       guard let htmlData = richText.data(using: .utf8) else {
         logger.error("❌ 无法将 HTML 字符串转换为 UTF-8 数据")
-        return false
+        return
       }
 
       // 尝试将 HTML 数据转换为 NSAttributedString
@@ -204,27 +205,24 @@ final class PasteService {
 
     if !success {
       logger.error("❌ 富文本粘贴设置失败")
-      return false
+      return
     }
 
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
-
-    // 发送 Cmd+V 键盘事件来粘贴
-    return sendPasteKeyCommand()
   }
 
   // 粘贴文件路径到当前活跃的应用（作为文本）
-  private func pasteFiles(_ filePaths: [String]) -> Bool {
-    logger.info("📁 开始粘贴文件路径: \(filePaths)")
+  private func writeFilesToPasteboard(_ filePaths: [String]) {
+    // logger.info("📁 开始粘贴文件路径: \(filePaths)")
 
-    // 将文件路径作为文本粘贴
-    let filePathsText = filePaths.joined(separator: "\n")
-    return pasteText(filePathsText)
+    // // 将文件路径作为文本粘贴
+    // let filePathsText = filePaths.joined(separator: "\n")
+    // return pasteText(filePathsText)
   }
 
   // 发送 Cmd+V 键盘事件
-  private func sendPasteKeyCommand() -> Bool {
+  private func sendPasteKeyCommand() {
     logger.info("⌨️ 发送 Cmd+V 键盘事件")
 
     // 添加延迟确保应用切换完成
@@ -253,7 +251,7 @@ final class PasteService {
     cmdKeyUp?.post(tap: .cgSessionEventTap)
 
     logger.info("✅ 粘贴键盘事件已发送")
-    return true
+    return
   }
 
   // 获取当前活跃应用信息
@@ -268,58 +266,5 @@ final class PasteService {
 
     logger.warning("⚠️ 无法获取当前活跃应用信息")
     return (nil, nil)
-  }
-
-  // 使用辅助功能 API 获取当前焦点元素
-  func getFocusedElement() -> AXUIElement? {
-    let systemWide = AXUIElementCreateSystemWide()
-    var focusedApp: CFTypeRef?
-
-    let result = AXUIElementCopyAttributeValue(
-      systemWide, kAXFocusedApplicationAttribute as CFString, &focusedApp)
-
-    // swiftlint:disable force_cast
-    if result == .success, let app = focusedApp {
-      var focusedElement: CFTypeRef?
-      let elementResult = AXUIElementCopyAttributeValue(
-        app as! AXUIElement, kAXFocusedUIElementAttribute as CFString, &focusedElement)
-
-      if elementResult == .success, let element = focusedElement {
-        logger.info("✅ 成功获取焦点元素")
-        return (element as! AXUIElement)
-      }
-    }
-    // swiftlint:enable force_cast
-
-    logger.warning("⚠️ 无法获取当前焦点元素")
-    return nil
-  }
-
-  // 直接向焦点元素插入文本（更高级的方法）
-  func insertTextToFocusedElement(_ text: String) -> Bool {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行文本插入操作")
-      return false
-    }
-
-    guard let focusedElement = getFocusedElement() else {
-      logger.error("❌ 无法获取焦点元素，尝试使用标准粘贴方法")
-      return pasteText(text)
-    }
-
-    logger.info("📝 直接向焦点元素插入文本: \(text.prefix(50))...")
-
-    // 尝试设置焦点元素的值
-    let textValue = text as CFString
-    let result = AXUIElementSetAttributeValue(
-      focusedElement, kAXValueAttribute as CFString, textValue)
-
-    if result == .success {
-      logger.info("✅ 成功直接插入文本")
-      return true
-    } else {
-      logger.warning("⚠️ 直接插入文本失败，尝试使用键盘事件方法")
-      return pasteText(text)
-    }
   }
 }

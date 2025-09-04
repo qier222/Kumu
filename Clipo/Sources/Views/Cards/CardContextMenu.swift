@@ -15,24 +15,24 @@ struct CardContextMenu: View {
       }
       .keyboardShortcut(.return, modifiers: [])
 
-      Button {
-        // TODO: 粘贴为纯文本
-      } label: {
-        Label("粘贴为纯文本", systemImage: "document.on.clipboard")
-      }
-      .keyboardShortcut(.return, modifiers: [.shift])
+      // Button {
+      //   // TODO: 粘贴为纯文本
+      // } label: {
+      //   Label("粘贴为纯文本", systemImage: "document.on.clipboard")
+      // }
+      // .keyboardShortcut(.return, modifiers: [.shift])
 
       Button {
-        // TODO: 复制
+        Services.shared.pasteService.copyToPasteboard(clipRecord)
       } label: {
         Label("复制", systemImage: "document.on.document")
       }
 
-      Button {
-        // TODO: 复制为纯文本
-      } label: {
-        Label("复制为纯文本", systemImage: "document.on.document")
-      }
+      // Button {
+      //   // TODO: 复制为纯文本
+      // } label: {
+      //   Label("复制为纯文本", systemImage: "document.on.document")
+      // }
 
       Divider()
 
@@ -73,12 +73,12 @@ struct CardContextMenu: View {
       }
 
       // 实用工具以及针对不同卡片的操作
-      Divider()
-      Button {
-        // TODO: 在浏览器中打开
-      } label: {
-        Label("在浏览器中打开", systemImage: "safari")
-      }
+      // Divider()
+      // Button {
+      //   // TODO: 在浏览器中打开
+      // } label: {
+      //   Label("在浏览器中打开", systemImage: "safari")
+      // }
       // Menu("实用工具") {
       //   Button("全大写") {
       //     // TODO: 全大写
@@ -112,21 +112,21 @@ struct CardContextMenu: View {
       //   }
       // }
 
-      Divider()
+      // Divider()
 
       // 预览和分享
-      Button {
-        // TODO: 预览
-      } label: {
-        Label("预览", systemImage: "eye")
-      }
-      .keyboardShortcut(.space, modifiers: [])
+      // Button {
+      //   // TODO: 预览
+      // } label: {
+      //   Label("预览", systemImage: "eye")
+      // }
+      // .keyboardShortcut(.space, modifiers: [])
 
-      Button {
-        // TODO: 分享
-      } label: {
-        Label("分享", systemImage: "square.and.arrow.up")
-      }
+      // Button {
+      //   // TODO: 分享
+      // } label: {
+      //   Label("分享", systemImage: "square.and.arrow.up")
+      // }
     }
   }
 }
