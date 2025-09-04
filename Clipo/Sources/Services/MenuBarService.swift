@@ -85,9 +85,9 @@ final class MenuBarService {
     menu.addItem(makeItem(title: "设置", action: #selector(openPreferences)))
 
     // 暂停监控剪贴板（子菜单）
-    let pauseRoot = NSMenuItem(title: "暂停监控剪贴板", action: nil, keyEquivalent: "")
-    pauseRoot.submenu = buildPauseSubmenu()
-    menu.addItem(pauseRoot)
+    // let pauseRoot = NSMenuItem(title: "暂停监控剪贴板", action: nil, keyEquivalent: "")
+    // pauseRoot.submenu = buildPauseSubmenu()
+    // menu.addItem(pauseRoot)
 
     // 分隔符
     menu.addItem(.separator())

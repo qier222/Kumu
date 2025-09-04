@@ -19,7 +19,8 @@ public struct ClipRecordListView: View {
     // .safeAreaBar(
     //   edge: .top,
     //   content: {
-    //     VerticalTopBar()
+    //     // VerticalTopBar()
+    //     HorizontalBottomBar()
     //   }
     // )
     // .safeAreaBar(
@@ -32,9 +33,9 @@ public struct ClipRecordListView: View {
     //     }
     //   }
     // )
-    .overlay(alignment: .bottom) {
+    .overlay(alignment: .top) {
       if isHorizontal {
-        HorizontalBottomBar()
+        HorizontalToolbar()
       } else {
         VerticalBottomBar()
       }
