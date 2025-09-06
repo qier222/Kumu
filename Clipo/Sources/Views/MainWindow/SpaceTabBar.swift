@@ -11,9 +11,10 @@ public struct SpaceTabBar: View {
     HStack {
       SpaceTabItem(
         space: historyClipSpace,
-        isSelected: appState.selectedClipSpace?.id == historyClipSpace.id)
+        isSelected: appState.selectedClipSpace.id == historyClipSpace.id
+          && appState.searchQuery.isEmpty)
       ForEach(availableSpaces, id: \.id) { space in
-        SpaceTabItem(space: space, isSelected: space.id == appState.selectedClipSpace?.id)
+        SpaceTabItem(space: space, isSelected: space.id == appState.selectedClipSpace.id)
       }
     }
     .padding(4)
@@ -40,7 +41,7 @@ private struct SpaceTabItem: View {
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
       } else {
-        Text(space.icon.isEmpty ? "😀" : space.icon)
+        Text(space.icon.isEmpty ? "🔵" : space.icon)
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
       }

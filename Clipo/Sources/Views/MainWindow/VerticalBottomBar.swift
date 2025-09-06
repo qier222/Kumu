@@ -25,7 +25,7 @@ public struct VerticalBottomBar: View {
         }
       }) {
         HStack {
-          Text(appState.selectedClipSpaceName)
+          Text(appState.selectedClipSpace.name)
             .foregroundColor(.primary)
             .font(.system(size: 13, weight: .semibold))
         }
@@ -66,8 +66,8 @@ public struct VerticalBottomBar: View {
             selectedSpace: appState.selectedClipSpace,
             availableSpaces: availableSpaces,
             onSpaceSelected: { space in
-              appState.selectClipSpace(space)
               withAnimation(.easeInOut(duration: 0.2)) {
+                appState.selectClipSpace(space)
                 isPanelVisible = false
               }
             }
@@ -171,9 +171,9 @@ public struct VerticalBottomBar: View {
 // MARK: - SpaceSwitcherPanel
 
 private struct SpaceSwitcherPanel: View {
-  let selectedSpace: ClipSpace?
+  let selectedSpace: ClipSpace
   let availableSpaces: [ClipSpace]
-  let onSpaceSelected: (ClipSpace?) -> Void
+  let onSpaceSelected: (ClipSpace) -> Void
 
   var body: some View {
     VStack(spacing: 4) {
@@ -181,7 +181,7 @@ private struct SpaceSwitcherPanel: View {
       SpaceItem(
         name: "剪贴板",
         isSelected: selectedSpace == nil,
-        onTap: { onSpaceSelected(nil) }
+        onTap: { onSpaceSelected(historyClipSpace) }
       )
 
       // 分隔线（如果有自定义空间）
@@ -196,7 +196,7 @@ private struct SpaceSwitcherPanel: View {
       ForEach(availableSpaces, id: \.id) { space in
         SpaceItem(
           name: space.name,
-          isSelected: selectedSpace?.id == space.id,
+          isSelected: selectedSpace.id == space.id,
           onTap: { onSpaceSelected(space) }
         )
       }

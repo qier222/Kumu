@@ -15,7 +15,7 @@ public struct SearchBox: View {
         .frame(width: 16, height: 16)
 
       if isExpanded {
-        TextField("搜索", text: $searchQuery)
+        TextField("Search", text: $searchQuery)
           .textFieldStyle(.plain)
           .focused($isFocused)
           .onChange(of: searchQuery) { _, newValue in
@@ -51,10 +51,6 @@ public struct SearchBox: View {
       alignment: .leading
     )
     .glassEffect(.regular, in: .capsule)
-    .overlay(
-      Capsule()
-        .stroke(isFocused ? Color.accentColor.opacity(0.4) : .clear, lineWidth: 2)
-    )
     .contentShape(.capsule)
     .onTapGesture {
       if !isExpanded {
@@ -72,6 +68,9 @@ public struct SearchBox: View {
   private func clearSearchQuery() {
     searchQuery = ""
     appState.searchQuery = ""
+    if !isFocused {
+      isFocused = true
+    }
   }
 
   private func expandSearchBox() {

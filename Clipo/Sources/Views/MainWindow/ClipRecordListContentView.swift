@@ -6,35 +6,50 @@ struct ClipRecordListContentView: View {
   @Environment(AppState.self) private var appState
 
   var body: some View {
-    ContentView(selectedClipSpace: appState.selectedClipSpace)
+    ContentView(selectedClipSpace: appState.selectedClipSpace, searchQuery: appState.searchQuery)
   }
 }
 
 private struct ContentView: View {
-  let selectedClipSpace: ClipSpace?
+  let selectedClipSpace: ClipSpace
+  let searchQuery: String
   @Query private var records: [ClipRecord]
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
-  init(selectedClipSpace: ClipSpace?) {
+  init(selectedClipSpace: ClipSpace, searchQuery: String) {
     self.selectedClipSpace = selectedClipSpace
+    self.searchQuery = searchQuery
 
-    // 根据选择的空间动态设置查询条件
-    if let space = selectedClipSpace, space.id != historyClipSpace.id {
-      // 查询特定空间的记录
-      let spaceId = space.id
+    let spaceId = selectedClipSpace.id
+
+    if !searchQuery.isEmpty {
+      _records = Query(
+        filter: #Predicate<ClipRecord> { record in
+          (record.text?.localizedStandardContains(searchQuery) == true)
+            || (record.linkTitle?.localizedStandardContains(searchQuery) == true)
+            || (record.sourceApp?.localizedStandardContains(searchQuery) == true)
+        },
+        sort: \ClipRecord.lastPasteAt,
+        order: .reverse
+      )
+      return
+    }
+
+    if selectedClipSpace.id != historyClipSpace.id {
       _records = Query(
         filter: #Predicate<ClipRecord> { record in
           record.space?.id == spaceId
         },
-        sort: \ClipRecord.createdAt,
+        sort: \ClipRecord.lastPasteAt,
         order: .reverse
       )
     } else {
-      // 查询所有记录（historyClipSpace 或 nil）
-      _records = Query(
-        sort: \ClipRecord.createdAt,
-        order: .reverse
-      )
+      if searchQuery.isEmpty {
+        _records = Query(
+          sort: \ClipRecord.lastPasteAt,
+          order: .reverse
+        )
+      }
     }
   }
 
@@ -42,7 +57,15 @@ private struct ContentView: View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
 
     // Top safe area
-    HStack {}.frame(width: 1, height: 36)
+    HStack {}.frame(width: 1, height: 40)
+
+    if records.isEmpty {
+      let text = searchQuery.isEmpty ? "\(selectedClipSpace.name) is empty" : "No results found"
+      Text(text)
+        .foregroundColor(.secondary)
+        .font(.largeTitle)
+        .padding(.top, 116)
+    }
 
     if isHorizontal {
       HorizontalList(records: records)

@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import Logging
 import SwiftData
 import SwiftUI
@@ -9,26 +10,33 @@ final class MenuBarService {
 
   private var statusItem: NSStatusItem?
   private var resumeTimer: Timer?
-
-  private unowned let modelContext: ModelContext
-
-  init(modelContext: ModelContext) {
-    self.modelContext = modelContext
-  }
+  private var defaultsObserver: Task<Void, Never>?
 
   deinit {
     if let item = statusItem {
       NSStatusBar.system.removeStatusItem(item)
     }
     resumeTimer?.invalidate()
+
+    defaultsObserver?.cancel()
+    defaultsObserver = nil
+  }
+
+  func setup() {
+    setupDefaultsObserver()
   }
 
   func install() {
+    let enabled = Defaults[.showInMenuBar]
+    guard enabled else {
+      return
+    }
+
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     self.statusItem = item
 
     if let button = item.button {
-      if let img = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Clipo") {
+      if let img = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Clipo") {
         img.isTemplate = true
         button.image = img
       } else {
@@ -41,6 +49,27 @@ final class MenuBarService {
     }
 
     logger.info("📌 菜单栏图标已安装")
+  }
+
+  func uninstall() {
+    if let item = statusItem {
+      NSStatusBar.system.removeStatusItem(item)
+    }
+    logger.info("📌 菜单栏图标已卸载")
+  }
+
+  private func setupDefaultsObserver() {
+    defaultsObserver = Task {
+      for await value in Defaults.updates(.showInMenuBar) {
+        DispatchQueue.main.async {
+          if value {
+            self.install()
+          } else {
+            self.uninstall()
+          }
+        }
+      }
+    }
   }
 
   @objc private func statusItemClicked(_: Any?) {
@@ -82,7 +111,7 @@ final class MenuBarService {
     let menu = NSMenu()
 
     // 设置
-    menu.addItem(makeItem(title: "设置", action: #selector(openPreferences)))
+    menu.addItem(makeItem(title: "Preferences", action: #selector(openPreferences)))
 
     // 暂停监控剪贴板（子菜单）
     // let pauseRoot = NSMenuItem(title: "暂停监控剪贴板", action: nil, keyEquivalent: "")
@@ -93,19 +122,19 @@ final class MenuBarService {
     menu.addItem(.separator())
 
     // 访问官网
-    menu.addItem(makeItem(title: "访问官网", action: #selector(openWebsite)))
+    menu.addItem(makeItem(title: "Website", action: #selector(openWebsite)))
 
     // 反馈问题
-    menu.addItem(makeItem(title: "反馈问题", action: #selector(openFeedback)))
+    menu.addItem(makeItem(title: "Feedback", action: #selector(openFeedback)))
 
     // 关于
-    menu.addItem(makeItem(title: "关于 Clipo", action: #selector(showAbout)))
+    menu.addItem(makeItem(title: "About Clipo", action: #selector(showAbout)))
 
     // 分隔符
     menu.addItem(.separator())
 
     // 退出
-    menu.addItem(makeItem(title: "退出", action: #selector(quitApp)))
+    menu.addItem(makeItem(title: "Quit Clipo", action: #selector(quitApp)))
 
     return menu
   }
@@ -152,7 +181,7 @@ final class MenuBarService {
 
   @objc private func openFeedback() {
     logger.info("✉️ 打开反馈页面")
-    if let url = URL(string: "https://getclipo.com/feedback") {
+    if let url = URL(string: "mailto:support@getclipo.com") {
       NSWorkspace.shared.open(url)
     }
   }

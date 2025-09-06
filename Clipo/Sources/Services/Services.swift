@@ -31,7 +31,7 @@ final class Services {
     self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
     self.pasteService = PasteService(modelContext: modelContext)
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
-    self.menuBarService = MenuBarService(modelContext: modelContext)
+    self.menuBarService = MenuBarService()
     self.globalHotkeyService = GlobalHotkeyService()
 
     setupDependencies()

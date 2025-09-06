@@ -18,6 +18,7 @@ struct TextCardView: View {
           .font(.body)
           .foregroundColor(.primary)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .monospaced(MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? ""))
       }
       .padding([.top, .horizontal], 10)
     }

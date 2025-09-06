@@ -28,13 +28,6 @@ public struct MainWindowMenuButton: View {
       ("Preferences", { openWindow(id: "preferences") }),
       ("", nil),  // 分隔符
       (
-        "About",
-        {
-          NSApp.activate(ignoringOtherApps: true)
-          NSApp.orderFrontStandardAboutPanel(nil)
-        }
-      ),
-      (
         "Website",
         {
           if let url = URL(string: "https://getclipo.com") {
@@ -43,11 +36,18 @@ public struct MainWindowMenuButton: View {
         }
       ),
       (
-        "Feedback & Support",
+        "Feedback",
         {
-          if let url = URL(string: "https://getclipo.com/feedback") {
+          if let url = URL(string: "mailto:support@getclipo.com") {
             NSWorkspace.shared.open(url)
           }
+        }
+      ),
+      (
+        "About Clipo",
+        {
+          NSApp.activate(ignoringOtherApps: true)
+          NSApp.orderFrontStandardAboutPanel(nil)
         }
       ),
       ("", nil),  // 分隔符
