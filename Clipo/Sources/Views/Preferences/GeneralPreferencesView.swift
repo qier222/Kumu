@@ -1,8 +1,8 @@
 import Defaults
+import LaunchAtLogin
 import SwiftUI
 
 struct GeneralPreferencesView: View {
-  @Default(.launchAtLogin) private var launchAtLogin: Bool
   @Default(.showInMenuBar) private var showInMenuBar: Bool
   @Default(.playSound) private var playSound: Bool
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
@@ -15,12 +15,28 @@ struct GeneralPreferencesView: View {
         //   Text("程序坞").font(.system(size: 13, weight: .semibold)).padding(.bottom, 6)
         ) {
           VStack(spacing: 0) {
-            SettingToggleRow(title: "随系统启动", isOn: $launchAtLogin)
+            HStack {
+              Text("随系统启动")
+                .foregroundColor(.primary)
+
+              Spacer()
+
+              LaunchAtLogin.Toggle()
+                .toggleStyle(SwitchToggleStyle())
+                .controlSize(.mini)
+                .labelsHidden()
+            }.frame(height: 36)
+
             Divider()
+
             SettingToggleRow(title: "显示在菜单栏", isOn: $showInMenuBar)
+
             Divider()
+
             SettingToggleRow(title: "音效", isOn: $playSound)
+
             // Divider()
+
             // SettingSelectorRow(
             //   title: "面板停靠位置",
             //   selection: $panelDockEdge,

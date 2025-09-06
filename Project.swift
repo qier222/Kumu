@@ -21,6 +21,7 @@ let project = Project(
         .external(name: "Defaults"),
         .external(name: "KeyboardShortcuts"),
         .external(name: "SwiftUIIntrospect"),
+        .external(name: "LaunchAtLogin"),
       ]
     ),
     .target(

@@ -1,7 +1,6 @@
 import Defaults
 
 extension Defaults.Keys {
-  static let launchAtLogin = Key<Bool>("launchAtLogin", default: false)
   static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
   static let playSound = Key<Bool>("playSound", default: true)
   static let panelDockEdge = Key<PanelDockEdge>("panelDockEdge", default: .bottom)
