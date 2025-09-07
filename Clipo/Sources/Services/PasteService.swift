@@ -13,36 +13,11 @@ final class PasteService {
     self.modelContext = modelContext
   }
 
-  // 检查是否有辅助功能权限
-  func checkAccessibilityPermission() -> Bool {
-    // let checkOptionPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    // let options = [checkOptionPrompt: true]
-    // let accessEnabled = AXIsProcessTrustedWithOptions(options as CFDictionary)
-
-    // if !accessEnabled {
-    //   logger.warning("⚠️ 需要辅助功能权限才能使用粘贴功能")
-    // } else {
-    //   logger.info("✅ 辅助功能权限已获得")
-    // }
-
-    return AXIsProcessTrusted()
-  }
-
-  // 请求辅助功能权限
-  func requestAccessibilityPermission() {
-    logger.info("🔒 正在请求辅助功能权限...")
-
-    let checkOptionPrompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    let options = [checkOptionPrompt: true]
-
-    // 这会打开系统偏好设置的辅助功能面板
-    _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
-  }
-
   // 统一对外粘贴入口
   func paste(_ record: ClipRecord) {
-    guard checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行粘贴操作")
+    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
+      logger.warning("⚠️ 缺少辅助功能权限，显示权限请求弹窗")
+      AccessibilityPermissionService.shared.showAccessibilityPermissionAlert()
       return
     }
 
@@ -63,7 +38,7 @@ final class PasteService {
   }
 
   func copyToPasteboard(_ record: ClipRecord) {
-    guard checkAccessibilityPermission() else {
+    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行复制操作")
       return
     }

@@ -14,7 +14,7 @@ public struct DebugWindow: View {
 
   public init() {
     logger.info("🔒 检查辅助功能权限 \(AXIsProcessTrusted())")
-    self.accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
+    self.accessibilityStatus = AccessibilityPermissionService.shared.checkAccessibilityPermission()
   }
 
   public var body: some View {
@@ -59,7 +59,8 @@ public struct DebugWindow: View {
             openWindow(id: "userdefaults")
           }
           Button("检查辅助功能权限") {
-            accessibilityStatus = Services.shared.pasteService.checkAccessibilityPermission()
+            accessibilityStatus = AccessibilityPermissionService.shared
+              .checkAccessibilityPermission()
           }
           Button("清空剪贴板历史记录") {
             Services.shared.clipRecordStorageService.clear()
