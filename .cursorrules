@@ -3,7 +3,7 @@
 - 尽量使用 struct 而不是 class
 - 尽量使用 @Observable 而不是 @ObservableObject
 - 尽量使用 SwiftUI 而不是 AppKit/UIKit
-- 不可以使用 Objective-C
+- 尽量使用 Swift 而不是 Objective-C
 - 适当的将文件拆分
 - 打印日志前面加上 Emoji 符号  
 - 永远不要执行 git 命令
@@ -16,3 +16,4 @@
 - 当在 PlaygroundWindow.swift 写代码时，将所有代码都写在 PlaygroundWindow.swift 内
 - 在 SwiftUI 中，Color.white 这样的写法统一简写为 .white
 - 避免打印用户的隐私数据到日志中（比如复制的文本，文件路径等）
+- 使用 SF Symbols 时，使用 Image(systemName: "symbolName") 这样的写法

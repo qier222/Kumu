@@ -35,18 +35,20 @@ struct FileIconProvider {
     ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "7zip", "iso", "dmg"]:
       "zipper.page",
 
+    // 文件夹
+    ["directory"]: "folder",
   ]
 
   // fallback 图标
   private static let fallbackSymbol = "document"
 
-  static func icon(for fileExtension: String?) -> NSImage {
+  static func icon(for fileExtension: String?) -> String {
     let ext = fileExtension?.lowercased() ?? ""
 
     for (extSet, symbolName) in mapping where extSet.contains(ext) {
-      return NSImage(systemSymbolName: symbolName, accessibilityDescription: ext)!
+      return symbolName
     }
 
-    return NSImage(systemSymbolName: fallbackSymbol, accessibilityDescription: "file")!
+    return fallbackSymbol
   }
 }

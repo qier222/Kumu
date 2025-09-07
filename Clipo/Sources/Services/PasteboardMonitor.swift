@@ -186,13 +186,14 @@ final class PasteboardMonitor {
     let isSingleImageFile = fileCount == 1 && ImageUtils.isImageFileExtension(fileExtensions[0])
     if isSingleImageFile {
       let filePath = files[0].path()
-      logger.info("🖼️ 检测到单个图片文件，保存为图片: \(filePath)")
+      let decodedFilePath = filePath.removingPercentEncoding ?? filePath
+      logger.info("🖼️ 检测到单个图片文件，保存为图片")
       soundEffectService?.playCopySoundEffect()
       clipRecordStorageService.addImage(
-        source: source, imageInput: .filePath(filePath))
+        source: source, imageInput: .filePath(decodedFilePath))
     } else {
       soundEffectService?.playCopySoundEffect()
-      logger.info("💼 检测到 \(fileCount) 个文件，保存为文件: \(files.map { $0.path() })")
+      logger.info("💼 检测到 \(fileCount) 个文件")
       clipRecordStorageService.addFiles(source: source, files: files)
     }
 

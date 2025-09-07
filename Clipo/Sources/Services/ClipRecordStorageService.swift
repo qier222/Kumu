@@ -85,11 +85,24 @@ final class ClipRecordStorageService {
   func addFiles(source: ClipRecordSource, files: [URL], ) {
     let fileRecords = files.map { file in
       let normalized = FileUtils.normalizedFileURL(fromPath: file.path()).path
+
+      // 检测是否为文件夹
+      let isDir: Bool
+      do {
+        let resourceValues = try URL(fileURLWithPath: normalized).resourceValues(forKeys: [
+          .isDirectoryKey
+        ])
+        isDir = resourceValues.isDirectory ?? false
+      } catch {
+        isDir = false
+      }
+
       return FileRecord(
         id: UUID(),
         path: normalized,
         size: 0,
-        createdAt: .now
+        createdAt: .now,
+        isDirectory: isDir
       )
     }
 

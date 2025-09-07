@@ -35,7 +35,7 @@ struct FilesCardView: View {
 
 struct SingleFileCardView: View {
   let file: FileRecord
-  let icon: NSImage
+  let icon: String
   let filename: String
   let fileExtension: String?
   let clipRecord: ClipRecord
@@ -45,7 +45,11 @@ struct SingleFileCardView: View {
     self.clipRecord = clipRecord
 
     let url = FileUtils.normalizedFileURL(fromPath: file.path)
-    let ext = FileUtils.fileExtension(of: url)
+    var ext = FileUtils.fileExtension(of: url)
+
+    if file.isDirectory {
+      ext = "directory"
+    }
 
     self.icon = FileIconProvider.icon(for: ext)
     self.filename = FileUtils.filename(of: url)
@@ -62,9 +66,8 @@ struct SingleFileCardView: View {
     let pathTextLine2 = String(file.path[splitIndex...])
 
     VStack(spacing: 0) {
-      Image(nsImage: icon)
-        .resizable()
-        .frame(width: 64, height: 64)
+      Image(systemName: icon)
+        .font(.system(size: 56))
         .padding(.top, 20)
         .foregroundColor(fileIconColor)
       Text(filename)
@@ -86,7 +89,7 @@ struct SingleFileCardView: View {
       .padding(.top, 4)
       .padding(.horizontal, 16)
       Spacer()
-    }
+    }.frame(maxWidth: .infinity)
 
     VStack {
       Spacer()
@@ -94,7 +97,7 @@ struct SingleFileCardView: View {
       CardBottomView(
         clipRecord: clipRecord,
         extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
-        title: fileExtension.map { "\($0) File" }
+        title: file.isDirectory ? "Folder" : fileExtension.map { "\($0) File" }
       )
     }
   }
@@ -115,11 +118,12 @@ struct MultipleFilesCardView: View {
         ForEach(files) { file in
           let filename = String(file.path.split(separator: "/").last ?? "")
           let ext = String(filename.split(separator: ".").last ?? "")
-          let icon = FileIconProvider.icon(for: ext)
+          let icon = FileIconProvider.icon(for: file.isDirectory ? "directory" : ext)
 
           HStack(spacing: 5) {
             VStack {
-              Image(nsImage: icon).resizable().frame(width: 18, height: 18)
+              Image(systemName: icon)
+                .font(.system(size: 16))
                 .foregroundColor(fileIconColor)
             }.frame(width: 24, height: 24)
 
