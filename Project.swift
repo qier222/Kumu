@@ -10,7 +10,14 @@ let project = Project(
       bundleId: "com.qier222.Clipo",
       infoPlist: .extendingDefault(
         with: [
-          "LSUIElement": false
+          "LSUIElement": false,
+
+          // Sparkle
+          "SUFeedURL": "https://getclipo.com/sparkle/updates.xml",
+          "SUPublicEDKey": "LpAMr3TVsgkXOa5aA/n5rFHQ1yhwwUGkx0TIK5iXVw8=",
+          "SUEnableAutomaticChecks": true,
+          "SUVerifyUpdateBeforeExtraction": true,
+          "SUShowReleaseNotes": true,
         ]
       ),
       sources: ["Clipo/Sources/**"],
@@ -22,6 +29,7 @@ let project = Project(
         .external(name: "KeyboardShortcuts"),
         .external(name: "SwiftUIIntrospect"),
         .external(name: "LaunchAtLogin"),
+        .external(name: "Sparkle"),
       ]
     ),
     .target(
