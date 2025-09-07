@@ -200,8 +200,8 @@ final class MenuBarService {
 
   private func pause(for interval: TimeInterval?) {
     resumeTimer?.invalidate()
-    Services.shared.clipboardMonitor.stopMonitoring()
-    if let interval {
+    Services.shared.pasteboardMonitor.stopMonitoring()
+    if let interval: TimeInterval {
       logger.info("⏸️ 暂停监控，持续 \(interval) 秒")
       resumeTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) {
         [weak self] _ in
@@ -214,7 +214,7 @@ final class MenuBarService {
 
   private func resumeMonitoring() {
     logger.info("▶️ 恢复剪贴板监控")
-    Services.shared.clipboardMonitor.startMonitoring()
+    Services.shared.pasteboardMonitor.startMonitoring()
     resumeTimer?.invalidate()
     resumeTimer = nil
   }

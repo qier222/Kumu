@@ -15,3 +15,4 @@
 - Lint 提示的警告信息不需要处理，只处理错误
 - 当在 PlaygroundWindow.swift 写代码时，将所有代码都写在 PlaygroundWindow.swift 内
 - 在 SwiftUI 中，Color.white 这样的写法统一简写为 .white
+- 避免打印用户的隐私数据到日志中（比如复制的文本，文件路径等）

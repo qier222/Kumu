@@ -5,11 +5,11 @@ import Observation
 import SwiftData
 import UniformTypeIdentifiers
 
-final class ClipboardMonitor {
+final class PasteboardMonitor {
   private var timer: Timer?
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
   private let modelContext: ModelContext
-  private let logger = Logger(label: "com.getclipo.clipboard-monitor")
+  private let logger = Logger(label: "com.getclipo.pasteboard-monitor")
   weak var appFilterService: AppFilterService?
   weak var clipRecordStorageService: ClipRecordStorageService?
   weak var soundEffectService: SoundEffectService?
@@ -44,7 +44,7 @@ final class ClipboardMonitor {
         if currentChangeCount != self.lastChangeCount {
           self.logger.info("📄 检测到剪贴板变化: \(self.lastChangeCount) -> \(currentChangeCount)")
           self.lastChangeCount = currentChangeCount
-          self.saveClipboardContent(pasteboard)
+          self.savePasteboardContent(pasteboard)
         }
       }
 
@@ -75,7 +75,7 @@ final class ClipboardMonitor {
     return nil
   }
 
-  private func saveClipboardContent(_ pasteboard: NSPasteboard) {
+  private func savePasteboardContent(_ pasteboard: NSPasteboard) {
     logger.info("💾 开始保存剪贴板内容")
 
     // 如果存在内部标记，说明是应用主动发起的粘贴，跳过保存

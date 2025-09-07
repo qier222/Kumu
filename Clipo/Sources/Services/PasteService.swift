@@ -212,13 +212,53 @@ final class PasteService {
     PasteboardMarker.mark(pasteboard)
   }
 
-  // 粘贴文件路径到当前活跃的应用（作为文本）
+  // 粘贴文件路径到当前活跃的应用
   private func writeFilesToPasteboard(_ filePaths: [String]) {
-    // logger.info("📁 开始粘贴文件路径: \(filePaths)")
+    logger.info("📁 开始粘贴文件内容，文件数量: \(filePaths.count)")
 
-    // // 将文件路径作为文本粘贴
-    // let filePathsText = filePaths.joined(separator: "\n")
-    // return pasteText(filePathsText)
+    // 验证文件是否存在
+    let existingFiles = filePaths.filter { filePath in
+      let exists = FileManager.default.fileExists(atPath: filePath)
+      return exists
+    }
+
+    guard !existingFiles.isEmpty else {
+      logger.error("❌ 没有有效的文件可以粘贴")
+      return
+    }
+
+    if existingFiles.count != filePaths.count {
+      logger.warning("⚠️ 部分文件不存在，有效文件数量: \(existingFiles.count)/\(filePaths.count)")
+    }
+
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    // 方法1: 使用 writeObjects 写入 NSURL 对象（推荐方式）
+    let fileURLs = existingFiles.compactMap { URL(fileURLWithPath: $0) }
+    let success = pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
+
+    if success {
+      logger.info("✅ 成功使用 writeObjects 写入文件到剪贴板")
+    } else {
+      logger.error("❌ 使用 writeObjects 写入文件失败，尝试备用方法")
+
+      // 方法2: 备用方法 - 直接设置文件路径字符串
+      let filePathsString = existingFiles.joined(separator: "\n")
+      let stringSuccess = pasteboard.setString(filePathsString, forType: .string)
+
+      if stringSuccess {
+        logger.info("✅ 备用方法成功：将文件路径作为文本写入剪贴板")
+      } else {
+        logger.error("❌ 备用方法也失败：无法将文件路径写入剪贴板")
+        return
+      }
+    }
+
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
+
+    logger.info("📁 文件粘贴设置完成")
   }
 
   // 发送 Cmd+V 键盘事件

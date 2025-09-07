@@ -17,7 +17,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     Services.shared.menuBarService.setup()
 
     // 启动剪贴板监控
-    Services.shared.clipboardMonitor.startMonitoring()
+    Services.shared.pasteboardMonitor.startMonitoring()
 
     // 启动点击 MainWindow 外部时隐藏主面板的监控
     Services.shared.mainWindowClickOutsideMonitor.start()
@@ -25,7 +25,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationWillTerminate(_ notification: Notification) {
-    Services.shared.clipboardMonitor.stopMonitoring()
+    Services.shared.pasteboardMonitor.stopMonitoring()
     Services.shared.globalHotkeyService.unregister()
     Services.shared.mainWindowClickOutsideMonitor.stop()
   }
