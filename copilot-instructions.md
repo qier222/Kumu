@@ -1,6 +1,17 @@
+- 这个是一个 macOS 的剪贴板管理应用，名字叫 Clipo，域名是 getclipo.com
+- 在回复之前，先使用简短的一句话介绍自己（自己是什么模型）
 - 尽量使用 struct 而不是 class
 - 尽量使用 @Observable 而不是 @ObservableObject
 - 尽量使用 SwiftUI 而不是 AppKit/UIKit
 - 不可以使用 Objective-C
 - 适当的将文件拆分
-- 打印日志前面加上 Emoji 符号
+- 打印日志前面加上 Emoji 符号  
+- 永远不要执行 git 命令
+- Build 命令统一用 `xcodebuild -workspace Clipo.xcworkspace -scheme Clipo -configuration Debug -destination 'platform=macOS' build | cat`
+- 使用 SwiftData 时，用 transaction 而不是 save
+- use sindresorhus/Defaults instead of UserDefaults
+- 使用 logger 代替 print，Logger 里面的 label 参数统一用 `com.getclipo.` 开头
+- 只需要支持 macOS 15 及更高版本系统
+- Lint 提示的警告信息不需要处理，只处理错误
+- 当在 PlaygroundWindow.swift 写代码时，将所有代码都写在 PlaygroundWindow.swift 内
+- 在 SwiftUI 中，Color.white 这样的写法统一简写为 .white

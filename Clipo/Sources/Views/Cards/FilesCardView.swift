@@ -148,8 +148,9 @@ struct MultipleFilesCardView: View {
     .safeAreaBar(
       edge: .bottom,
       content: {
+        let title = "\(files.count) Files"
         let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
-        CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+        CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo, title: title)
       }
     )
   }
