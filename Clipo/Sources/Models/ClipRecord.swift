@@ -9,6 +9,7 @@ final class ClipRecord {
   var lastPasteAt: Date
   var pasteCount: Int
   @Relationship(deleteRule: .nullify) var space: ClipSpace?
+  var hiddenInHistory: Bool?
 
   // Source app
   var sourceApp: String?
@@ -63,6 +64,7 @@ final class ClipRecord {
     colorFormat: ColorFormat? = nil,
     linkTitle: String? = nil,
     linkImage: Data? = nil,
+    hiddenInHistory: Bool = false,
   ) {
     self.id = id
     self.type = type
@@ -85,6 +87,7 @@ final class ClipRecord {
     self.pasteCount = pasteCount
     self.space = space
     self.textCount = textCount
+    self.hiddenInHistory = hiddenInHistory
   }
 }
 

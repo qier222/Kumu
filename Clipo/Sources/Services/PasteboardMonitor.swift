@@ -75,7 +75,7 @@ final class PasteboardMonitor {
     return nil
   }
 
-  private func savePasteboardContent(_ pasteboard: NSPasteboard) {
+  func savePasteboardContent(_ pasteboard: NSPasteboard) {
     logger.info("💾 开始保存剪贴板内容")
 
     // 如果存在内部标记，说明是应用主动发起的粘贴，跳过保存
@@ -131,7 +131,7 @@ final class PasteboardMonitor {
     }
   }
 
-  private func saveImage(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> Bool {
+  func saveImage(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> Bool {
     let hasImage = pasteboard.canReadItem(withDataConformingToTypes: [
       UTType.image.identifier
     ])
@@ -161,7 +161,7 @@ final class PasteboardMonitor {
     return true
   }
 
-  private func saveFile(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> Bool {
+  func saveFile(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> Bool {
     let hasFiles = pasteboard.canReadItem(withDataConformingToTypes: [
       UTType.fileURL.identifier
     ])
@@ -200,7 +200,7 @@ final class PasteboardMonitor {
     return true
   }
 
-  private func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> ClipRecord? {
+  func saveText(_ pasteboard: NSPasteboard, source: ClipRecordSource) -> ClipRecord? {
     let text = pasteboard.string(forType: .string)
     guard let text = text else {
       return nil

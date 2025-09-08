@@ -10,6 +10,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_: Notification) {
     logger.info("🚀 Clipo 应用已启动")
 
+    // Seed sample data on first launch
+    let seeder = SeedDataService(modelContext: Services.shared.modelContext)
+    seeder.seedIfNeeded()
+
     // 创建主面板，但不显示
     Services.shared.mainWindowManager.createIfNeeded()
 

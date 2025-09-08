@@ -22,6 +22,7 @@ private struct ContentView: View {
 
     let spaceId = selectedClipSpace.id
 
+    // Query records by search query
     if !searchQuery.isEmpty {
       _records = Query(
         filter: #Predicate<ClipRecord> { record in
@@ -35,6 +36,7 @@ private struct ContentView: View {
       return
     }
 
+    // Query records by space id
     if selectedClipSpace.id != historyClipSpace.id {
       _records = Query(
         filter: #Predicate<ClipRecord> { record in
@@ -43,9 +45,15 @@ private struct ContentView: View {
         sort: \ClipRecord.lastPasteAt,
         order: .reverse
       )
-    } else {
+    }
+
+    // Query history records
+    else {
       if searchQuery.isEmpty {
         _records = Query(
+          filter: #Predicate<ClipRecord> { record in
+            (record.hiddenInHistory ?? false) == false
+          },
           sort: \ClipRecord.lastPasteAt,
           order: .reverse
         )
