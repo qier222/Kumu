@@ -18,6 +18,19 @@ struct MetadataSpiderWebView {
     // 统一准备上下文
     let effectiveURL = originalURL
 
+    // 如果目标是图片资源，直接下载并返回，避免启动 WebView
+    if let contentType = await headContentType(for: effectiveURL), contentType.hasPrefix("image/") {
+      logger.info("🖼️ 检测到图片资源，直接返回: \(contentType)")
+      let data = await Request.fetchImage(effectiveURL.absoluteString)
+      return WebpageMetadata(
+        title: nil,
+        image: data,
+        imageUrl: effectiveURL.absoluteString,
+        favicon: nil,
+        faviconUrl: nil
+      )
+    }
+
     // 在主线程上创建并驱动 WKWebView（通过 @MainActor 辅助方法自动切换）
     let webView = await makeWebView(userAgent: nil)
     let request = makeRequest(for: effectiveURL, headers: nil)
@@ -76,48 +89,7 @@ struct MetadataSpiderWebView {
 
     // 调试：保存 image 和 favicon 文件
     #if DEBUG
-      if let imageData = imageData {
-        // 根据文件头判断图片格式
-        let imageExtension: String
-        if imageData.starts(with: [0xFF, 0xD8, 0xFF]) {
-          imageExtension = "jpg"
-        } else if imageData.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
-          imageExtension = "png"
-        } else if imageData.starts(with: [0x47, 0x49, 0x46]) {
-          imageExtension = "gif"
-        } else if imageData.starts(with: [0x52, 0x49, 0x46, 0x46]) && imageData.count > 12
-          && imageData[8...11] == Data([0x57, 0x45, 0x42, 0x50])
-        {
-          imageExtension = "webp"
-        } else {
-          imageExtension = "bin"
-        }
-        debugSaveFile(
-          for: effectiveURL, data: imageData, fileExtension: "image.\(imageExtension)", type: "图片")
-      }
-
-      if let faviconData = faviconData {
-        // 根据文件头判断 favicon 格式
-        let faviconExtension: String
-        if faviconData.starts(with: [0xFF, 0xD8, 0xFF]) {
-          faviconExtension = "jpg"
-        } else if faviconData.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
-          faviconExtension = "png"
-        } else if faviconData.starts(with: [0x47, 0x49, 0x46]) {
-          faviconExtension = "gif"
-        } else if faviconData.starts(with: [0x00, 0x00, 0x01, 0x00]) {
-          faviconExtension = "ico"
-        } else if faviconData.starts(with: [0x52, 0x49, 0x46, 0x46]) && faviconData.count > 12
-          && faviconData[8...11] == Data([0x57, 0x45, 0x42, 0x50])
-        {
-          faviconExtension = "webp"
-        } else {
-          faviconExtension = "bin"
-        }
-        debugSaveFile(
-          for: effectiveURL, data: faviconData, fileExtension: "favicon.\(faviconExtension)",
-          type: "图标")
-      }
+      debugSaveImages(for: effectiveURL, imageData: imageData, faviconData: faviconData)
     #endif
 
     return WebpageMetadata(
@@ -317,6 +289,25 @@ struct MetadataSpiderWebView {
     return ExtractedMeta(title: nil, imageUrlString: nil, faviconUrlString: nil)
   }
 
+  /// 通过 HEAD 请求获取 Content-Type（若失败则返回 nil）
+  private static func headContentType(for url: URL) async -> String? {
+    var request = URLRequest(url: url)
+    request.httpMethod = "HEAD"
+    request.timeoutInterval = 8
+    do {
+      let (_, response) = try await URLSession.shared.data(for: request)
+      if let http = response as? HTTPURLResponse {
+        if let mime = http.mimeType, !mime.isEmpty { return mime }
+        if let contentType = http.allHeaderFields["Content-Type"] as? String, !contentType.isEmpty {
+          return contentType
+        }
+      }
+    } catch {
+      logger.debug("🧪 HEAD 请求失败，跳过类型预检: \(error.localizedDescription)")
+    }
+    return nil
+  }
+
   #if DEBUG
     private static func debugSaveFile(for url: URL, data: Data, fileExtension: String, type: String)
     {
@@ -359,6 +350,48 @@ struct MetadataSpiderWebView {
         return
       }
       debugSaveFile(for: url, data: data, fileExtension: "html", type: "HTML")
+    }
+
+    private static func debugSaveImages(for url: URL, imageData: Data?, faviconData: Data?) {
+      if let imageData = imageData {
+        let imageExtension: String
+        if imageData.starts(with: [0xFF, 0xD8, 0xFF]) {
+          imageExtension = "jpg"
+        } else if imageData.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+          imageExtension = "png"
+        } else if imageData.starts(with: [0x47, 0x49, 0x46]) {
+          imageExtension = "gif"
+        } else if imageData.starts(with: [0x52, 0x49, 0x46, 0x46]) && imageData.count > 12
+          && imageData[8...11] == Data([0x57, 0x45, 0x42, 0x50])
+        {
+          imageExtension = "webp"
+        } else {
+          imageExtension = "bin"
+        }
+        debugSaveFile(
+          for: url, data: imageData, fileExtension: "image.\(imageExtension)", type: "图片")
+      }
+
+      if let faviconData = faviconData {
+        let faviconExtension: String
+        if faviconData.starts(with: [0xFF, 0xD8, 0xFF]) {
+          faviconExtension = "jpg"
+        } else if faviconData.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+          faviconExtension = "png"
+        } else if faviconData.starts(with: [0x47, 0x49, 0x46]) {
+          faviconExtension = "gif"
+        } else if faviconData.starts(with: [0x00, 0x00, 0x01, 0x00]) {
+          faviconExtension = "ico"
+        } else if faviconData.starts(with: [0x52, 0x49, 0x46, 0x46]) && faviconData.count > 12
+          && faviconData[8...11] == Data([0x57, 0x45, 0x42, 0x50])
+        {
+          faviconExtension = "webp"
+        } else {
+          faviconExtension = "bin"
+        }
+        debugSaveFile(
+          for: url, data: faviconData, fileExtension: "favicon.\(faviconExtension)", type: "图标")
+      }
     }
   #endif
 }

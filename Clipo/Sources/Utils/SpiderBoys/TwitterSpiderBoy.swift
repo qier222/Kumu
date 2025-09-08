@@ -15,8 +15,8 @@ struct TwitterSpiderBoy {
   static func isTwitterURL(_ url: String) -> Bool {
     let effectiveURL = URL(string: url)
     guard let host = effectiveURL?.host?.lowercased() else { return false }
-    return host == "twitter.com" || host == "www.twitter.com" || host == "x.com"
-      || host == "www.x.com"
+    return host == "twitter.com" || host.hasSuffix("twitter.com") || host == "x.com"
+      || host.hasSuffix(".x.com")
   }
 
   // MARK: - Helpers
