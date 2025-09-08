@@ -116,6 +116,7 @@ private struct SpaceTabItem: View {
 private struct SpaceTabItemContextMenu: View {
   let space: ClipSpace
   let onPickIcon: () -> Void
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     Group {
@@ -125,6 +126,9 @@ private struct SpaceTabItemContextMenu: View {
       Divider()
       Button(role: .destructive) {
         Services.shared.clipSpaceStorageService.deleteSpace(space: space)
+        if space.id == appState.selectedClipSpace.id {
+          appState.selectClipSpace(historyClipSpace)
+        }
       } label: {
         Text("Delete")
       }
