@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ColorCardView: View {
   let clipRecord: ClipRecord
+  @Environment(\.colorScheme) private var colorScheme
 
   private func bitFingerprint8_FNV1a(_ input: String) -> [Int] {
     let bytes = Array(input.utf8)
@@ -30,15 +31,21 @@ struct ColorCardView: View {
       HStack {
         Text(clipRecord.text ?? "")
           .frame(alignment: .leading)
-          .padding(.horizontal, 6)
+          .padding(.horizontal, 8)
           .padding(.vertical, 4)
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
           .lineLimit(1)
       }
       .fixedSize()
-      .background(.white)
+      .background(.background)
       .cornerRadius(.infinity)
+      .shadow(
+        color: .black.opacity(0.1),
+        radius: 8,
+        x: 0,
+        y: 1
+      )
       .padding(10)
       .frame(maxWidth: .infinity, alignment: .leading)
 
