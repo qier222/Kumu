@@ -71,7 +71,14 @@ struct Request {
   }
 
   static func fetchImage(_ urlString: String, baseURL: String? = nil) async -> Data? {
-    let absoluteURLString = resolveAbsoluteURL(urlString, baseURL: baseURL)
+    // 如果传入的是 http://，升级为 https://
+    var normalizedURLString = urlString
+    if normalizedURLString.hasPrefix("http://") {
+      normalizedURLString = "https://" + normalizedURLString.dropFirst(7)
+      logger.info("🔐 Upgraded URL scheme to HTTPS for image request")
+    }
+
+    let absoluteURLString = resolveAbsoluteURL(normalizedURLString, baseURL: baseURL)
 
     guard let url = URL(string: absoluteURLString) else {
       logger.error("❌ Invalid image URL: \(absoluteURLString)")
