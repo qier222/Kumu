@@ -68,8 +68,8 @@ private struct SpaceTabItem: View {
     .frame(maxHeight: .infinity)
     .background(
       isSelected
-        ? Color.primary.opacity(0.1)
-        : (isHovered ? Color.primary.opacity(0.05) : .clear)
+        ? Color.primary.opacity(0.12)
+        : (isHovered ? Color.primary.opacity(0.06) : .clear)
     )
     .cornerRadius(99)
     .contentShape(.capsule)
@@ -93,7 +93,12 @@ private struct SpaceTabItem: View {
       .frame(width: 318, height: 460)
     }
     .onTapGesture {
-      appState.selectClipSpace(space)
+      if appState.selectedClipSpace.id == space.id {
+        // TODO: scroll to top
+      } else {
+        appState.selectClipSpace(space)
+      }
+      appState.exitSearchMode()
     }
   }
 

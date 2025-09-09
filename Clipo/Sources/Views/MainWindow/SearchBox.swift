@@ -2,38 +2,37 @@ import SwiftUI
 
 public struct SearchBox: View {
   @Environment(AppState.self) private var appState
-  @State private var searchQuery = ""
-  @State private var isExpanded = false
   @FocusState private var isFocused: Bool
   @State private var hovering = false
 
   public var body: some View {
     HStack(spacing: 8) {
+      // Icon
       Image(systemName: "magnifyingglass")
         .foregroundColor(.primary)
         .font(.system(size: 13, weight: .semibold))
         .frame(width: 16, height: 16)
 
-      if isExpanded {
-        TextField("Search", text: $searchQuery)
-          .textFieldStyle(.plain)
-          .focused($isFocused)
-          .onChange(of: searchQuery) { _, newValue in
-            handleSearchQueryChange(newValue)
-          }
-          .onChange(of: isFocused) { _, newValue in
-            handleIsFocusedChange(newValue)
-          }
-          .onHover { isHovering in
-            hovering = isHovering
-            if isHovering {
-              NSCursor.iBeam.push()  // 鼠标进入时变手型
-            } else {
-              NSCursor.pop()  // 鼠标离开时恢复
-            }
-          }
+      if appState.isSearchExpanded {
+        // TextField
+        TextField(
+          "Search",
+          text: Binding(
+            get: { appState.searchQuery },
+            set: { appState.searchQuery = $0 }
+          )
+        )
+        .textFieldStyle(.plain)
+        .focused($isFocused)
+        .onChange(of: isFocused) { _, newValue in
+          onIsFocusedChange(newValue)
+        }
+        .onHover { isHovering in
+          onHoverChange(isHovering)
+        }
 
-        if !searchQuery.isEmpty {
+        // Clear Button
+        if !appState.searchQuery.isEmpty {
           Image(systemName: "xmark.circle.fill")
             .foregroundColor(.secondary)
             .buttonStyle(.plain)
@@ -46,27 +45,21 @@ public struct SearchBox: View {
     }
     .padding(.horizontal, 10)
     .frame(
-      width: isExpanded ? 246 : 36,
+      width: appState.isSearchExpanded ? 246 : 36,
       height: 36,
       alignment: .leading
     )
     .glassEffect(.regular, in: .capsule)
     .contentShape(.capsule)
     .onTapGesture {
-      if !isExpanded {
-        expandSearchBox()
-      }
-      isFocused = true
+      expandSearchBox()
     }
     .onChange(of: appState.isSearchFocused) { _, newValue in
-      if isFocused != newValue {
-        isFocused = newValue
-      }
+      isFocused = newValue
     }
   }
 
   private func clearSearchQuery() {
-    searchQuery = ""
     appState.searchQuery = ""
     if !isFocused {
       isFocused = true
@@ -75,30 +68,32 @@ public struct SearchBox: View {
 
   private func expandSearchBox() {
     withAnimation(.easeInOut(duration: 0.2)) {
-      isExpanded = true
+      appState.isSearchExpanded = true
       isFocused = true
     }
   }
 
   private func collapseSearchBox() {
     withAnimation(.easeInOut(duration: 0.2)) {
-      isExpanded = false
+      appState.isSearchExpanded = false
       isFocused = false
     }
   }
 
-  private func handleIsFocusedChange(_ newValue: Bool) {
-    if appState.isSearchFocused != newValue {
-      appState.isSearchFocused = newValue
-    }
+  private func onIsFocusedChange(_ newValue: Bool) {
+    appState.isSearchFocused = newValue
 
-    if !isFocused && searchQuery.isEmpty {
+    if !isFocused && appState.searchQuery.isEmpty {
       collapseSearchBox()
     }
   }
 
-  private func handleSearchQueryChange(_ newValue: String) {
-    let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-    appState.searchQuery = trimmed
+  private func onHoverChange(_ newValue: Bool) {
+    hovering = newValue
+    if hovering {
+      NSCursor.iBeam.push()
+    } else {
+      NSCursor.pop()
+    }
   }
 }

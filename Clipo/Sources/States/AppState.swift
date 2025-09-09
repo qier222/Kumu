@@ -9,7 +9,6 @@ class AppState {
 
   // Space
   var selectedClipSpace: ClipSpace = historyClipSpace
-
   func selectClipSpace(_ space: ClipSpace) {
     selectedClipSpace = space
     searchQuery = ""
@@ -18,4 +17,9 @@ class AppState {
   // Search
   var searchQuery = ""
   var isSearchFocused = false
+  var isSearchExpanded = false
+  func exitSearchMode() {
+    searchQuery = ""
+    isSearchFocused = false
+  }
 }
