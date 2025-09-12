@@ -29,10 +29,13 @@ struct FileIconProvider {
       "waveform",
 
     // 视频
-    ["mp4", "mov", "webm", "mkv", "avi", "wmv", "flv", "mts", "m2ts"]: "film",
+    ["mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv", "flv", "mts", "m2ts"]: "film",
 
     // 压缩包
-    ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "7zip", "iso", "dmg"]:
+    [
+      "zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "7zip", "iso", "dmg",
+      "xip",
+    ]:
       "zipper.page",
 
     // 文件夹

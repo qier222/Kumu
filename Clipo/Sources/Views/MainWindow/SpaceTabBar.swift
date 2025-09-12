@@ -28,41 +28,14 @@ private struct SpaceTabItem: View {
   let isSelected: Bool
   @Environment(AppState.self) private var appState
   @State private var isHovered = false
+  @State private var isContextMenuOpen = false
   @State private var isEditing = false
   @State private var isShowEmojiPicker = false
-  @State private var newName = ""
-  @FocusState private var isTextFieldFocused: Bool
-  @State private var isContextMenuOpen = false
 
   var body: some View {
     HStack(spacing: 4) {
-      if space.iconType == .symbol {
-        Image(systemName: space.icon)
-          .foregroundColor(.primary)
-          .font(.system(size: 12, weight: .medium))
-      } else {
-        Text(space.icon.isEmpty ? "🔵" : space.icon)
-          .foregroundColor(.primary)
-          .font(.system(size: 12, weight: .medium))
-      }
-      if isEditing {
-        TextField("Space name", text: $newName)
-          .textFieldStyle(.plain)
-          .focused($isTextFieldFocused)
-          .font(.system(size: 12, weight: .medium))
-          .onSubmit {
-            saveName()
-          }
-          .onChange(of: isTextFieldFocused) { _, focused in
-            if !focused {
-              saveName()
-            }
-          }
-      } else {
-        Text(space.name)
-          .foregroundColor(.primary)
-          .font(.system(size: 12, weight: .medium))
-      }
+      SpaceIconView(space: space, isShowEmojiPicker: $isShowEmojiPicker)
+      SpaceNameView(space: space, isEditing: $isEditing)
     }
     .padding(.horizontal, 8)
     .frame(maxHeight: .infinity)
@@ -77,8 +50,123 @@ private struct SpaceTabItem: View {
       isHovered = hovering
     }
     .contextMenu {
-      SpaceTabItemContextMenu(space: space) {
-        isShowEmojiPicker = true
+      SpaceTabItemContextMenu(
+        space: space,
+        onRename: {
+          isEditing = true
+        },
+        onChooseEmoji: {
+          isShowEmojiPicker = true
+        }
+      )
+    }
+    .onTapGesture {
+      if appState.selectedClipSpace.id == space.id {
+        // TODO: scroll to top
+      } else {
+        appState.selectClipSpace(space)
+      }
+      appState.exitSearchMode()
+    }
+  }
+}
+
+private struct SpaceNameView: View {
+  let space: ClipSpace
+  @Binding var isEditing: Bool
+  @State private var newName: String = ""
+  @FocusState private var isTextFieldFocused: Bool
+  @State private var didCancelEditing = false
+
+  var body: some View {
+    Group {
+      if isEditing {
+        TextField("Space name", text: $newName)
+          .textFieldStyle(.plain)
+          .focused($isTextFieldFocused)
+          .font(.system(size: 12, weight: .medium))
+          .fixedSize(horizontal: true, vertical: false)
+          .onSubmit {
+            saveName()
+          }
+          .onKeyPress(.return) {
+            saveName()
+            return .handled
+          }
+          .onKeyPress(.escape) {
+            cancelEditing()
+            return .handled
+          }
+          .onChange(of: isTextFieldFocused) { _, focused in
+            if !focused {
+              if didCancelEditing {
+                didCancelEditing = false
+                return
+              }
+              saveName()
+            }
+          }
+      } else {
+        Text(space.name)
+          .foregroundColor(.primary)
+          .font(.system(size: 12, weight: .medium))
+      }
+    }
+    .onChange(of: isEditing) { _, newValue in
+      if newValue {
+        onEditingChanged()
+      }
+    }
+  }
+
+  private func startEditing() {
+    newName = space.name
+    isEditing = true
+    DispatchQueue.main.async {
+      isTextFieldFocused = true
+    }
+  }
+
+  private func onEditingChanged() {
+    if isEditing {
+      newName = space.name
+      DispatchQueue.main.async {
+        isTextFieldFocused = true
+      }
+    }
+  }
+
+  private func saveName() {
+    isEditing = false
+    guard !newName.isEmpty else {
+      return
+    }
+    space.name = newName
+    Services.shared.clipSpaceStorageService.updateSpace(space: space)
+  }
+
+  private func cancelEditing() {
+    didCancelEditing = true
+    isEditing = false
+    // No save; keep original name. Reset temp name for next time.
+    newName = space.name
+  }
+}
+
+private struct SpaceIconView: View {
+  let space: ClipSpace
+  @Binding var isShowEmojiPicker: Bool
+
+  var body: some View {
+    Group {
+      if space.iconType == .symbol {
+        Image(systemName: space.icon)
+          .foregroundColor(.primary)
+          .font(.system(size: 12, weight: .medium))
+      } else {
+        Text(space.icon.isEmpty ? "🔵" : space.icon)
+          .foregroundColor(.primary)
+          .font(.system(size: 12, weight: .medium))
       }
     }
     .popover(
@@ -92,23 +180,6 @@ private struct SpaceTabItem: View {
       }
       .frame(width: 318, height: 460)
     }
-    .onTapGesture {
-      if appState.selectedClipSpace.id == space.id {
-        // TODO: scroll to top
-      } else {
-        appState.selectClipSpace(space)
-      }
-      appState.exitSearchMode()
-    }
-  }
-
-  private func saveName() {
-    isEditing = false
-    guard !newName.isEmpty else {
-      return
-    }
-    space.name = newName
-    Services.shared.clipSpaceStorageService.updateSpace(space: space)
   }
 
   private func updateIcon(with emoji: String) {
@@ -120,14 +191,15 @@ private struct SpaceTabItem: View {
 
 private struct SpaceTabItemContextMenu: View {
   let space: ClipSpace
-  let onPickIcon: () -> Void
+  let onRename: () -> Void
+  let onChooseEmoji: () -> Void
   @Environment(AppState.self) private var appState
 
   var body: some View {
     Group {
       Divider()
-      Button("Rename") {}
-      Button("Pick icon") { onPickIcon() }
+      Button("Rename") { onRename() }
+      Button("Change Emoji") { onChooseEmoji() }
       Divider()
       Button(role: .destructive) {
         Services.shared.clipSpaceStorageService.deleteSpace(space: space)
