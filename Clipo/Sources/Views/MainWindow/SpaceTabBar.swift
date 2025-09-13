@@ -69,7 +69,7 @@ private struct SpaceTabItem: View {
       )
       .layoutPriority(0)
     }
-    .padding(.leading, 8)
+    .padding(.leading, 4)
     .padding(.trailing, isEditing ? 6 : 8)
     .frame(maxHeight: .infinity)
     .background(
@@ -127,7 +127,7 @@ private struct SpaceTabItem: View {
             }
           }
 
-          if isDoubleClick {
+          if isDoubleClick && space.id != historyClipSpace.id {
             let iconWidth: CGFloat = 28
             if location.x <= iconWidth {
               isShowEmojiPicker = true
