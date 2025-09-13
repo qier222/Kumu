@@ -167,6 +167,24 @@ final class ClipRecordStorageService {
     }
   }
 
+  func eraseHistory() {
+    do {
+      try modelContext.transaction {
+        var descriptor = FetchDescriptor<ClipRecord>(
+          predicate: #Predicate { $0.space == nil }
+        )
+        descriptor.propertiesToFetch = [\ClipRecord.id]
+        let items = try modelContext.fetch(descriptor)
+        for item in items {
+          modelContext.delete(item)
+        }
+      }
+      logger.info("✅ 剪贴板历史记录已清空")
+    } catch {
+      logger.error("清空剪贴板历史记录失败: \(error)")
+    }
+  }
+
   private func updateFileSize(recordId: UUID, files: [(id: UUID, path: String)]) {
     Task.detached { [weak self] in
       guard let self = self else { return }

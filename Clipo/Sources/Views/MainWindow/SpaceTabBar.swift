@@ -3,41 +3,74 @@ import SwiftData
 import SwiftUI
 
 public struct SpaceTabBar: View {
-  private let logger = Logger(label: "com.getclipo.space-tabbar")
   @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
   @Environment(AppState.self) private var appState
+  @State private var editingSpaceId: UUID?
 
   public var body: some View {
     HStack {
-      SpaceTabItem(
-        space: historyClipSpace,
-        isSelected: appState.selectedClipSpace.id == historyClipSpace.id
-          && appState.searchQuery.isEmpty)
-      ForEach(availableSpaces, id: \.id) { space in
-        SpaceTabItem(space: space, isSelected: space.id == appState.selectedClipSpace.id)
+      HStack {
+        SpaceTabItem(
+          space: historyClipSpace,
+          isSelected: appState.selectedClipSpace.id == historyClipSpace.id
+            && appState.searchQuery.isEmpty,
+          editingSpaceId: editingSpaceId,
+          onEditingIdChanged: { newEditingId in
+            editingSpaceId = newEditingId
+          })
+        ForEach(availableSpaces, id: \.id) { space in
+          SpaceTabItem(
+            space: space,
+            isSelected: space.id == appState.selectedClipSpace.id,
+            editingSpaceId: editingSpaceId,
+            onEditingIdChanged: { newEditingId in
+              editingSpaceId = newEditingId
+            })
+        }
       }
+      .padding(4)
+      .frame(maxHeight: 36, alignment: .leading)
+      .glassEffect(.regular, in: .capsule)
+
+      NewSpaceButton(onSpaceCreated: { newSpace in
+        // 选择新创建的 space
+        appState.selectClipSpace(newSpace)
+        // 让新 space 进入编辑状态
+        editingSpaceId = newSpace.id
+      })
     }
-    .padding(4)
-    .frame(maxHeight: 36, alignment: .leading)
-    .glassEffect(.regular, in: .capsule)
+    .frame(width: .infinity, alignment: .leading)
   }
 }
 
 private struct SpaceTabItem: View {
   let space: ClipSpace
   let isSelected: Bool
+  let editingSpaceId: UUID?
+  let onEditingIdChanged: (UUID?) -> Void
   @Environment(AppState.self) private var appState
   @State private var isHovered = false
   @State private var isContextMenuOpen = false
-  @State private var isEditing = false
   @State private var isShowEmojiPicker = false
+  @State private var lastClickAt: Date?
+  @State private var lastClickLocation: CGPoint?
+
+  private var isEditing: Bool {
+    editingSpaceId == space.id
+  }
 
   var body: some View {
     HStack(spacing: 4) {
-      SpaceIconView(space: space, isShowEmojiPicker: $isShowEmojiPicker)
-      SpaceNameView(space: space, isEditing: $isEditing)
+      SpaceIconView(space: space, isShowEmojiPicker: $isShowEmojiPicker, isEditing: isEditing)
+        .frame(width: 20, height: 20)
+        .layoutPriority(1)
+      SpaceNameView(
+        space: space, isEditing: isEditing, onEditingIdChanged: onEditingIdChanged
+      )
+      .layoutPriority(0)
     }
-    .padding(.horizontal, 8)
+    .padding(.leading, 8)
+    .padding(.trailing, isEditing ? 6 : 8)
     .frame(maxHeight: .infinity)
     .background(
       isSelected
@@ -46,116 +79,173 @@ private struct SpaceTabItem: View {
     )
     .cornerRadius(99)
     .contentShape(.capsule)
+    .overlay(
+      Group {
+        if editingSpaceId == space.id {
+          RoundedRectangle(cornerRadius: 99)
+            .stroke(Color.accentColor, lineWidth: 2)
+        }
+      }
+    )
     .onHover { hovering in
       isHovered = hovering
     }
     .contextMenu {
       SpaceTabItemContextMenu(
         space: space,
-        onRename: {
-          isEditing = true
-        },
+        onRename: onRename,
         onChooseEmoji: {
           isShowEmojiPicker = true
         }
       )
     }
-    .onTapGesture {
-      if appState.selectedClipSpace.id == space.id {
-        // TODO: scroll to top
-      } else {
-        appState.selectClipSpace(space)
-      }
-      appState.exitSearchMode()
+    .gesture(
+      DragGesture(minimumDistance: 0, coordinateSpace: .local)
+        .onEnded { value in
+          let now = Date()
+          let location = value.location
+
+          if editingSpaceId == space.id {
+            return
+          }
+
+          // 单击：立即执行切换
+          if appState.selectedClipSpace.id != space.id {
+            appState.selectClipSpace(space)
+          }
+          appState.exitSearchMode()
+
+          // 手动判断双击（时间与位置阈值）
+          var isDoubleClick = false
+          if let lastAt = lastClickAt, let lastLoc = lastClickLocation {
+            if now.timeIntervalSince(lastAt) <= 0.3 {
+              let dx = location.x - lastLoc.x
+              let dy = location.y - lastLoc.y
+              if (dx * dx + dy * dy) <= (6 * 6) {
+                isDoubleClick = true
+              }
+            }
+          }
+
+          if isDoubleClick {
+            let iconWidth: CGFloat = 28
+            if location.x <= iconWidth {
+              isShowEmojiPicker = true
+            } else {
+              onRename()
+            }
+          }
+
+          lastClickAt = now
+          lastClickLocation = location
+        }
+    )
+  }
+
+  private func onRename() {
+    withAnimation(.easeInOut(duration: 0.2)) {
+      onEditingIdChanged(space.id)
     }
   }
 }
 
 private struct SpaceNameView: View {
   let space: ClipSpace
-  @Binding var isEditing: Bool
+  let isEditing: Bool
+  let onEditingIdChanged: (UUID?) -> Void
   @State private var newName: String = ""
   @FocusState private var isTextFieldFocused: Bool
-  @State private var didCancelEditing = false
 
   var body: some View {
-    Group {
-      if isEditing {
-        TextField("Space name", text: $newName)
-          .textFieldStyle(.plain)
-          .focused($isTextFieldFocused)
-          .font(.system(size: 12, weight: .medium))
-          .fixedSize(horizontal: true, vertical: false)
-          .onSubmit {
-            saveName()
-          }
-          .onKeyPress(.return) {
-            saveName()
-            return .handled
-          }
-          .onKeyPress(.escape) {
-            cancelEditing()
-            return .handled
-          }
-          .onChange(of: isTextFieldFocused) { _, focused in
-            if !focused {
-              if didCancelEditing {
-                didCancelEditing = false
-                return
-              }
+    HStack(spacing: 2) {
+      Group {
+        if isEditing {
+          TextField("Name", text: $newName)
+            .textFieldStyle(.plain)
+            .focused($isTextFieldFocused)
+            .font(.system(size: 12, weight: .medium))
+            .frame(maxWidth: 192)
+            .fixedSize(horizontal: true, vertical: false)
+            .onSubmit {
               saveName()
             }
+            .onKeyPress(.return) {
+              saveName()
+              return .handled
+            }
+            .onKeyPress(.escape) {
+              cancelEditing()
+              return .handled
+            }
+        } else {
+          Text(space.name)
+            .foregroundColor(.primary)
+            .lineLimit(1)
+            .font(.system(size: 12, weight: .medium))
+        }
+      }
+
+      if isEditing {
+        Button(
+          action: {
+            saveName()
+          },
+          label: {
+            Image(systemName: "checkmark")
+              .font(.system(size: 10, weight: .medium))
+              .foregroundColor(.white)
           }
-      } else {
-        Text(space.name)
-          .foregroundColor(.primary)
-          .font(.system(size: 12, weight: .medium))
+        )
+        .buttonStyle(.plain)
+        .frame(width: 16, height: 16)
+        .background(Color.accentColor)
+        .clipShape(.circle)
+        .transition(.scale.combined(with: .opacity))
       }
     }
     .onChange(of: isEditing) { _, newValue in
       if newValue {
-        onEditingChanged()
+        startEditing()
+      } else {
+        saveName()
+      }
+    }
+    .onAppear {
+      // 如果初始化时就已经是编辑状态，需要立即开始编辑
+      if isEditing {
+        startEditing()
       }
     }
   }
 
   private func startEditing() {
     newName = space.name
-    isEditing = true
-    DispatchQueue.main.async {
-      isTextFieldFocused = true
-    }
-  }
-
-  private func onEditingChanged() {
-    if isEditing {
-      newName = space.name
-      DispatchQueue.main.async {
-        isTextFieldFocused = true
-      }
-    }
+    isTextFieldFocused = true
   }
 
   private func saveName() {
-    isEditing = false
-    guard !newName.isEmpty else {
-      return
+    withAnimation(.easeInOut(duration: 0.2)) {
+      onEditingIdChanged(nil)
+      guard !newName.isEmpty else {
+        return
+      }
+      space.name = newName
+      Services.shared.clipSpaceStorageService.updateSpace(space: space)
     }
-    space.name = newName
-    Services.shared.clipSpaceStorageService.updateSpace(space: space)
   }
 
   private func cancelEditing() {
-    didCancelEditing = true
-    isEditing = false
-    // No save; keep original name. Reset temp name for next time.
-    newName = space.name
+    withAnimation(.easeInOut(duration: 0.2)) {
+      onEditingIdChanged(nil)
+      newName = space.name
+    }
   }
 }
 
 private struct SpaceIconView: View {
   let space: ClipSpace
   @Binding var isShowEmojiPicker: Bool
+  let isEditing: Bool
 
   var body: some View {
     Group {
@@ -167,6 +257,12 @@ private struct SpaceIconView: View {
         Text(space.icon.isEmpty ? "🔵" : space.icon)
           .foregroundColor(.primary)
           .font(.system(size: 12, weight: .medium))
+      }
+    }
+    .contentShape(Rectangle())
+    .onTapGesture {
+      if isEditing {
+        isShowEmojiPicker = true
       }
     }
     .popover(
@@ -197,18 +293,49 @@ private struct SpaceTabItemContextMenu: View {
 
   var body: some View {
     Group {
-      Divider()
-      Button("Rename") { onRename() }
-      Button("Change Emoji") { onChooseEmoji() }
-      Divider()
-      Button(role: .destructive) {
-        Services.shared.clipSpaceStorageService.deleteSpace(space: space)
-        if space.id == appState.selectedClipSpace.id {
-          appState.selectClipSpace(historyClipSpace)
+      if space.id == historyClipSpace.id {
+        Button("Erase History") {
+          // TODO: 清空剪贴板历史记录前需要用户确认
+          Services.shared.clipRecordStorageService.eraseHistory()
         }
-      } label: {
-        Text("Delete")
+      } else {
+        Divider()
+        Button("Rename") { onRename() }
+        Button("Change Emoji") { onChooseEmoji() }
+        Divider()
+        Button(role: .destructive) {
+          Services.shared.clipSpaceStorageService.deleteSpace(space: space)
+          if space.id == appState.selectedClipSpace.id {
+            appState.selectClipSpace(historyClipSpace)
+          }
+        } label: {
+          Text("Delete")
+        }
       }
     }
+  }
+}
+
+private struct NewSpaceButton: View {
+  let onSpaceCreated: (ClipSpace) -> Void
+
+  public var body: some View {
+    Button(
+      action: {
+        withAnimation(.easeInOut(duration: 0.2)) {
+          let newSpace = Services.shared.clipSpaceStorageService.createSpace()
+          onSpaceCreated(newSpace)
+        }
+      },
+      label: {
+        Image(systemName: "plus")
+          .foregroundColor(.primary)
+          .font(.system(size: 13, weight: .semibold))
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+      }
+    )
+    .buttonBorderShape(.circle)
+    .buttonStyle(.glass)
+    .frame(width: 36, height: 36, alignment: .center)
   }
 }

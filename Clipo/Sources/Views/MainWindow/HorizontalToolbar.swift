@@ -12,11 +12,7 @@ public struct HorizontalToolbar: View {
   public var body: some View {
     HStack {
       // Left part
-      HStack {
-        SpaceTabBar()
-        NewSpaceButton()
-      }
-      .frame(width: .infinity, alignment: .leading)
+      SpaceTabBar()
 
       // Right part
       HStack {
