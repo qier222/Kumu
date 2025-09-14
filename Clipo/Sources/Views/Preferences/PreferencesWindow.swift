@@ -38,18 +38,18 @@ struct PreferencesWindow: View {
     case .general:
       GeneralPreferencesView()
     case .ignoreRules:
-      AppFilterPreferencesView()
+      IgnoreRulesPreferencesView()
     case .shortcuts:
-      AppFilterPreferencesView()
+      IgnoreRulesPreferencesView()
     case .about:
-      AppFilterPreferencesView()
+      IgnoreRulesPreferencesView()
     }
   }
 }
 
 enum PreferenceTab: String, CaseIterable, Hashable {
   case general = "general"
-  case ignoreRules = "appFilter"
+  case ignoreRules = "ignoreRules"
   case shortcuts = "shortcut"
   case about = "about"
 

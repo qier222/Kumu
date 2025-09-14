@@ -10,7 +10,7 @@ final class PasteboardMonitor {
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
   private let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.pasteboard-monitor")
-  weak var appFilterService: AppFilterService?
+  weak var ignoreAppsService: IgnoreAppsService?
   weak var clipRecordStorageService: ClipRecordStorageService?
   weak var soundEffectService: SoundEffectService?
 
@@ -90,12 +90,12 @@ final class PasteboardMonitor {
     logger.info("📱 来源应用: \(source.name) (\(source.bundleId))")
 
     // 检查应用是否在过滤列表中
-    guard let appFilterService = appFilterService else {
-      logger.error("❌ appFilterService 服务未初始化")
+    guard let ignoreAppsService = ignoreAppsService else {
+      logger.error("❌ ignoreAppsService not initialized")
       return
     }
-    if appFilterService.shouldFilterApp(bundleId: source.bundleId) {
-      logger.info("🚫 应用 \(source.name) 在过滤列表中，跳过保存剪贴板内容")
+    if ignoreAppsService.shouldIgnoreApp(bundleId: source.bundleId) {
+      logger.info("🚫 应用 \(source.name) 在忽略列表中，跳过保存剪贴板内容")
       return
     }
 

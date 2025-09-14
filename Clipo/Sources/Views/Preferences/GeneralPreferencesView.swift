@@ -8,7 +8,6 @@ struct GeneralPreferencesView: View {
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
   var body: some View {
-
     ScrollView {
       VStack(spacing: 16) {
         GroupBox(  // label:
@@ -55,7 +54,7 @@ struct GeneralPreferencesView: View {
           .padding(.vertical, -5)
         }
       }
-      .padding(20)
+      .padding(.horizontal, 20)
     }
   }
 }

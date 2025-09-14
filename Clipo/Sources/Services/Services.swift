@@ -9,7 +9,7 @@ final class Services {
 
   let pasteboardMonitor: PasteboardMonitor
   let pasteService: PasteService
-  let appFilterService: AppFilterService
+  let ignoreAppsService: IgnoreAppsService
   let mainWindowManager: MainWindowManager
   let mainWindowClickOutsideMonitor: MainWindowClickOutsideMonitor
   let soundEffectService: SoundEffectService
@@ -24,7 +24,7 @@ final class Services {
     self.modelContext = ModelContext(modelContainer)
     self.appState = appState
 
-    self.appFilterService = AppFilterService()
+    self.ignoreAppsService = IgnoreAppsService()
     self.soundEffectService = SoundEffectService()
     self.clipRecordStorageService = ClipRecordStorageService(modelContext: modelContext)
     self.clipSpaceStorageService = ClipSpaceStorageService(modelContext: modelContext)
@@ -42,7 +42,7 @@ final class Services {
 
   private func setupDependencies() {
     pasteService.mainWindowManager = mainWindowManager
-    pasteboardMonitor.appFilterService = appFilterService
+    pasteboardMonitor.ignoreAppsService = ignoreAppsService
     pasteboardMonitor.soundEffectService = soundEffectService
     pasteboardMonitor.clipRecordStorageService = clipRecordStorageService
     mainWindowClickOutsideMonitor.mainWindowManager = mainWindowManager
