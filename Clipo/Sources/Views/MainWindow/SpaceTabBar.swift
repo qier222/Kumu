@@ -198,7 +198,7 @@ private struct SpaceNameView: View {
     HStack(spacing: 2) {
       Group {
         if isEditing {
-          TextField("Name", text: $newName)
+          TextField(String(localized: "general.name"), text: $newName)
             .textFieldStyle(.plain)
             .focused($isTextFieldFocused)
             .font(.system(size: 12, weight: .medium))
@@ -335,14 +335,14 @@ private struct SpaceTabItemContextMenu: View {
   var body: some View {
     Group {
       if space.id == historyClipSpace.id {
-        Button("Erase History") {
+        Button(String(localized: "menu.erase_history")) {
           // TODO: 清空剪贴板历史记录前需要用户确认
           Services.shared.clipRecordStorageService.eraseHistory()
         }
       } else {
         Divider()
-        Button("Rename") { onRename() }
-        Button("Change Emoji") { onChooseEmoji() }
+        Button(String(localized: "menu.rename")) { onRename() }
+        Button(String(localized: "menu.change_emoji")) { onChooseEmoji() }
         Divider()
         Button(role: .destructive) {
           Services.shared.clipSpaceStorageService.deleteSpace(space: space)
@@ -350,7 +350,7 @@ private struct SpaceTabItemContextMenu: View {
             appState.selectClipSpace(historyClipSpace)
           }
         } label: {
-          Text("Delete")
+          Text(String(localized: "menu.delete"))
         }
       }
     }

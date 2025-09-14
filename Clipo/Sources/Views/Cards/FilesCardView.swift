@@ -96,8 +96,8 @@ struct SingleFileCardView: View {
 
       CardBottomView(
         clipRecord: clipRecord,
+        title: file.isDirectory ? "Folder" : fileExtension.map { "\($0) File" } ?? "File",
         extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
-        title: file.isDirectory ? "Folder" : fileExtension.map { "\($0) File" }
       )
     }
   }
@@ -152,9 +152,8 @@ struct MultipleFilesCardView: View {
     .safeAreaBar(
       edge: .bottom,
       content: {
-        let title = "\(files.count) Files"
         let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
-        CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo, title: title)
+        CardBottomView(clipRecord: clipRecord, title: "\(files.count) Files", extraInfo: extraInfo)
       }
     )
   }

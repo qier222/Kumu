@@ -19,7 +19,7 @@ public struct SearchBox: View {
       if appState.isSearchExpanded {
         // TextField
         TextField(
-          "Search",
+          String(localized: "general.search"),
           text: Binding(
             get: { appState.searchQuery },
             set: { appState.searchQuery = $0 }

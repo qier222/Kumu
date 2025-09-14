@@ -26,7 +26,7 @@ struct PreferencesWindow: View {
     } detail: {
       preferenceView(for: selectedTab ?? .general)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(selectedTab?.title ?? "偏好设置")
+        .navigationTitle(selectedTab?.title ?? String(localized: "general.preferences"))
     }
     .navigationSplitViewColumnWidth(.infinity)
     .frame(width: 720, height: 600)
@@ -37,9 +37,9 @@ struct PreferencesWindow: View {
     switch tab {
     case .general:
       GeneralPreferencesView()
-    case .appFilter:
+    case .ignoreRules:
       AppFilterPreferencesView()
-    case .shortcut:
+    case .shortcuts:
       AppFilterPreferencesView()
     case .about:
       AppFilterPreferencesView()
@@ -49,20 +49,20 @@ struct PreferencesWindow: View {
 
 enum PreferenceTab: String, CaseIterable, Hashable {
   case general = "general"
-  case appFilter = "appFilter"
-  case shortcut = "shortcut"
+  case ignoreRules = "appFilter"
+  case shortcuts = "shortcut"
   case about = "about"
 
   var title: String {
     switch self {
     case .general:
-      return "通用"
-    case .appFilter:
-      return "忽略应用"
-    case .shortcut:
-      return "快捷键"
+      return String(localized: "perfs.general")
+    case .ignoreRules:
+      return String(localized: "perfs.ignore_rules")
+    case .shortcuts:
+      return String(localized: "perfs.shortcuts")
     case .about:
-      return "关于"
+      return String(format: String(localized: "general.about_app"), "Clipo")
     }
   }
 
@@ -70,9 +70,9 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return "gearshape"
-    case .appFilter:
+    case .ignoreRules:
       return "slash.circle"
-    case .shortcut:
+    case .shortcuts:
       return "command.square"
     case .about:
       return "info.circle"

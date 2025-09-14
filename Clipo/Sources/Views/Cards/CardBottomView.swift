@@ -12,10 +12,10 @@ let typeMap: [ClipRecordType: String] = [
 struct CardBottomView: View {
   let clipRecord: ClipRecord
   let extraInfo: String?
-  let title: String?
+  let title: String
   @Environment(\.colorScheme) private var colorScheme
 
-  init(clipRecord: ClipRecord, extraInfo: String? = nil, title: String? = nil) {
+  init(clipRecord: ClipRecord, title: String, extraInfo: String? = nil) {
     self.clipRecord = clipRecord
     self.extraInfo = extraInfo
     self.title = title

@@ -25,10 +25,10 @@ public struct MainWindowMenuButton: View {
 
     // 创建菜单项
     let menuItems = [
-      ("Preferences", { openWindow(id: "preferences") }),
+      (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
       ("", nil),  // 分隔符
       (
-        "Website",
+        String(localized: "menu.visit_website"),
         {
           if let url = URL(string: "https://getclipo.com") {
             NSWorkspace.shared.open(url)
@@ -36,7 +36,7 @@ public struct MainWindowMenuButton: View {
         }
       ),
       (
-        "Feedback",
+        String(localized: "menu.feedback"),
         {
           if let url = URL(string: "mailto:support@getclipo.com") {
             NSWorkspace.shared.open(url)
@@ -44,14 +44,14 @@ public struct MainWindowMenuButton: View {
         }
       ),
       (
-        "About Clipo",
+        String(format: String(localized: "general.about_app"), "Clipo"),
         {
           NSApp.activate(ignoringOtherApps: true)
           NSApp.orderFrontStandardAboutPanel(nil)
         }
       ),
       ("", nil),  // 分隔符
-      ("Quit Clipo", { NSApp.terminate(nil) }),
+      (String(format: String(localized: "menu.quit_app"), "Clipo"), { NSApp.terminate(nil) }),
     ]
 
     // 添加菜单项

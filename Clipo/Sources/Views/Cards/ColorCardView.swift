@@ -78,7 +78,7 @@ struct ColorCardView: View {
       Spacer()
 
       let colorFormat = ColorUtils.getColorFormat(clipRecord.text ?? "")
-      CardBottomView(clipRecord: clipRecord, extraInfo: colorFormat)
+      CardBottomView(clipRecord: clipRecord, title: "Color", extraInfo: colorFormat)
     }
   }
 }

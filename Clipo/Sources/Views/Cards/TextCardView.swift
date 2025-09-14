@@ -31,7 +31,7 @@ struct TextCardView: View {
       edge: .bottom,
       content: {
         let extraInfo = "\(clipRecord.textCount ?? 0) characters"
-        CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+        CardBottomView(clipRecord: clipRecord, title: "Text", extraInfo: extraInfo)
       }
     )
   }

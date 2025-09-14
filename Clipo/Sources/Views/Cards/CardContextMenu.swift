@@ -11,7 +11,7 @@ struct CardContextMenu: View {
       Button {
         _ = Services.shared.pasteService.paste(clipRecord)
       } label: {
-        Label("粘贴", systemImage: "document.on.clipboard")
+        Label(String(localized: "menu.paste"), systemImage: "document.on.clipboard")
       }
       .keyboardShortcut(.return, modifiers: [])
 
@@ -25,7 +25,7 @@ struct CardContextMenu: View {
       Button {
         Services.shared.pasteService.copyToPasteboard(clipRecord)
       } label: {
-        Label("复制", systemImage: "document.on.document")
+        Label(String(localized: "menu.copy"), systemImage: "document.on.document")
       }
 
       // Button {
@@ -40,7 +40,7 @@ struct CardContextMenu: View {
       Button(role: .destructive) {
         Services.shared.clipRecordStorageService.deleteRecord(clipRecord)
       } label: {
-        Label("删除", systemImage: "trash")
+        Label(String(localized: "menu.delete"), systemImage: "trash")
       }
       .keyboardShortcut(.delete, modifiers: [])
 
@@ -66,10 +66,10 @@ struct CardContextMenu: View {
           Services.shared.clipSpaceStorageService.moveRecordToSpace(
             record: clipRecord, space: newSpace)
         } label: {
-          Label("新空间", systemImage: "plus")
+          Label(String(localized: "menu.create_space"), systemImage: "plus")
         }
       } label: {
-        Label("添加到空间", systemImage: "circle.hexagonpath")
+        Label(String(localized: "menu.add_to_space"), systemImage: "circle.hexagonpath")
       }
 
       // 实用工具以及针对不同卡片的操作

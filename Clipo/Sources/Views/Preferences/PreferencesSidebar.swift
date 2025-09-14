@@ -58,8 +58,3 @@ struct PreferenceSidebarButton: View {
     .buttonStyle(.plain)
   }
 }
-
-#Preview {
-  PreferencesSidebar(selectedTab: .constant(.appFilter))
-    .frame(width: 200, height: 400)
-}

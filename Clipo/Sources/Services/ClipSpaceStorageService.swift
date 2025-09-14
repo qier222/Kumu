@@ -19,7 +19,7 @@ struct ClipSpaceStorageService {
 
     var internalName = name
     if name.isEmpty {
-      internalName = "Untitled"
+      internalName = String(localized: "general.untitled")
     }
 
     let space = ClipSpace(name: internalName, icon: internalIcon, iconType: iconType)

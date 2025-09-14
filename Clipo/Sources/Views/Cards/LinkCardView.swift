@@ -75,7 +75,7 @@ struct LinkCardView: View {
       Spacer()
 
       let scheme = url?.scheme?.uppercased()
-      CardBottomView(clipRecord: clipRecord, extraInfo: scheme)
+      CardBottomView(clipRecord: clipRecord, title: "Link", extraInfo: scheme)
     }
   }
 }

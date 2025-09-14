@@ -16,7 +16,7 @@ struct GeneralPreferencesView: View {
         ) {
           VStack(spacing: 0) {
             HStack {
-              Text("随系统启动")
+              Text(String(localized: "prefs.open_at_login"))
                 .foregroundColor(.primary)
 
               Spacer()
@@ -29,11 +29,12 @@ struct GeneralPreferencesView: View {
 
             Divider()
 
-            SettingToggleRow(title: "显示在菜单栏", isOn: $showInMenuBar)
+            SettingToggleRow(
+              title: String(localized: "prefs.show_in_menu_bar"), isOn: $showInMenuBar)
 
             Divider()
 
-            SettingToggleRow(title: "音效", isOn: $playSound)
+            SettingToggleRow(title: String(localized: "prefs.sound_effects"), isOn: $playSound)
 
             // Divider()
 

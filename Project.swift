@@ -30,7 +30,12 @@ let project = Project(
         .external(name: "SwiftUIIntrospect"),
         .external(name: "LaunchAtLogin"),
         .external(name: "Sparkle"),
-      ]
+      ],
+      settings: .settings(
+        base: [
+          "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES"
+        ]
+      )
     ),
     .target(
       name: "ClipoTests",

@@ -3,14 +3,14 @@ import SwiftUI
 
 struct ImageCardView: View {
   let clipRecord: ClipRecord
-  private let title: String?
+  private let title: String
 
   init(clipRecord: ClipRecord) {
     self.clipRecord = clipRecord
     if let format = clipRecord.imageFormat {
       title = "\(format.rawValue.uppercased()) Image"
     } else {
-      title = nil
+      title = "Image"
     }
   }
 
@@ -53,8 +53,8 @@ struct ImageCardView: View {
 
       CardBottomView(
         clipRecord: clipRecord,
+        title: title,
         extraInfo: "\(clipRecord.imageWidth ?? 0)x\(clipRecord.imageHeight ?? 0)",
-        title: title
       )
     }
   }

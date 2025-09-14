@@ -36,7 +36,7 @@ struct RichTextCardView: View {
       Spacer()
 
       let extraInfo = "\(clipRecord.textCount ?? 0) characters"
-      CardBottomView(clipRecord: clipRecord, extraInfo: extraInfo)
+      CardBottomView(clipRecord: clipRecord, title: "Rich Text", extraInfo: extraInfo)
     }
   }
 }

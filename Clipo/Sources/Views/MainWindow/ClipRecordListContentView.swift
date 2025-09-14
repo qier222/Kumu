@@ -73,7 +73,10 @@ private struct ContentView: View {
           .id("top")
 
         if records.isEmpty {
-          let text = searchQuery.isEmpty ? "\(selectedClipSpace.name) is empty" : "No results found"
+          let text =
+            searchQuery.isEmpty
+            ? String(format: String(localized: "card_list.space_is_empty"), selectedClipSpace.name)
+            : String(localized: "card_list.no_results_found")
           Text(text)
             .foregroundColor(.secondary)
             .font(.largeTitle)
@@ -91,7 +94,7 @@ private struct ContentView: View {
             Button(action: {
               scrollToTop(proxy)
             }) {
-              Text("BACK TO TOP")
+              Text(String(localized: "card_list.back_to_top"))
                 .foregroundStyle(.secondary)
                 .font(.system(size: 13, weight: .medium))
             }
