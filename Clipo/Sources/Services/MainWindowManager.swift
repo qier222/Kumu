@@ -218,6 +218,9 @@ final class MainWindowManager {
       return
     }
 
+    let mainWindowHiddenMessage = Notifications.MainWindowHidden()
+    NotificationCenter.default.post(mainWindowHiddenMessage, subject: nil)
+
     if animated,
       let container = contentContainer,
       let content = container.subviews.first

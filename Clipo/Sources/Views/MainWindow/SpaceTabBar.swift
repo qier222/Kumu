@@ -6,6 +6,7 @@ public struct SpaceTabBar: View {
   @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
   @Environment(AppState.self) private var appState
   @State private var editingSpaceId: UUID?
+  @State private var observationTokens: [NotificationObserverToken] = []
 
   public var body: some View {
     HStack {
@@ -40,6 +41,28 @@ public struct SpaceTabBar: View {
       })
     }
     .frame(width: .infinity, alignment: .leading)
+    .onAppear {
+      setupNotificationObservers()
+    }
+    .onDisappear {
+      cleanupNotificationObservers()
+    }
+  }
+
+  private func setupNotificationObservers() {
+    let token = NotificationCenter.default.addObserver(
+      of: nil,
+      for: Notifications.MainWindowHidden.self,
+      queue: .main
+    ) { _ in
+      editingSpaceId = nil
+    }
+    observationTokens.append(token)
+  }
+
+  private func cleanupNotificationObservers() {
+    observationTokens.forEach { $0.remove() }
+    observationTokens.removeAll()
   }
 }
 
@@ -132,6 +155,7 @@ private struct SpaceTabItem: View {
             if location.x <= iconWidth {
               isShowEmojiPicker = true
             } else {
+              // 双击重命名
               onRename()
             }
           }
@@ -144,7 +168,18 @@ private struct SpaceTabItem: View {
 
   private func onRename() {
     withAnimation(.easeInOut(duration: 0.2)) {
-      onEditingIdChanged(space.id)
+      // 如果当前已经有其他 space 在编辑，先退出编辑模式
+      if editingSpaceId != nil && editingSpaceId != space.id {
+        onEditingIdChanged(nil)
+        // 延迟一点再开始编辑新的 space，确保动画完成
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+          withAnimation(.easeInOut(duration: 0.2)) {
+            onEditingIdChanged(space.id)
+          }
+        }
+      } else {
+        onEditingIdChanged(space.id)
+      }
     }
   }
 }
@@ -220,7 +255,10 @@ private struct SpaceNameView: View {
 
   private func startEditing() {
     newName = space.name
-    isTextFieldFocused = true
+    // 使用 Task 确保在下一个 runloop 中设置聚焦，避免与动画冲突
+    Task { @MainActor in
+      isTextFieldFocused = true
+    }
   }
 
   private func saveName() {
