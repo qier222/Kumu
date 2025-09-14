@@ -1,0 +1,44 @@
+import Foundation
+import Logging
+
+/// 应用级别的通知消息
+public enum Notifications {
+
+  // MainWindow 隐藏时的通知
+  public struct MainWindowHidden: Message {
+    public static var name: Notification.Name { Notification.Name("MainWindowHidden") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return MainWindowHidden()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
+
+  // 点击 MainWindow 时发送的通知
+  public struct MainWindowClicked: Message {
+    public static var name: Notification.Name { Notification.Name("MainWindowClicked") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return MainWindowClicked()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
+
+  public struct SearchBoxLostFocus: Message {
+    public static var name: Notification.Name { Notification.Name("SearchBoxLostFocus") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return SearchBoxLostFocus()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
+}

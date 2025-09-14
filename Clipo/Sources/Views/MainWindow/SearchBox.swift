@@ -1,9 +1,12 @@
+import Logging
 import SwiftUI
 
 public struct SearchBox: View {
   @Environment(AppState.self) private var appState
   @FocusState private var isFocused: Bool
   @State private var hovering = false
+  @State private var observationTokens: [NotificationObserverToken] = []
+  private let logger = Logger(label: "com.getclipo.search-box")
 
   public var body: some View {
     HStack(spacing: 8) {
@@ -54,8 +57,11 @@ public struct SearchBox: View {
     .onTapGesture {
       expandSearchBox()
     }
-    .onChange(of: appState.isSearchFocused) { _, newValue in
-      isFocused = newValue
+    .onAppear {
+      setupNotificationObservers()
+    }
+    .onDisappear {
+      cleanupNotificationObservers()
     }
   }
 
@@ -81,8 +87,6 @@ public struct SearchBox: View {
   }
 
   private func onIsFocusedChange(_ newValue: Bool) {
-    appState.isSearchFocused = newValue
-
     if !isFocused && appState.searchQuery.isEmpty {
       collapseSearchBox()
     }
@@ -95,5 +99,22 @@ public struct SearchBox: View {
     } else {
       NSCursor.pop()
     }
+  }
+
+  private func setupNotificationObservers() {
+    // 观察主窗口点击事件
+    let token = NotificationCenter.default.addObserver(
+      of: nil,
+      for: Notifications.SearchBoxLostFocus.self,
+      queue: .main
+    ) { _ in
+      isFocused = false
+    }
+    observationTokens.append(token)
+  }
+
+  private func cleanupNotificationObservers() {
+    observationTokens.forEach { $0.remove() }
+    observationTokens.removeAll()
   }
 }

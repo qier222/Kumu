@@ -16,10 +16,10 @@ class AppState {
 
   // Search
   var searchQuery = ""
-  var isSearchFocused = false
   var isSearchExpanded = false
   func exitSearchMode() {
     searchQuery = ""
-    isSearchFocused = false
+    let lostFocusMessage = Notifications.SearchBoxLostFocus()
+    NotificationCenter.default.post(lostFocusMessage, subject: nil)
   }
 }

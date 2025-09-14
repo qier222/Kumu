@@ -1,7 +1,9 @@
+import Logging
 import SwiftUI
 
 public struct MainWindow: View {
   @Environment(AppState.self) private var appState
+  private let logger = Logger(label: "com.getclipo.main-window")
 
   public var body: some View {
     ClipRecordListView()
@@ -11,7 +13,11 @@ public struct MainWindow: View {
       )
       .cornerRadius(26)
       .onTapGesture {
-        appState.isSearchFocused = false
+        let mainWindowClickedMessage = Notifications.MainWindowClicked()
+        NotificationCenter.default.post(mainWindowClickedMessage, subject: nil)
+
+        let lostFocusMessage = Notifications.SearchBoxLostFocus()
+        NotificationCenter.default.post(lostFocusMessage, subject: nil)
       }
   }
 }
