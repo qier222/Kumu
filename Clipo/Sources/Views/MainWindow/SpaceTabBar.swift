@@ -135,6 +135,9 @@ private struct SpaceTabItem: View {
           // 单击：立即执行切换
           if appState.selectedClipSpace.id != space.id {
             appState.selectClipSpace(space)
+          } else {
+            let clipRecordListScrollToTop = Notifications.ClipRecordListScrollToTop()
+            NotificationCenter.default.post(clipRecordListScrollToTop, subject: nil)
           }
           appState.exitSearchMode()
 

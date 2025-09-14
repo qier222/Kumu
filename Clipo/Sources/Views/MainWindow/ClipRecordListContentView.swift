@@ -1,4 +1,5 @@
 import Defaults
+import Logging
 import SwiftData
 import SwiftUI
 
@@ -15,6 +16,7 @@ private struct ContentView: View {
   let searchQuery: String
   @Query private var records: [ClipRecord]
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
+  private let logger = Logger(label: "com.getclipo.scroll")
 
   init(selectedClipSpace: ClipSpace, searchQuery: String) {
     self.selectedClipSpace = selectedClipSpace
@@ -64,23 +66,55 @@ private struct ContentView: View {
   var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
 
-    // Top safe area
-    HStack {}.frame(width: 1, height: 40)
+    ScrollViewReader { proxy in
+      VStack(spacing: 0) {
+        // Top safe area
+        HStack {}.frame(width: 1, height: 48)
+          .id("top")
 
-    if records.isEmpty {
-      let text = searchQuery.isEmpty ? "\(selectedClipSpace.name) is empty" : "No results found"
-      Text(text)
-        .foregroundColor(.secondary)
-        .font(.largeTitle)
-        .padding(.top, 116)
+        if records.isEmpty {
+          let text = searchQuery.isEmpty ? "\(selectedClipSpace.name) is empty" : "No results found"
+          Text(text)
+            .foregroundColor(.secondary)
+            .font(.largeTitle)
+            .padding(.top, 116)
+        }
+
+        if isHorizontal {
+          HorizontalList(records: records)
+        } else {
+          VerticalList(records: records)
+        }
+
+        HStack {
+          Button(action: {
+            scrollToTop(proxy)
+          }) {
+            Text("BACK TO TOP")
+              .foregroundStyle(.secondary)
+              .font(.system(size: 13, weight: .medium))
+          }
+          .buttonStyle(.bordered)
+          .buttonBorderShape(.capsule)
+          .contentShape(.capsule)
+          .controlSize(.large)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        }
+        .padding(.vertical, 16)
+      }
+      .onReceive(
+        NotificationCenter.default.publisher(for: Notifications.ClipRecordListScrollToTop.name)
+      ) { _ in
+        logger.info("📜 Received clip record list scroll to top notification")
+        scrollToTop(proxy)
+      }
     }
+  }
 
-    if isHorizontal {
-      HorizontalList(records: records)
-    } else {
-      VerticalList(records: records)
+  private func scrollToTop(_ proxy: ScrollViewProxy) {
+    withAnimation(.easeInOut(duration: 0.3)) {
+      proxy.scrollTo("top", anchor: .top)
     }
-
   }
 }
 
