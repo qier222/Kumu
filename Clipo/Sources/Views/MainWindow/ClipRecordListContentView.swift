@@ -86,21 +86,23 @@ private struct ContentView: View {
           VerticalList(records: records)
         }
 
-        HStack {
-          Button(action: {
-            scrollToTop(proxy)
-          }) {
-            Text("BACK TO TOP")
-              .foregroundStyle(.secondary)
-              .font(.system(size: 13, weight: .medium))
+        if records.count >= 15 {
+          HStack {
+            Button(action: {
+              scrollToTop(proxy)
+            }) {
+              Text("BACK TO TOP")
+                .foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: .medium))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .contentShape(.capsule)
+            .controlSize(.large)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
           }
-          .buttonStyle(.bordered)
-          .buttonBorderShape(.capsule)
-          .contentShape(.capsule)
-          .controlSize(.large)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+          .padding(.vertical, 16)
         }
-        .padding(.vertical, 16)
       }
       .onReceive(
         NotificationCenter.default.publisher(for: Notifications.ClipRecordListScrollToTop.name)
