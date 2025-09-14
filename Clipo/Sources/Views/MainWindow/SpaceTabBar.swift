@@ -287,6 +287,7 @@ private struct SpaceIconView: View {
   let space: ClipSpace
   @Binding var isShowEmojiPicker: Bool
   let isEditing: Bool
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     Group {
@@ -304,6 +305,9 @@ private struct SpaceIconView: View {
     .onTapGesture {
       if isEditing {
         isShowEmojiPicker = true
+      } else {
+        // 如果不在编辑状态，点击 emoji 应该切换 space
+        appState.selectClipSpace(space)
       }
     }
     .popover(
