@@ -18,3 +18,4 @@
 - 在 SwiftUI 中，Color.white 这样的写法统一简写为 .white
 - 避免打印用户的隐私数据到日志中（比如复制的文本，文件路径等）
 - 使用 SF Symbols 时，使用 Image(systemName: "symbolName") 这样的写法
+- 新增 Service 是，需要将 Service 在 Services.swift 内初始化，调用时统一使用 Services.shared.xxxService 进行调用

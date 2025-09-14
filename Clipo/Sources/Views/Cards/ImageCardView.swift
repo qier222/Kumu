@@ -3,15 +3,11 @@ import SwiftUI
 
 struct ImageCardView: View {
   let clipRecord: ClipRecord
-  private let title: String
+  private let format: String?
 
   init(clipRecord: ClipRecord) {
     self.clipRecord = clipRecord
-    if let format = clipRecord.imageFormat {
-      title = "\(format.rawValue.uppercased()) Image"
-    } else {
-      title = "Image"
-    }
+    self.format = clipRecord.imageFormat?.rawValue.uppercased()
   }
 
   var body: some View {
@@ -50,6 +46,11 @@ struct ImageCardView: View {
 
     VStack {
       Spacer()
+
+      let title =
+        format != nil
+        ? String(format: String(localized: "card.title_image_with_format"), format!)
+        : String(localized: "card.title_image")
 
       CardBottomView(
         clipRecord: clipRecord,

@@ -17,6 +17,7 @@ final class Services {
   let clipSpaceStorageService: ClipSpaceStorageService
   let menuBarService: MenuBarService
   let globalHotkeyService: GlobalHotkeyService
+  let languageService: LanguageService
 
   init(modelContainer: ModelContainer, appState: AppState) {
     logger.info("🔧 初始化服务容器")
@@ -33,6 +34,7 @@ final class Services {
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()
     self.globalHotkeyService = GlobalHotkeyService()
+    self.languageService = LanguageService()
 
     setupDependencies()
     logger.info("✅ 服务容器初始化完成")

@@ -10,6 +10,7 @@ public struct DebugWindow: View {
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
   @State private var accessibilityStatus: Bool?
+  @State private var languageService: LanguageService = Services.shared.languageService
   private let logger = Logger(label: "com.getclipo.debug-window")
 
   public init() {
@@ -70,6 +71,24 @@ public struct DebugWindow: View {
           }
         }
         .buttonStyle(.borderedProminent)
+
+        // 语言切换区域
+        HStack {
+          Text("语言设置")
+            .font(.caption)
+            .foregroundColor(.secondary)
+
+          Picker("语言", selection: $languageService.currentLanguage) {
+            ForEach(LanguageService.Language.allCases) { language in
+              Text(language.displayName).tag(language)
+            }
+          }
+          .pickerStyle(.segmented)
+          .frame(width: 200)
+
+          Spacer()
+        }
+        .padding(.top, 8)
       }
 
       Spacer()

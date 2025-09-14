@@ -66,7 +66,7 @@ struct CardContextMenu: View {
           Services.shared.clipSpaceStorageService.moveRecordToSpace(
             record: clipRecord, space: newSpace)
         } label: {
-          Label(String(localized: "menu.create_space"), systemImage: "plus")
+          Label(String(localized: "menu.new_space"), systemImage: "plus")
         }
       } label: {
         Label(String(localized: "menu.add_to_space"), systemImage: "circle.hexagonpath")

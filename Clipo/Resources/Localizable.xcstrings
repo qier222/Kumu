@@ -52,6 +52,74 @@
         }
       }
     },
+    "card.info_characters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d characters"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 个字符"
+          }
+        }
+      }
+    },
+    "card.title_color" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "颜色"
+          }
+        }
+      }
+    },
+    "card.title_file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        }
+      }
+    },
+    "card.title_file_with_format" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ File"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 文件"
+          }
+        }
+      }
+    },
     "card.title_files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -69,41 +137,41 @@
         }
       }
     },
-    "card.title_x_file" : {
+    "card.title_files_with_count" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ File"
+            "value" : "%@ Files"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 文件"
+            "value" : "%@ 个文件"
           }
         }
       }
     },
-    "card.type_color" : {
+    "card.title_folder" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color"
+            "value" : "Folder"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "颜色"
+            "value" : "文件夹"
           }
         }
       }
     },
-    "card.type_image" : {
+    "card.title_image" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -120,7 +188,24 @@
         }
       }
     },
-    "card.type_link" : {
+    "card.title_image_with_format" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Image"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 图片"
+          }
+        }
+      }
+    },
+    "card.title_link" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -137,7 +222,7 @@
         }
       }
     },
-    "card.type_text" : {
+    "card.title_text" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -150,23 +235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文本"
-          }
-        }
-      }
-    },
-    "card.x_characters" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d characters"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d 个字符"
           }
         }
       }
@@ -201,6 +269,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 分钟前"
+          }
+        }
+      }
+    },
+    "date.day_before_yesterday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 days ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前天"
           }
         }
       }
@@ -528,23 +613,6 @@
         }
       }
     },
-    "menu.create_space" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create Space"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建空间"
-          }
-        }
-      }
-    },
     "menu.delete" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -592,6 +660,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "反馈"
+          }
+        }
+      }
+    },
+    "menu.new_space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新空间"
           }
         }
       }

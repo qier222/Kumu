@@ -111,10 +111,11 @@ final class MenuBarService {
     let menu = NSMenu()
 
     // 设置
-    menu.addItem(makeItem(title: "Preferences", action: #selector(openPreferences)))
+    menu.addItem(
+      makeItem(title: String(localized: "general.preferences"), action: #selector(openPreferences)))
 
     // 暂停监控剪贴板（子菜单）
-    // let pauseRoot = NSMenuItem(title: "暂停监控剪贴板", action: nil, keyEquivalent: "")
+    // let pauseRoot = NSMenuItem(title: String(localized: "menu_bar.pause_monitoring"), action: nil, keyEquivalent: "")
     // pauseRoot.submenu = buildPauseSubmenu()
     // menu.addItem(pauseRoot)
 
@@ -122,19 +123,27 @@ final class MenuBarService {
     menu.addItem(.separator())
 
     // 访问官网
-    menu.addItem(makeItem(title: "Website", action: #selector(openWebsite)))
+    menu.addItem(
+      makeItem(title: String(localized: "menu.visit_website"), action: #selector(openWebsite)))
 
     // 反馈问题
-    menu.addItem(makeItem(title: "Feedback", action: #selector(openFeedback)))
+    menu.addItem(
+      makeItem(title: String(localized: "menu.feedback"), action: #selector(openFeedback)))
 
     // 关于
-    menu.addItem(makeItem(title: "About Clipo", action: #selector(showAbout)))
+    menu.addItem(
+      makeItem(
+        title: String(format: String(localized: "general.about_app"), "Clipo"),
+        action: #selector(showAbout)))
 
     // 分隔符
     menu.addItem(.separator())
 
     // 退出
-    menu.addItem(makeItem(title: "Quit Clipo", action: #selector(quitApp)))
+    menu.addItem(
+      makeItem(
+        title: String(format: String(localized: "menu.quit_app"), "Clipo"),
+        action: #selector(quitApp)))
 
     return menu
   }
@@ -142,12 +151,20 @@ final class MenuBarService {
   private func buildPauseSubmenu() -> NSMenu {
     let submenu = NSMenu()
 
-    submenu.addItem(makeItem(title: "暂停", action: #selector(pauseIndefinitely)))
-    submenu.addItem(makeItem(title: "暂停 15 分钟", action: #selector(pause15m)))
-    submenu.addItem(makeItem(title: "暂停 30 分钟", action: #selector(pause30m)))
-    submenu.addItem(makeItem(title: "暂停 1 小时", action: #selector(pause1h)))
-    submenu.addItem(makeItem(title: "暂停 3 小时", action: #selector(pause3h)))
-    submenu.addItem(makeItem(title: "暂停 8 小时", action: #selector(pause8h)))
+    submenu.addItem(
+      makeItem(
+        title: String(localized: "menu_bar.pause_indefinitely"),
+        action: #selector(pauseIndefinitely)))
+    submenu.addItem(
+      makeItem(title: String(localized: "menu_bar.pause_15_minutes"), action: #selector(pause15m)))
+    submenu.addItem(
+      makeItem(title: String(localized: "menu_bar.pause_30_minutes"), action: #selector(pause30m)))
+    submenu.addItem(
+      makeItem(title: String(localized: "menu_bar.pause_1_hour"), action: #selector(pause1h)))
+    submenu.addItem(
+      makeItem(title: String(localized: "menu_bar.pause_3_hours"), action: #selector(pause3h)))
+    submenu.addItem(
+      makeItem(title: String(localized: "menu_bar.pause_8_hours"), action: #selector(pause8h)))
 
     return submenu
   }

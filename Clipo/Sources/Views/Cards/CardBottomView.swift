@@ -1,14 +1,5 @@
 import SwiftUI
 
-let typeMap: [ClipRecordType: String] = [
-  .text: "Text",
-  .image: "Image",
-  .files: "Files",
-  .richText: "Text",
-  .color: "Color",
-  .link: "Link",
-]
-
 struct CardBottomView: View {
   let clipRecord: ClipRecord
   let extraInfo: String?
@@ -46,7 +37,7 @@ struct CardBottomView: View {
 
       // Type and time and extra info
       VStack(alignment: .leading) {
-        Text(title ?? typeMap[clipRecord.type] ?? "Unknown")
+        Text(title)
           .font(.system(size: 14, weight: .medium))
           .foregroundColor(.primary)
           .frame(alignment: .leading)

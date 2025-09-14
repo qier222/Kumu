@@ -35,7 +35,8 @@ struct RichTextCardView: View {
     VStack {
       Spacer()
 
-      let extraInfo = "\(clipRecord.textCount ?? 0) characters"
+      let extraInfo = String(
+        format: String(localized: "card.title_text_with_count"), clipRecord.textCount ?? 0)
       CardBottomView(clipRecord: clipRecord, title: "Rich Text", extraInfo: extraInfo)
     }
   }

@@ -94,9 +94,16 @@ struct SingleFileCardView: View {
     VStack {
       Spacer()
 
+      let fileTitle =
+        fileExtension != nil
+        ? String(format: String(localized: "card.title_file_with_format"), fileExtension!)
+        : String(localized: "card.title_file")
+
       CardBottomView(
         clipRecord: clipRecord,
-        title: file.isDirectory ? "Folder" : fileExtension.map { "\($0) File" } ?? "File",
+        title: file.isDirectory
+          ? String(localized: "card.title_folder")
+          : fileTitle,
         extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
       )
     }
@@ -152,8 +159,9 @@ struct MultipleFilesCardView: View {
     .safeAreaBar(
       edge: .bottom,
       content: {
+        let title = String(format: String(localized: "card.title_files_with_count"), files.count)
         let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
-        CardBottomView(clipRecord: clipRecord, title: "\(files.count) Files", extraInfo: extraInfo)
+        CardBottomView(clipRecord: clipRecord, title: title, extraInfo: extraInfo)
       }
     )
   }

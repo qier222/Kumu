@@ -11,6 +11,7 @@ extension Defaults.Keys {
       FilteredApp(bundleId: "com.apple.Passwords", name: "Passwords"),
     ])
   static let hasSeededSampleData = Key<Bool>("hasSeededSampleData", default: false)
+  static let appLanguage = Key<String>("appLanguage", default: "auto")
 }
 
 enum PanelDockEdge: String, Codable, Hashable, Defaults.Serializable {

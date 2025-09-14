@@ -30,8 +30,10 @@ struct TextCardView: View {
     .safeAreaBar(
       edge: .bottom,
       content: {
-        let extraInfo = "\(clipRecord.textCount ?? 0) characters"
-        CardBottomView(clipRecord: clipRecord, title: "Text", extraInfo: extraInfo)
+        let extraInfo = String(
+          format: String(localized: "card.info_characters"), clipRecord.textCount ?? 0)
+        CardBottomView(
+          clipRecord: clipRecord, title: String(localized: "card.title_text"), extraInfo: extraInfo)
       }
     )
   }
