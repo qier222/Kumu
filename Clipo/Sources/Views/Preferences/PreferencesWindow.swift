@@ -40,7 +40,7 @@ struct PreferencesWindow: View {
     case .ignoreRules:
       IgnoreRulesPreferencesView()
     case .shortcuts:
-      IgnoreRulesPreferencesView()
+      ShortcutsPreferencesView()
     case .about:
       IgnoreRulesPreferencesView()
     }

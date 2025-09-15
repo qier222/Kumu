@@ -16,7 +16,7 @@ final class Services {
   let clipRecordStorageService: ClipRecordStorageService
   let clipSpaceStorageService: ClipSpaceStorageService
   let menuBarService: MenuBarService
-  let globalHotkeyService: GlobalHotkeyService
+  let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
 
   init(modelContainer: ModelContainer, appState: AppState) {
@@ -33,7 +33,7 @@ final class Services {
     self.pasteService = PasteService(modelContext: modelContext)
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()
-    self.globalHotkeyService = GlobalHotkeyService()
+    self.globalShortcutsService = GlobalShortcutsService()
     self.languageService = LanguageService()
 
     setupDependencies()

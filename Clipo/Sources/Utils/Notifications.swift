@@ -54,4 +54,30 @@ public enum Notifications {
       return Notification(name: name, object: object, userInfo: nil)
     }
   }
+
+  // 切换到下一个空间
+  public struct SelectNextSpace: Message {
+    public static var name: Notification.Name { Notification.Name("SelectNextSpace") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return SelectNextSpace()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
+
+  // 切换到上一个空间
+  public struct SelectPreviousSpace: Message {
+    public static var name: Notification.Name { Notification.Name("SelectPreviousSpace") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return SelectPreviousSpace()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
 }

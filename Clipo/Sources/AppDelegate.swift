@@ -30,7 +30,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   func applicationWillTerminate(_ notification: Notification) {
     Services.shared.pasteboardMonitor.stopMonitoring()
-    Services.shared.globalHotkeyService.unregister()
+    Services.shared.globalShortcutsService.unregister()
     Services.shared.mainWindowClickOutsideMonitor.stop()
   }
 }

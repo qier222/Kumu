@@ -1,12 +1,13 @@
 import AppKit
 import Defaults
+import KeyboardShortcuts
 import Logging
 import QuartzCore
 import SwiftData
 import SwiftUI
 
 final class MainWindowManager {
-  private let logger = Logger(label: "com.getclipo.main-window.manager")
+  let logger = Logger(label: "com.getclipo.main-window.manager")
   private var panelDockEdge: PanelDockEdge = Defaults[.panelDockEdge]
   private var defaultsObserver: Task<Void, Never>?
 
@@ -117,6 +118,11 @@ final class MainWindowManager {
       panel.backgroundColor = .clear
       panel.hasShadow = true
       window = panel
+
+      // 初次创建主窗口时安装主菜单
+      Task { @MainActor [weak self] in
+        self?.installOrUpdateMainMenu()
+      }
     } else {
       window?.setFrame(windowRect, display: true)
     }
@@ -280,14 +286,6 @@ final class MainWindowManager {
       isMainWindowVisible = false
       window.orderOut(nil)
       logger.debug("🙈 已隐藏主面板")
-    }
-  }
-
-  func toggle(animated: Bool = true) {
-    if window?.isVisible == true {
-      hide(animated: animated)
-    } else {
-      show(animated: animated)
     }
   }
 

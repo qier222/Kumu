@@ -41,7 +41,6 @@ struct IgnoreRulesPreferencesView: View {
         } label: {
           Text("添加应用")
         }
-        .buttonStyle(.borderedProminent)
       }.padding(.horizontal, 20)
     }
   }
@@ -98,8 +97,6 @@ private struct IgnoreApplicationRow: View {
 
         // Name
         Text(app.name)
-          .font(.system(size: 14, weight: .regular))
-          .foregroundColor(.primary)
       }
 
       Spacer()

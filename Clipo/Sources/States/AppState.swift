@@ -1,10 +1,11 @@
 import AppKit
+import KeyboardShortcuts
 import Logging
 import SwiftData
 import SwiftUI
 
 @Observable
-class AppState {
+final class AppState {
   private let logger = Logger(label: "com.getclipo.app-state")
 
   // Space

@@ -1,3 +1,4 @@
+import KeyboardShortcuts
 import Logging
 import SwiftData
 import SwiftUI
@@ -7,6 +8,7 @@ public struct SpaceTabBar: View {
   @Environment(AppState.self) private var appState
   @State private var editingSpaceId: UUID?
   @State private var observationTokens: [NotificationObserverToken] = []
+  private let logger = Logger(label: "com.getclipo.space-tab-bar")
 
   public var body: some View {
     HStack {
@@ -50,19 +52,65 @@ public struct SpaceTabBar: View {
   }
 
   private func setupNotificationObservers() {
-    let token = NotificationCenter.default.addObserver(
+    let tokenHidden = NotificationCenter.default.addObserver(
       of: nil,
       for: Notifications.MainWindowHidden.self,
       queue: .main
     ) { _ in
       editingSpaceId = nil
     }
-    observationTokens.append(token)
+    observationTokens.append(tokenHidden)
+
+    let tokenNext = NotificationCenter.default.addObserver(
+      of: nil,
+      for: Notifications.SelectNextSpace.self,
+      queue: .main
+    ) { _ in
+      selectNextSpace()
+    }
+    observationTokens.append(tokenNext)
+
+    let tokenPrev = NotificationCenter.default.addObserver(
+      of: nil,
+      for: Notifications.SelectPreviousSpace.self,
+      queue: .main
+    ) { _ in
+      selectPreviousSpace()
+    }
+    observationTokens.append(tokenPrev)
   }
 
   private func cleanupNotificationObservers() {
     observationTokens.forEach { $0.remove() }
     observationTokens.removeAll()
+  }
+
+  private func orderedSpaces() -> [ClipSpace] {
+    var list: [ClipSpace] = [historyClipSpace]
+    list.append(contentsOf: availableSpaces)
+    return list
+  }
+
+  private func selectNextSpace() {
+    let spaces = orderedSpaces()
+    guard !spaces.isEmpty else { return }
+    let currentId = appState.selectedClipSpace.id
+    let currentIndex = spaces.firstIndex(where: { $0.id == currentId }) ?? 0
+    let nextIndex = (currentIndex + 1) % spaces.count
+    let target = spaces[nextIndex]
+    appState.selectClipSpace(target)
+    appState.exitSearchMode()
+  }
+
+  private func selectPreviousSpace() {
+    let spaces = orderedSpaces()
+    guard !spaces.isEmpty else { return }
+    let currentId = appState.selectedClipSpace.id
+    let currentIndex = spaces.firstIndex(where: { $0.id == currentId }) ?? 0
+    let prevIndex = (currentIndex - 1 + spaces.count) % spaces.count
+    let target = spaces[prevIndex]
+    appState.selectClipSpace(target)
+    appState.exitSearchMode()
   }
 }
 
