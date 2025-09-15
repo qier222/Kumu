@@ -1,39 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "-" : {
-
-    },
-    "%@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "%@ (%@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ (%2$@)"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
     "card_list.back_to_top" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -271,12 +238,6 @@
           }
         }
       }
-    },
-    "Clipo" : {
-
-    },
-    "Copyright © 2025 Clipo. All rights reserved." : {
-
     },
     "date.1_hour_ago" : {
       "extractionState" : "manual",
@@ -822,9 +783,6 @@
         }
       }
     },
-    "No files" : {
-
-    },
     "prefs.add_app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1097,27 +1055,6 @@
         }
       }
     },
-    "共 %@ 条" : {
-
-    },
-    "共 %@ 项" : {
-
-    },
-    "图片加载失败" : {
-
-    },
-    "在左侧选择一行以查看详情" : {
-
-    },
-    "语言设置" : {
-
-    },
-    "辅助功能权限" : {
-
-    },
-    "项目数: %@" : {
-
-    }
   },
   "version" : "1.1"
 }

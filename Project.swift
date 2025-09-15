@@ -7,9 +7,11 @@ let project = Project(
       name: "Clipo",
       destinations: .macOS,
       product: .app,
-      bundleId: "com.qier222.Clipo",
+      productName: "${PRODUCT_NAME}",
+      bundleId: "${PRODUCT_BUNDLE_IDENTIFIER}",
       infoPlist: .extendingDefault(
         with: [
+          // Hide the app in the Dock
           "LSUIElement": false,
 
           // Sparkle
@@ -34,6 +36,10 @@ let project = Project(
       settings: .settings(
         base: [
           "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES"
+        ],
+        configurations: [
+          .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),
+          .release(name: "Release", xcconfig: "Configs/Release.xcconfig"),
         ]
       )
     ),
