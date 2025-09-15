@@ -66,12 +66,22 @@ extension MainWindowManager {
   }
 
   @objc private func selectNextSpaceFromMenu() {
+    let isMainWindowVisible = Services.shared.mainWindowManager.isMainWindowVisible
+    guard isMainWindowVisible else {
+      logger.info("🔴 MainWindow is not visible, skip trigger next space")
+      return
+    }
     let msg = Notifications.SelectNextSpace()
     NotificationCenter.default.post(msg, subject: nil)
     logger.info("➡️ Trigger next space from main window shortcuts")
   }
 
   @objc private func selectPreviousSpaceFromMenu() {
+    let isMainWindowVisible = Services.shared.mainWindowManager.isMainWindowVisible
+    guard isMainWindowVisible else {
+      logger.info("🔴 MainWindow is not visible, skip trigger previous space")
+      return
+    }
     let msg = Notifications.SelectPreviousSpace()
     NotificationCenter.default.post(msg, subject: nil)
     logger.info("⬅️ Trigger previous space from main window shortcuts")
