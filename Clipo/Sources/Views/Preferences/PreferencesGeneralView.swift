@@ -2,7 +2,7 @@ import Defaults
 import LaunchAtLogin
 import SwiftUI
 
-struct GeneralPreferencesView: View {
+struct PreferencesGeneralView: View {
   @Default(.showInMenuBar) private var showInMenuBar: Bool
   @Default(.playSound) private var playSound: Bool
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
@@ -28,12 +28,12 @@ struct GeneralPreferencesView: View {
 
             Divider()
 
-            SettingToggleRow(
+            PreferenceToggleRow(
               title: String(localized: "prefs.show_in_menu_bar"), isOn: $showInMenuBar)
 
             Divider()
 
-            SettingToggleRow(title: String(localized: "prefs.sound_effects"), isOn: $playSound)
+            PreferenceToggleRow(title: String(localized: "prefs.sound_effects"), isOn: $playSound)
 
             // Divider()
 
@@ -57,8 +57,4 @@ struct GeneralPreferencesView: View {
       .padding(.horizontal, 20)
     }
   }
-}
-
-#Preview {
-  GeneralPreferencesView()
 }

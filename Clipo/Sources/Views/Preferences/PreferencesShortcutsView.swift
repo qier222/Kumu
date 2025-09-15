@@ -2,7 +2,7 @@ import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
-struct ShortcutsPreferencesView: View {
+struct PreferencesShortcutsView: View {
 
   var body: some View {
     ScrollView {

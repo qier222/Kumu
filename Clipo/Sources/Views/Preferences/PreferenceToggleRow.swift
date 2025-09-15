@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SettingToggleRow: View {
+struct PreferenceToggleRow: View {
   var title: String
   @Binding var isOn: Bool
 

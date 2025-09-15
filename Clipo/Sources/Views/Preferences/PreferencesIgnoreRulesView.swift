@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-struct IgnoreRulesPreferencesView: View {
+struct PreferencesIgnoreRulesView: View {
 
   var body: some View {
     ScrollView {

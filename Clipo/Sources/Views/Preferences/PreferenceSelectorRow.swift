@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SettingSelectorRow<Value: Hashable>: View {
+struct PreferenceSelectorRow<Value: Hashable>: View {
   var title: String
   @Binding var selection: Value
   var options: [Value]

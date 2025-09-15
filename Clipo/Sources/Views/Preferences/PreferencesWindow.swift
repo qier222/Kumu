@@ -36,13 +36,13 @@ struct PreferencesWindow: View {
   private func preferenceView(for tab: PreferenceTab) -> some View {
     switch tab {
     case .general:
-      GeneralPreferencesView()
+      PreferencesGeneralView()
     case .ignoreRules:
-      IgnoreRulesPreferencesView()
+      PreferencesIgnoreRulesView()
     case .shortcuts:
-      ShortcutsPreferencesView()
+      PreferencesShortcutsView()
     case .about:
-      IgnoreRulesPreferencesView()
+      PreferencesAboutView()
     }
   }
 }

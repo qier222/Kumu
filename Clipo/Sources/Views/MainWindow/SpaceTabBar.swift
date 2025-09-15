@@ -140,7 +140,7 @@ private struct SpaceTabItem: View {
       )
       .layoutPriority(0)
     }
-    .padding(.leading, 4)
+    .padding(.leading, 6)
     .padding(.trailing, isEditing ? 6 : 8)
     .frame(maxHeight: .infinity)
     .background(
