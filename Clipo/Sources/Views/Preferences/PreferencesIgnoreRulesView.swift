@@ -1,15 +1,19 @@
 import AppKit
+import Logging
 import SwiftUI
 
 struct PreferencesIgnoreRulesView: View {
+  private let logger = Logger(label: "com.getclipo.preferences-ignore-rules-view")
 
   var body: some View {
     ScrollView {
       VStack(spacing: 16) {
         GroupBox(
           label: VStack(alignment: .leading, spacing: 2) {
-            Text("忽略应用").font(.system(size: 13, weight: .semibold))
-            Text("不保存从以下应用复制的内容")
+            Text(String(localized: "prefs.ignore_apps"))
+              .font(.system(size: 13, weight: .semibold))
+
+            Text(String(localized: "prefs.ignore_apps_desc"))
               .font(.system(size: 11, weight: .regular))
               .foregroundColor(.secondary)
           }.padding(.bottom, 6)
@@ -21,7 +25,7 @@ struct PreferencesIgnoreRulesView: View {
               Array(Services.shared.ignoreAppsService.ignoreApps.enumerated()),
               id: \.element.bundleId
             ) { index, app in
-              IgnoreApplicationRow(app: app)
+              IgnoreAppRow(app: app)
               if index < Services.shared.ignoreAppsService.ignoreApps.count - 1 {
                 Divider()
               }
@@ -37,47 +41,48 @@ struct PreferencesIgnoreRulesView: View {
       HStack {
         Spacer()
         Button {
-          selectApplication()
+          selectApp()
         } label: {
-          Text("添加应用")
+          Text(String(localized: "prefs.add_app"))
         }
       }.padding(.horizontal, 20)
     }
   }
 
-  private func selectApplication() {
+  private func selectApp() {
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = false
     panel.canChooseDirectories = false
     panel.canChooseFiles = true
     panel.allowedContentTypes = [.application]
-    panel.title = "选择应用"
-    panel.message = "请选择一个要添加到忽略列表的应用"
+    panel.title = String(localized: "prefs.select_ignore_app")
+    panel.message = String(localized: "prefs.select_ignore_app_desc")
 
     panel.begin { response in
       if response == .OK, let url = panel.url {
-        addApplication(from: url)
+        addApp(from: url)
       }
     }
   }
 
-  private func addApplication(from url: URL) {
+  private func addApp(from url: URL) {
     // 获取应用的 bundle identifier 和名称
     guard let bundle = Bundle(url: url),
       let bundleId = bundle.bundleIdentifier,
       let appName = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String ?? bundle.object(
         forInfoDictionaryKey: "CFBundleDisplayName") as? String
     else {
-      print("❌ 无法获取应用信息: \(url.path)")
+      logger.error("❌ unable to get app info: \(url.path)")
       return
     }
 
     // 添加到忽略列表
     Services.shared.ignoreAppsService.addIgnoreApp(bundleId: bundleId, name: appName)
+    logger.info("✅ added to ignore list: \(appName) (\(bundleId))")
   }
 }
 
-private struct IgnoreApplicationRow: View {
+private struct IgnoreAppRow: View {
   let app: IgnoreApp
 
   var body: some View {

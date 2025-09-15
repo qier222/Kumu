@@ -10,13 +10,19 @@ struct PreferencesShortcutsView: View {
         GroupBox {
           VStack(spacing: 0) {
             // Activate Clipo
-            CustomShortcutRow(title: "Activate Clipo", shortcut: .activateClipo)
+            CustomShortcutRow(
+              title: String(format: String(localized: "prefs.shortcut_activate_app"), "Clipo"),
+              shortcut: .activateClipo)
             Divider()
             // Next Space
-            CustomShortcutRow(title: "Next Space", shortcut: .selectNextSpace)
+            CustomShortcutRow(
+              title: String(localized: "prefs.shortcut_next_space"),
+              shortcut: .selectNextSpace)
             Divider()
             // Previous Space
-            CustomShortcutRow(title: "Previous Space", shortcut: .selectPreviousSpace)
+            CustomShortcutRow(
+              title: String(localized: "prefs.shortcut_previous_space"),
+              shortcut: .selectPreviousSpace)
 
             ////////////////////////// Fixed shortcuts
             // Navigate between clips [up down left right]
@@ -40,7 +46,7 @@ struct PreferencesShortcutsView: View {
             KeyboardShortcuts.reset($0)
           }
         } label: {
-          Text("重置所有快捷键")
+          Text(String(localized: "prefs.shortcuts_reset_all"))
         }
       }.padding(.horizontal, 20)
     }

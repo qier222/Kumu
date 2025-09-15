@@ -6,5 +6,9 @@
   },
   "sweetpad.build.xcodeWorkspacePath": "Clipo.xcworkspace",
   "sweetpad.system.logLevel": "debug",
-  "cSpell.words": ["Clipo", "getclipo"]
+  "cSpell.words": [
+    "Clipo",
+    "getclipo",
+    "prefs"
+  ]
 }

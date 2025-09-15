@@ -28,7 +28,7 @@ public struct MainWindowMenuButton: View {
       (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
       ("", nil),  // 分隔符
       (
-        String(localized: "menu.visit_website"),
+        String(localized: "general.visit_website"),
         {
           if let url = URL(string: "https://getclipo.com") {
             NSWorkspace.shared.open(url)
@@ -36,7 +36,7 @@ public struct MainWindowMenuButton: View {
         }
       ),
       (
-        String(localized: "menu.feedback"),
+        String(localized: "general.send_feedback"),
         {
           if let url = URL(string: "mailto:support@getclipo.com") {
             NSWorkspace.shared.open(url)

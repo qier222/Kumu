@@ -124,11 +124,11 @@ final class MenuBarService {
 
     // 访问官网
     menu.addItem(
-      makeItem(title: String(localized: "menu.visit_website"), action: #selector(openWebsite)))
+      makeItem(title: String(localized: "general.visit_website"), action: #selector(openWebsite)))
 
     // 反馈问题
     menu.addItem(
-      makeItem(title: String(localized: "menu.feedback"), action: #selector(openFeedback)))
+      makeItem(title: String(localized: "general.send_feedback"), action: #selector(openFeedback)))
 
     // 关于
     menu.addItem(

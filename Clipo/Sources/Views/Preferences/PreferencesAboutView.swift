@@ -13,13 +13,14 @@ struct PreferencesAboutView: View {
         Image(nsImage: appIcon)
           .resizable()
           .frame(width: 128, height: 128)
+          .padding(.bottom, 2)
 
         Text("Clipo")
           .font(.system(size: 24, weight: .bold))
           .foregroundColor(.primary)
 
         Text(
-          "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")"
+          "\(String(localized: "prefs.version")) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")"
         )
         .foregroundColor(.secondary)
         .padding(.top, 4)
@@ -30,24 +31,24 @@ struct PreferencesAboutView: View {
           .padding(.top, 4)
 
         HStack {
-          Button("Visit Website") {
+          Button(String(localized: "general.visit_website")) {
             if let url = URL(string: "https://getclipo.com") {
               NSWorkspace.shared.open(url)
             }
           }
-          Button("Contact Us") {
+          Button(String(localized: "general.contact_us")) {
             if let url = URL(string: "mailto:support@getclipo.com") {
               NSWorkspace.shared.open(url)
             }
           }
-          Button("Check for Updates") {
+          Button(String(localized: "general.check_for_updates")) {
             // TODO: Check for updates
           }
         }
-        .padding(.top, 32)
+        .padding(.top, 36)
       }
       .padding(.horizontal, 20)
-      .padding(.vertical, 20)
+      .padding(.top, 40)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }

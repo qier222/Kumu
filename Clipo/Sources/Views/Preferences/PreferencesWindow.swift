@@ -56,11 +56,11 @@ enum PreferenceTab: String, CaseIterable, Hashable {
   var title: String {
     switch self {
     case .general:
-      return String(localized: "perfs.general")
+      return String(localized: "prefs.general")
     case .ignoreRules:
-      return String(localized: "perfs.ignore_rules")
+      return String(localized: "prefs.ignore_rules")
     case .shortcuts:
-      return String(localized: "perfs.shortcuts")
+      return String(localized: "prefs.shortcuts")
     case .about:
       return String(format: String(localized: "general.about_app"), "Clipo")
     }

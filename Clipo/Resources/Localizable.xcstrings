@@ -477,6 +477,40 @@
         }
       }
     },
+    "general.check_for_updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新"
+          }
+        }
+      }
+    },
+    "general.contact_us" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact Us"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系我们"
+          }
+        }
+      }
+    },
     "general.history_space_name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -545,6 +579,23 @@
         }
       }
     },
+    "general.send_feedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Feedback"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈建议"
+          }
+        }
+      }
+    },
     "general.untitled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -558,6 +609,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未命名"
+          }
+        }
+      }
+    },
+    "general.visit_website" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visit Website"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问官网"
           }
         }
       }
@@ -647,23 +715,6 @@
         }
       }
     },
-    "menu.feedback" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feedback"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "反馈"
-          }
-        }
-      }
-    },
     "menu.new_space" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -732,24 +783,24 @@
         }
       }
     },
-    "menu.visit_website" : {
+    "prefs.add_app" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Website"
+            "value" : "Add Application"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网站"
+            "value" : "添加应用"
           }
         }
       }
     },
-    "perfs.general" : {
+    "prefs.general" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -766,7 +817,7 @@
         }
       }
     },
-    "perfs.ignore_applications" : {
+    "prefs.ignore_apps" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -783,7 +834,24 @@
         }
       }
     },
-    "perfs.ignore_rules" : {
+    "prefs.ignore_apps_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content from these apps won't be saved to your clipboard history."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自这些应用的内容将不会保存到剪贴板历史记录中"
+          }
+        }
+      }
+    },
+    "prefs.ignore_rules" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -796,23 +864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忽略规则"
-          }
-        }
-      }
-    },
-    "perfs.shortcuts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcuts"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快捷键"
           }
         }
       }
@@ -830,6 +881,125 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "随系统启动"
+          }
+        }
+      }
+    },
+    "prefs.select_ignore_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Ignore App"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择忽略应用"
+          }
+        }
+      }
+    },
+    "prefs.select_ignore_app_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an app to add to the Ignore List"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择一个要添加到忽略列表的应用"
+          }
+        }
+      }
+    },
+    "prefs.shortcut_activate_app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activate %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "激活 %@"
+          }
+        }
+      }
+    },
+    "prefs.shortcut_next_space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to next space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到下一个空间"
+          }
+        }
+      }
+    },
+    "prefs.shortcut_previous_space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to previous space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到上一个空间"
+          }
+        }
+      }
+    },
+    "prefs.shortcuts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        }
+      }
+    },
+    "prefs.shortcuts_reset_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Shortcuts to Defaults"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认快捷键 "
           }
         }
       }
@@ -857,13 +1027,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sound Effects"
+            "value" : "Sound effects"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "音效"
+          }
+        }
+      }
+    },
+    "prefs.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本号"
           }
         }
       }
