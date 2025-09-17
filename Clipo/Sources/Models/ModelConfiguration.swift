@@ -5,8 +5,8 @@ func createModelContainer() -> ModelContainer {
   let appName = Constants.appName
   let modelContainer: ModelContainer
   let appSupportURL = Constants.appSupportURL
-  let directoryURL = appSupportURL.appendingPathComponent(appName).appendingPathComponent("Data")
-  let fileURL = directoryURL.appendingPathComponent("\(appName).store")
+  let dataDirectoryURL = appSupportURL.appendingPathComponent("Data")
+  let fileURL = dataDirectoryURL.appendingPathComponent("\(appName).store")
 
   // Create a schema for your model
   let schema = Schema([ClipRecord.self, ClipSpace.self, FileRecord.self])
@@ -14,7 +14,7 @@ func createModelContainer() -> ModelContainer {
   do {
     // Create the directory if it doesn't exist
     try FileManager.default.createDirectory(
-      at: directoryURL, withIntermediateDirectories: true, attributes: nil)
+      at: dataDirectoryURL, withIntermediateDirectories: true, attributes: nil)
 
     // Create our `ModelConfiguration
     let defaultConfiguration = ModelConfiguration(appName, schema: schema, url: fileURL)

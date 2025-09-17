@@ -5,9 +5,6 @@ import PackageDescription
   import struct ProjectDescription.PackageSettings
 
   let packageSettings = PackageSettings(
-    // Customize the product types for specific package product
-    // Default is .staticFramework
-    // productTypes: ["Alamofire": .framework,]
     productTypes: [
       "Logging": .framework
     ]
@@ -17,9 +14,6 @@ import PackageDescription
 let package = Package(
   name: "Clipo",
   dependencies: [
-    // Add your own dependencies here:
-    // .package(url: "https://github.com/Alamofire/Alamofire", from: "5.0.0"),
-    // You can read more about dependencies here: https://docs.tuist.io/documentation/tuist/dependencies
     .package(url: "https://github.com/apple/swift-log", from: "1.6.4"),
     .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.10.3"),
     .package(url: "https://github.com/sindresorhus/Defaults", from: "9.0.2"),

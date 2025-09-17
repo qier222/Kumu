@@ -12,7 +12,7 @@ let project = Project(
       infoPlist: .extendingDefault(
         with: [
           // Hide the app in the Dock
-          "LSUIElement": false,
+          "LSUIElement": true,
 
           // Sparkle
           "SUFeedURL": "https://getclipo.com/sparkle/updates.xml",

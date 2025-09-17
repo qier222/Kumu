@@ -33,4 +33,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     Services.shared.globalShortcutsService.unregister()
     Services.shared.mainWindowClickOutsideMonitor.stop()
   }
+
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    return false
+  }
 }
