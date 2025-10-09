@@ -175,12 +175,22 @@ private struct SpaceTabItem: View {
         .onEnded { value in
           let now = Date()
           let location = value.location
+          let iconHitWidth: CGFloat = 28
+          let isClickOnEmoji = location.x <= iconHitWidth
 
-          if editingSpaceId == space.id {
+          let isEditing = editingSpaceId == space.id
+
+          if isEditing {
+            // 编辑模式下，点击表情打开表情选择器
+            if isClickOnEmoji {
+              isShowEmojiPicker = true
+            }
+            lastClickAt = now
+            lastClickLocation = location
             return
           }
 
-          // 单击：立即执行切换
+          // 单击：立即执行切换 space
           if appState.selectedClipSpace.id != space.id {
             appState.selectClipSpace(space)
           } else {
@@ -201,9 +211,9 @@ private struct SpaceTabItem: View {
             }
           }
 
+          // 双击重命名或打开表情选择器
           if isDoubleClick && space.id != historyClipSpace.id {
-            let iconWidth: CGFloat = 28
-            if location.x <= iconWidth {
+            if isClickOnEmoji {
               isShowEmojiPicker = true
             } else {
               // 双击重命名
@@ -350,14 +360,6 @@ private struct SpaceIconView: View {
       }
     }
     .contentShape(Rectangle())
-    .onTapGesture {
-      if isEditing {
-        isShowEmojiPicker = true
-      } else {
-        // 如果不在编辑状态，点击 emoji 应该切换 space
-        appState.selectClipSpace(space)
-      }
-    }
     .popover(
       isPresented: $isShowEmojiPicker,
       attachmentAnchor: .rect(.bounds),

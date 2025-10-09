@@ -8,8 +8,21 @@ final class MainWindowClickOutsideMonitor {
 
   weak var mainWindowManager: MainWindowManager?
 
+  // Determine whether the current mouse location is inside any popover window
+  // (e.g. Emoji picker). We detect by class name containing "Popover".
+  private func isMouseInPopoverWindow(screenPoint: NSPoint) -> Bool {
+    for window in NSApp.windows where window.isVisible {
+      let className = String(describing: type(of: window))
+      if className.contains("Popover") && window.frame.contains(screenPoint) {
+        return true
+      }
+    }
+    return false
+  }
+
   func start() {
-    // 全局鼠标点击：点击主面板外部时隐藏
+    // Global mouse clicks: hide main panel when clicking outside of it,
+    // but ignore clicks inside popover windows (e.g. Emoji picker).
     if outsideClickMonitor == nil {
       outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
         matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
@@ -19,13 +32,15 @@ final class MainWindowClickOutsideMonitor {
         guard let wnd, wnd.isVisible else { return }
         let point = NSEvent.mouseLocation
         if !wnd.frame.contains(point) {
-          mainWindowManager?.hide(animated: true)
+          // If clicking inside a popover, do not hide the main window.
+          if self.isMouseInPopoverWindow(screenPoint: point) { return }
+          self.mainWindowManager?.hide(animated: true)
         }
       }
-      logger.info("🖱️ 已安装外部点击监控")
+      logger.info("🖱️ Installed global click monitor")
     }
 
-    // 本地鼠标点击：点击应用内其他窗口（例如偏好设置）时隐藏主面板
+    // Local mouse clicks: hide when clicking other app windows, but ignore popovers.
     if localClickMonitor == nil {
       localClickMonitor = NSEvent.addLocalMonitorForEvents(
         matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
@@ -35,12 +50,13 @@ final class MainWindowClickOutsideMonitor {
         if let wnd, wnd.isVisible {
           let point = NSEvent.mouseLocation
           if !wnd.frame.contains(point) {
-            mainWindowManager?.hide(animated: true)
+            if self.isMouseInPopoverWindow(screenPoint: point) { return event }
+            self.mainWindowManager?.hide(animated: true)
           }
         }
         return event
       }
-      logger.info("🖱️ 已安装本地点击监控")
+      logger.info("🖱️ Installed local click monitor")
     }
   }
 
@@ -48,12 +64,12 @@ final class MainWindowClickOutsideMonitor {
     if let outsideClickMonitor {
       NSEvent.removeMonitor(outsideClickMonitor)
       self.outsideClickMonitor = nil
-      logger.info("🧹 已移除外部点击监控")
+      logger.info("🧹 Removed global click monitor")
     }
     if let localClickMonitor {
       NSEvent.removeMonitor(localClickMonitor)
       self.localClickMonitor = nil
-      logger.info("🧹 已移除本地点击监控")
+      logger.info("🧹 Removed local click monitor")
     }
   }
 }

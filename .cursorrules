@@ -7,7 +7,7 @@
 - 适当的将文件拆分
 - 打印日志前面加上 Emoji 符号  
 - 永远不要执行 git 命令
-- Build 命令统一用 `bash ./scripts/buildDebug.sh`
+- Build 命令统一用 `./scripts/buildDebug.sh`
 - 使用 SwiftData 时，用 transaction 而不是 save
 - use sindresorhus/Defaults instead of UserDefaults
 - 使用 logger 代替 print，Logger 里面的 label 参数统一用 `com.getclipo.` 开头

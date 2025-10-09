@@ -98,7 +98,7 @@ private struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .font(.system(size: 13, weight: .medium))
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.glass)
             .buttonBorderShape(.capsule)
             .contentShape(.capsule)
             .controlSize(.large)

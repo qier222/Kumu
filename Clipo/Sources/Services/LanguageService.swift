@@ -55,8 +55,15 @@ final class LanguageService {
     }
 
     // Set the locale for the current process
-    UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
-    UserDefaults.standard.synchronize()
+    switch language {
+    case .auto:
+      // Remove override to let system language take effect
+      UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+      UserDefaults.standard.synchronize()
+    case .english, .chinese:
+      UserDefaults.standard.set([locale.identifier], forKey: "AppleLanguages")
+      UserDefaults.standard.synchronize()
+    }
 
     logger.info("🌐 Applied language: \(language.displayName) (locale: \(locale.identifier))")
   }
