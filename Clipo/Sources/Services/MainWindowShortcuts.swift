@@ -19,7 +19,7 @@ extension MainWindowManager {
       appMenuItem.submenu = appMenu
     }
 
-    // 新增 隐藏的菜单（包含 上一个/下一个 空间）
+    // 新增 隐藏的菜单
     let hiddenMenuTitle = "HiddenMenu"
     let hiddenMenuItem: NSMenuItem
     if let existing = mainMenu.items.first(where: { $0.submenu?.title == hiddenMenuTitle }) {
@@ -35,30 +35,30 @@ extension MainWindowManager {
     hiddenMenuItem.isHidden = true
 
     // 上一个空间
-    let prevItem =
+    let prevSpace =
       hiddenMenu.items.first(where: { $0.action == #selector(selectPreviousSpaceFromMenu) })
       ?? NSMenuItem(
         title: String(localized: "menu.previous_space", defaultValue: "Previous Space"),
         action: #selector(selectPreviousSpaceFromMenu),
         keyEquivalent: ""
       )
-    prevItem.target = self
-    prevItem.setShortcut(for: .selectPreviousSpace)
-    prevItem.allowsKeyEquivalentWhenHidden = true
-    if !hiddenMenu.items.contains(prevItem) { hiddenMenu.addItem(prevItem) }
+    prevSpace.target = self
+    prevSpace.setShortcut(for: .selectPreviousSpace)
+    prevSpace.allowsKeyEquivalentWhenHidden = true
+    if !hiddenMenu.items.contains(prevSpace) { hiddenMenu.addItem(prevSpace) }
 
     // 下一个空间
-    let nextItem =
+    let nextSpace =
       hiddenMenu.items.first(where: { $0.action == #selector(selectNextSpaceFromMenu) })
       ?? NSMenuItem(
         title: String(localized: "menu.next_space", defaultValue: "Next Space"),
         action: #selector(selectNextSpaceFromMenu),
         keyEquivalent: ""
       )
-    nextItem.target = self
-    nextItem.setShortcut(for: .selectNextSpace)
-    nextItem.allowsKeyEquivalentWhenHidden = true
-    if !hiddenMenu.items.contains(nextItem) { hiddenMenu.addItem(nextItem) }
+    nextSpace.target = self
+    nextSpace.setShortcut(for: .selectNextSpace)
+    nextSpace.allowsKeyEquivalentWhenHidden = true
+    if !hiddenMenu.items.contains(nextSpace) { hiddenMenu.addItem(nextSpace) }
 
     // 安装主菜单
     if NSApp.mainMenu == nil { NSApp.mainMenu = mainMenu }
@@ -86,4 +86,5 @@ extension MainWindowManager {
     NotificationCenter.default.post(msg, subject: nil)
     logger.info("⬅️ Trigger previous space from main window shortcuts")
   }
+
 }

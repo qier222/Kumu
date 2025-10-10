@@ -7,20 +7,40 @@ struct ClipRecordListContentView: View {
   @Environment(AppState.self) private var appState
 
   var body: some View {
-    ContentView(selectedClipSpace: appState.selectedClipSpace, searchQuery: appState.searchQuery)
+    ContentView(
+      selectedClipSpace: appState.selectedClipSpace,
+      searchQuery: appState.searchQuery,
+      selectedClipRecord: appState.selectedClipRecord,
+      selectClipRecord: { record in
+        appState.selectClipRecord(record)
+      },
+      appState: appState
+    )
   }
 }
 
 private struct ContentView: View {
   let selectedClipSpace: ClipSpace
   let searchQuery: String
+  let selectedClipRecord: ClipRecord?
+  let selectClipRecord: (ClipRecord?) -> Void
+  let appState: AppState
   @Query private var records: [ClipRecord]
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
   private let logger = Logger(label: "com.getclipo.scroll")
 
-  init(selectedClipSpace: ClipSpace, searchQuery: String) {
+  init(
+    selectedClipSpace: ClipSpace,
+    searchQuery: String,
+    selectedClipRecord: ClipRecord?,
+    selectClipRecord: @escaping (ClipRecord?) -> Void,
+    appState: AppState,
+  ) {
     self.selectedClipSpace = selectedClipSpace
     self.searchQuery = searchQuery
+    self.selectClipRecord = selectClipRecord
+    self.selectedClipRecord = selectedClipRecord
+    self.appState = appState
 
     let spaceId = selectedClipSpace.id
 
@@ -113,6 +133,17 @@ private struct ContentView: View {
         logger.info("📜 Received clip record list scroll to top notification")
         scrollToTop(proxy)
       }
+    }
+    .onAppear {
+      selectClipRecord(records.first)
+    }
+    .onShortcut("ArrowRight") {
+      logger.info("Pressed ArrowRight")
+      // logger.info("Selected clip record: \(selectedClipRecord?.id)")
+      // guard let selectedClipRecord = selectedClipRecord ?? records.first else { return }
+      // let nextClipRecord = records.first(where: { $0.id > selectedClipRecord.id })
+      // logger.info("Selected next clip record: \(nextClipRecord?.id)")
+      // appState.selectClipRecord(nextClipRecord)
     }
   }
 

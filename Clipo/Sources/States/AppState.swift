@@ -8,6 +8,12 @@ import SwiftUI
 final class AppState {
   private let logger = Logger(label: "com.getclipo.app-state")
 
+  // ClipRecord
+  var selectedClipRecord: ClipRecord?
+  func selectClipRecord(_ record: ClipRecord?) {
+    selectedClipRecord = record
+  }
+
   // Space
   var selectedClipSpace: ClipSpace = historyClipSpace
   func selectClipSpace(_ space: ClipSpace) {

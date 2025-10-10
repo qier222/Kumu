@@ -1,0 +1,169 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Keyboard Shortcut System
+
+struct KeyboardShortcutListener: ViewModifier {
+  let shortcuts: [KeyboardShortcut]
+
+  @State private var monitor: Any?
+
+  func body(content: Content) -> some View {
+    content
+      .onAppear {
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+          // 输入框聚焦时跳过
+          if let responder = NSApp.keyWindow?.firstResponder,
+            responder.conforms(to: NSTextInputClient.self)
+          {
+            return event
+          }
+
+          for shortcut in shortcuts {
+            if shortcut.matches(event) {
+              shortcut.action()
+              return nil  // 拦截事件（防止冒泡）
+            }
+          }
+          return event
+        }
+      }
+      .onDisappear {
+        if let monitor = monitor {
+          NSEvent.removeMonitor(monitor)
+        }
+      }
+  }
+}
+
+// MARK: - Keyboard Shortcut Model
+
+struct KeyboardShortcut {
+  let key: String
+  let modifiers: NSEvent.ModifierFlags
+  let action: () -> Void
+
+  func matches(_ event: NSEvent) -> Bool {
+    // 放宽修饰键判断：必须包含所需修饰键，允许额外无关修饰位存在
+    let eventMods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    if !eventMods.isSuperset(of: modifiers) { return false }
+
+    let normalizedKey = key.trimmingCharacters(in: .whitespaces)
+
+    // 优先使用特殊键匹配，避免硬编码 keyCode 布局差异
+    if let expectedSpecial = Self.specialKeyMap[normalizedKey] {
+      return event.specialKey == expectedSpecial
+    }
+
+    // Esc/Return 等在当前 SDK 下不作为 SpecialKey 暴露，使用字符匹配
+    if normalizedKey == "Esc" || normalizedKey == "Escape" {
+      if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
+      {
+        return first.value == 0x1B  // ESC
+      }
+      return false
+    }
+    if normalizedKey == "Return" || normalizedKey == "Enter" {
+      if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
+      {
+        return first.value == 0x0D || first.value == 0x0A  // CR or LF
+      }
+      return false
+    }
+
+    // 字符键：使用 charactersIgnoringModifiers，受输入源影响但在多数场景更直观
+    guard let chars = event.charactersIgnoringModifiers?.lowercased() else { return false }
+    return chars == normalizedKey.lowercased()
+  }
+
+  // 将用户可读的按键标识映射到 NSEvent.SpecialKey（使用完全限定名以避免类型解析问题）
+  private static let specialKeyMap: [String: NSEvent.SpecialKey] = [
+    "←": NSEvent.SpecialKey.leftArrow,
+    "Left": NSEvent.SpecialKey.leftArrow,
+    "ArrowLeft": NSEvent.SpecialKey.leftArrow,
+    "→": NSEvent.SpecialKey.rightArrow,
+    "Right": NSEvent.SpecialKey.rightArrow,
+    "ArrowRight": NSEvent.SpecialKey.rightArrow,
+    "↑": NSEvent.SpecialKey.upArrow,
+    "Up": NSEvent.SpecialKey.upArrow,
+    "ArrowUp": NSEvent.SpecialKey.upArrow,
+    "↓": NSEvent.SpecialKey.downArrow,
+    "Down": NSEvent.SpecialKey.downArrow,
+    "ArrowDown": NSEvent.SpecialKey.downArrow,
+    "Enter": NSEvent.SpecialKey.enter,
+    // 删除键：主键区删除
+    "Delete": NSEvent.SpecialKey.delete,
+    "Backspace": NSEvent.SpecialKey.delete,
+    // 导航类
+    "Tab": NSEvent.SpecialKey.tab,
+    "Home": NSEvent.SpecialKey.home,
+    "End": NSEvent.SpecialKey.end,
+    "PageUp": NSEvent.SpecialKey.pageUp,
+    "PageDown": NSEvent.SpecialKey.pageDown,
+  ]
+}
+
+// MARK: - View Extension
+
+extension View {
+  func onShortcut(_ combo: String, perform action: @escaping () -> Void) -> some View {
+    modifier(ShortcutModifier(combo: combo, action: action))
+  }
+}
+
+// MARK: - Internal shortcut modifier aggregator
+
+private struct ShortcutModifier: ViewModifier {
+  let combo: String
+  let action: () -> Void
+  @Environment(\.shortcuts) private var existingShortcuts
+
+  func body(content: Content) -> some View {
+    let newShortcut = parse(combo, action: action)
+    let combined = existingShortcuts + [newShortcut]
+
+    return
+      content
+      .environment(\.shortcuts, combined)
+      .modifier(KeyboardShortcutListener(shortcuts: combined))
+  }
+
+  private func parse(_ combo: String, action: @escaping () -> Void) -> KeyboardShortcut {
+    var modifiers: NSEvent.ModifierFlags = []
+    var key = combo
+
+    if combo.contains("⌘") {
+      modifiers.insert(.command)
+      key = key.replacingOccurrences(of: "⌘", with: "")
+    }
+    if combo.contains("⌥") {
+      modifiers.insert(.option)
+      key = key.replacingOccurrences(of: "⌥", with: "")
+    }
+    if combo.contains("⌃") {
+      modifiers.insert(.control)
+      key = key.replacingOccurrences(of: "⌃", with: "")
+    }
+    if combo.contains("⇧") {
+      modifiers.insert(.shift)
+      key = key.replacingOccurrences(of: "⇧", with: "")
+    }
+
+    key = key.trimmingCharacters(in: .whitespaces)
+
+    return KeyboardShortcut(key: key, modifiers: modifiers, action: action)
+  }
+}
+
+// MARK: - Environment for stacking multiple shortcuts
+
+private struct ShortcutEnvironmentKey: EnvironmentKey {
+  static let defaultValue: [KeyboardShortcut] = []
+}
+
+extension EnvironmentValues {
+  var shortcuts: [KeyboardShortcut] {
+    get { self[ShortcutEnvironmentKey.self] }
+    set { self[ShortcutEnvironmentKey.self] = newValue }
+  }
+}
