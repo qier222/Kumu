@@ -4,6 +4,7 @@ import SwiftUI
 public struct MainWindow: View {
   @Environment(AppState.self) private var appState
   private let logger = Logger(label: "com.getclipo.main-window")
+  @Environment(\.openWindow) private var openWindow
 
   public var body: some View {
     ClipRecordListView()
@@ -18,6 +19,16 @@ public struct MainWindow: View {
 
         let lostFocusMessage = Notifications.SearchBoxLostFocus()
         NotificationCenter.default.post(lostFocusMessage, subject: nil)
+      }
+      .onShortcut("⌘,") {
+        openWindow(id: "preferences")
+        Services.shared.mainWindowManager.hide()
+      }
+      .onShortcut("Esc") {
+        Services.shared.mainWindowManager.hide()
+      }
+      .onShortcut("⌘F") {
+        appState.enterSearchMode()
       }
   }
 }

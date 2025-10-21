@@ -42,6 +42,18 @@ public enum Notifications {
     }
   }
 
+  public struct SearchBoxRequestFocus: Message {
+    public static var name: Notification.Name { Notification.Name("SearchBoxRequestFocus") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      return SearchBoxRequestFocus()
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      return Notification(name: name, object: object, userInfo: nil)
+    }
+  }
+
   // 滚动到剪贴板记录列表顶部的通知
   public struct ClipRecordListScrollToTop: Message {
     public static var name: Notification.Name { Notification.Name("ClipRecordListScrollToTop") }

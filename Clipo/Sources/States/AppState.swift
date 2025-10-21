@@ -29,4 +29,8 @@ final class AppState {
     let lostFocusMessage = Notifications.SearchBoxLostFocus()
     NotificationCenter.default.post(lostFocusMessage, subject: nil)
   }
+  func enterSearchMode() {
+    let requestFocus = Notifications.SearchBoxRequestFocus()
+    NotificationCenter.default.post(requestFocus, subject: nil)
+  }
 }

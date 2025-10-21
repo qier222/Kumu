@@ -133,23 +133,149 @@ private struct ContentView: View {
         logger.info("📜 Received clip record list scroll to top notification")
         scrollToTop(proxy)
       }
+      .onChange(of: selectedClipSpace.id) { _, _ in
+        logger.info("🧭 Space changed; reset selection and scroll to top (no animation)")
+        DispatchQueue.main.async {
+          selectClipRecord(records.first)
+          scrollToTopNoAnimation(proxy)
+        }
+      }
+      .onChange(of: searchQuery) { _, _ in
+        logger.info("🔍 Search query changed; reset selection and scroll to top (no animation)")
+        DispatchQueue.main.async {
+          selectClipRecord(records.first)
+          scrollToTopNoAnimation(proxy)
+        }
+      }
+      .onShortcut("ArrowRight") { selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
+      .onShortcut("ArrowLeft") {
+        selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+      }
+      .onShortcut("ArrowDown") {
+        selectNextLineClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+      }
+      .onShortcut("ArrowUp") {
+        selectPreviousLineClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+      }
+      .onShortcut("Enter") { pasteSelectedClipRecord() }
     }
     .onAppear {
       selectClipRecord(records.first)
-    }
-    .onShortcut("ArrowRight") {
-      logger.info("Pressed ArrowRight")
-      // logger.info("Selected clip record: \(selectedClipRecord?.id)")
-      // guard let selectedClipRecord = selectedClipRecord ?? records.first else { return }
-      // let nextClipRecord = records.first(where: { $0.id > selectedClipRecord.id })
-      // logger.info("Selected next clip record: \(nextClipRecord?.id)")
-      // appState.selectClipRecord(nextClipRecord)
     }
   }
 
   private func scrollToTop(_ proxy: ScrollViewProxy) {
     withAnimation(.easeInOut(duration: 0.3)) {
       proxy.scrollTo("top", anchor: .top)
+    }
+  }
+
+  private func scrollToTopNoAnimation(_ proxy: ScrollViewProxy) {
+    proxy.scrollTo("top", anchor: .top)
+  }
+
+  private func selectPreviousClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
+    let previousIndex = currentIndex - 1
+    if previousIndex < 0 {
+      return
+    }
+    let previousClipRecord = records[previousIndex]
+    appState.selectClipRecord(previousClipRecord)
+    handleCrossRowScrollIfNeeded(
+      from: currentIndex, to: previousIndex, proxy: proxy, isHorizontal: isHorizontal)
+  }
+
+  private func selectNextClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
+    let nextIndex = currentIndex + 1
+    if nextIndex >= records.count {
+      return
+    }
+    let nextClipRecord = records[nextIndex]
+    appState.selectClipRecord(nextClipRecord)
+    handleCrossRowScrollIfNeeded(
+      from: currentIndex, to: nextIndex, proxy: proxy, isHorizontal: isHorizontal)
+  }
+
+  private func selectPreviousLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
+    let previousIndex = currentIndex - 5
+    if previousIndex < 0 {
+      return
+    }
+    let previousClipRecord = records[previousIndex]
+    appState.selectClipRecord(previousClipRecord)
+    // 上一行：总是跨行，滚动使选中项居中
+    scrollToRecordIfNeeded(targetIndex: previousIndex, proxy: proxy)
+  }
+
+  private func selectNextLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
+
+    // 计算列数与行位置
+    let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
+    let totalRows = (records.count + columns - 1) / columns
+    let currentRow = currentIndex / columns
+    let currentCol = currentIndex % columns
+    let lastRow = totalRows - 1
+    let penultimateRow = max(lastRow - 1, 0)
+
+    // 情况一：已经在最后一行，保持不变
+    if currentRow >= lastRow {
+      return
+    }
+
+    // 目标索引：同列下一行
+    var targetIndex = currentIndex + columns
+
+    // 情况二：在倒数第二行且下一行同位置不存在，则选择最后一个
+    if currentRow == penultimateRow {
+      if targetIndex >= records.count {
+        targetIndex = records.count - 1
+      }
+    }
+
+    // 其他情况：正常移动到下一行同列
+    targetIndex = min(targetIndex, records.count - 1)
+
+    guard records.indices.contains(targetIndex) else { return }
+    let nextClipRecord = records[targetIndex]
+    appState.selectClipRecord(nextClipRecord)
+    // 跨行滚动到可视区域中心
+    handleCrossRowScrollIfNeeded(
+      from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
+  }
+
+  private func pasteSelectedClipRecord() {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    Services.shared.pasteService.paste(selectedClipRecord)
+  }
+
+  // MARK: - Cross-row scroll helpers
+
+  private func handleCrossRowScrollIfNeeded(
+    from currentIndex: Int, to targetIndex: Int, proxy: ScrollViewProxy, isHorizontal: Bool
+  ) {
+    guard currentIndex != targetIndex else { return }
+    let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
+    let currentRow = currentIndex / columns
+    let targetRow = targetIndex / columns
+    if currentRow != targetRow {
+      logger.debug("🧭 Cross-row navigation detected; scrolling a bit")
+      scrollToRecordIfNeeded(targetIndex: targetIndex, proxy: proxy)
+    }
+  }
+
+  private func scrollToRecordIfNeeded(targetIndex: Int, proxy: ScrollViewProxy) {
+    guard records.indices.contains(targetIndex) else { return }
+    let targetId = records[targetIndex].id
+    withAnimation(.easeInOut(duration: 0.2)) {
+      proxy.scrollTo(targetId, anchor: .center)
     }
   }
 }

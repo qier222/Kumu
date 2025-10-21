@@ -35,7 +35,7 @@ struct BasicCardView<Content: View>: View {
     .gesture(cardTapGesture)
   }
 
-  private func paste(for record: ClipRecord) {
+  private func paste(_ record: ClipRecord) {
     _ = Services.shared.pasteService.paste(record)
   }
 
@@ -63,7 +63,7 @@ struct BasicCardView<Content: View>: View {
         selectCard()
 
         if isDoubleTap {
-          paste(for: clipRecord)
+          paste(clipRecord)
         }
 
         lastTapAt = now

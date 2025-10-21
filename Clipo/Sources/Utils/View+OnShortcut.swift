@@ -50,25 +50,26 @@ struct KeyboardShortcut {
 
     let normalizedKey = key.trimmingCharacters(in: .whitespaces)
 
-    // 优先使用特殊键匹配，避免硬编码 keyCode 布局差异
-    if let expectedSpecial = Self.specialKeyMap[normalizedKey] {
-      return event.specialKey == expectedSpecial
-    }
-
-    // Esc/Return 等在当前 SDK 下不作为 SpecialKey 暴露，使用字符匹配
+    // 先进行字符匹配以覆盖主键区 Return/Enter 与 Escape
     if normalizedKey == "Esc" || normalizedKey == "Escape" {
       if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
       {
-        return first.value == 0x1B  // ESC
+        if first.value == 0x1B { return true }  // ESC
       }
-      return false
+      // 未匹配到字符，继续尝试 specialKey（例如某些键盘映射）
     }
     if normalizedKey == "Return" || normalizedKey == "Enter" {
       if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
       {
-        return first.value == 0x0D || first.value == 0x0A  // CR or LF
+        if first.value == 0x0D || first.value == 0x0A { return true }  // CR 或 LF
       }
-      return false
+      // 未匹配到字符，继续尝试 specialKey（例如小键盘 Enter）
+    }
+
+    // 再尝试使用 specialKey 匹配，兼容方向键、小键盘 Enter 等
+    if let expectedSpecial = Self.specialKeyMap[normalizedKey] {
+      if event.specialKey == expectedSpecial { return true }
+      // specialKey 不匹配则继续走字符匹配兜底
     }
 
     // 字符键：使用 charactersIgnoringModifiers，受输入源影响但在多数场景更直观

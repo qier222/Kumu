@@ -111,6 +111,19 @@ public struct SearchBox: View {
       isFocused = false
     }
     observationTokens.append(token)
+
+    // 观察请求获得焦点事件
+    let focusToken = NotificationCenter.default.addObserver(
+      of: nil,
+      for: Notifications.SearchBoxRequestFocus.self,
+      queue: .main
+    ) { _ in
+      withAnimation(.easeInOut(duration: 0.2)) {
+        appState.isSearchExpanded = true
+        isFocused = true
+      }
+    }
+    observationTokens.append(focusToken)
   }
 
   private func cleanupNotificationObservers() {
