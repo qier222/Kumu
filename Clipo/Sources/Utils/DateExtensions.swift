@@ -1,7 +1,7 @@
 import Foundation
 
 extension Date {
-  func relativeDescription(locale: Locale = .current) -> String {
+  func relativeDescription() -> String {
     let now = Date()
     let calendar = Calendar.current
 

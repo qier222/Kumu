@@ -35,7 +35,8 @@ let project = Project(
       ],
       settings: .settings(
         base: [
-          "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES"
+          "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
+          "SWIFT_MODULE_NAME": "Clipo",
         ],
         configurations: [
           .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),
@@ -47,11 +48,18 @@ let project = Project(
       name: "ClipoTests",
       destinations: .macOS,
       product: .unitTests,
-      bundleId: "com.qier222.ClipoTests",
+      productName: "Clipo-Debug",
+      bundleId: "ClipoTests",
       infoPlist: .default,
       sources: ["Clipo/Tests/**"],
       resources: [],
-      dependencies: [.target(name: "Clipo")]
+      dependencies: [.target(name: "Clipo")],
+      settings: .settings(
+        configurations: [
+          .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),
+          .release(name: "Release", xcconfig: "Configs/Release.xcconfig"),
+        ]
+      )
     ),
   ]
 )

@@ -221,7 +221,6 @@ private struct ContentView: View {
     let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
     let totalRows = (records.count + columns - 1) / columns
     let currentRow = currentIndex / columns
-    let currentCol = currentIndex % columns
     let lastRow = totalRows - 1
     let penultimateRow = max(lastRow - 1, 0)
 

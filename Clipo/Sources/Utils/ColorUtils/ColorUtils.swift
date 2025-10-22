@@ -17,11 +17,11 @@ struct ColorUtils {
       return rgbColor
     }
 
-    // let uiColor = appleColorStringToColor(colorString)
-    // if uiColor != nil {
-    //   logger.info("🎨 colorString is apple: \(colorString)")
-    //   return uiColor
-    // }
+    let uiColor = appleColorStringToColor(colorString)
+    if uiColor != nil {
+      logger.info("🎨 colorString is apple: \(colorString)")
+      return uiColor
+    }
 
     let hslColor = hslStringToColor(colorString)
     if hslColor != nil {
@@ -333,9 +333,9 @@ extension Color {
     let red = rgbColor.redComponent * 255
     let green = rgbColor.greenComponent * 255
     let blue = rgbColor.blueComponent * 255
-    let alpha = rgbColor.alphaComponent * 255
+    let alpha = rgbColor.alphaComponent
 
-    return "rgba(\(Int(red)), \(Int(green)), \(Int(blue)), \(Int(alpha)))"
+    return "rgba(\(Int(red)), \(Int(green)), \(Int(blue)), \(alpha))"
   }
 }
 

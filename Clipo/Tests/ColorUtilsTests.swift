@@ -50,6 +50,12 @@ final class ColorUtilsTests: XCTestCase {
       equals: Color(red: 1, green: 0, blue: 0, opacity: 1)
     )
 
+    // #01A03D -> RGB(1, 160, 61)
+    assertColor(
+      ColorUtils.hexStringToColor("#01A03D"),
+      equals: Color(red: 1.0 / 255.0, green: 160.0 / 255.0, blue: 61.0 / 255.0, opacity: 1)
+    )
+
     // RRGGBB without # is not supported
     XCTAssertNil(ColorUtils.hexStringToColor("00FF00"))
 

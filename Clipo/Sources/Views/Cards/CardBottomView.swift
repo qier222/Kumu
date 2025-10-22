@@ -43,7 +43,7 @@ struct CardBottomView: View {
           .frame(alignment: .leading)
 
         HStack {
-          Text(clipRecord.createdAt.relativeDescription(locale: Locale(identifier: "en_US")))
+          Text(clipRecord.createdAt.relativeDescription())
             .font(.system(size: 10, weight: .medium))
             .foregroundColor(.secondary)
             .frame(alignment: .leading)
