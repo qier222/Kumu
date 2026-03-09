@@ -5,6 +5,8 @@ public struct MainWindow: View {
   @Environment(AppState.self) private var appState
   private let logger = Logger(label: "com.getclipo.main-window")
   @Environment(\.openWindow) private var openWindow
+  private let cornerRadius: CGFloat = 26
+  private let borderLineWidth: CGFloat = 1
 
   public var body: some View {
     ClipRecordListView()
@@ -12,7 +14,11 @@ public struct MainWindow: View {
       .background(
         VisualEffectView(material: .menu, blendingMode: .behindWindow)
       )
-      .cornerRadius(26)
+      .overlay {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+          .stroke(.white.opacity(0.8), lineWidth: borderLineWidth)
+      }
+      .cornerRadius(cornerRadius)
       .onTapGesture {
         let mainWindowClickedMessage = Notifications.MainWindowClicked()
         NotificationCenter.default.post(mainWindowClickedMessage, subject: nil)
