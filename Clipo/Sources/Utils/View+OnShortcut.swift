@@ -44,9 +44,11 @@ struct KeyboardShortcut {
   let action: () -> Void
 
   func matches(_ event: NSEvent) -> Bool {
-    // 放宽修饰键判断：必须包含所需修饰键，允许额外无关修饰位存在
-    let eventMods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-    if !eventMods.isSuperset(of: modifiers) { return false }
+    // 仅比较核心快捷键修饰键，避免无修饰键监听误吞带 Command/Option/Control/Shift 的组合键。
+    let relevantModifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
+    let eventMods = event.modifierFlags.intersection(relevantModifiers)
+    let expectedMods = modifiers.intersection(relevantModifiers)
+    if eventMods != expectedMods { return false }
 
     let normalizedKey = key.trimmingCharacters(in: .whitespaces)
 
