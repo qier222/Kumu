@@ -339,7 +339,7 @@ private struct VerticalList: View {
   let records: [ClipRecord]
 
   var body: some View {
-    LazyVStack(spacing: 8) {
+    LazyVStack(spacing: UISizes.CardMargin) {
       ForEach(records, id: \.id) { record in
         CardView(clipRecord: record)
       }
