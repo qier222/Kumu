@@ -158,6 +158,7 @@ private struct ContentView: View {
         selectPreviousLineClipRecord(proxy: proxy, isHorizontal: isHorizontal)
       }
       .onShortcut("Enter") { pasteSelectedClipRecord() }
+      .onShortcut("Delete") { deleteSelectedClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
     }
     .onAppear {
       selectClipRecord(records.first)
@@ -187,17 +188,18 @@ private struct ContentView: View {
       from: currentIndex, to: previousIndex, proxy: proxy, isHorizontal: isHorizontal)
   }
 
-  private func selectNextClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
-    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+  private func selectNextClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) -> Bool {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return false }
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let nextIndex = currentIndex + 1
     if nextIndex >= records.count {
-      return
+      return false
     }
     let nextClipRecord = records[nextIndex]
     appState.selectClipRecord(nextClipRecord)
     handleCrossRowScrollIfNeeded(
       from: currentIndex, to: nextIndex, proxy: proxy, isHorizontal: isHorizontal)
+    return true
   }
 
   private func selectPreviousLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
@@ -253,6 +255,15 @@ private struct ContentView: View {
   private func pasteSelectedClipRecord() {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
     Services.shared.pasteService.paste(selectedClipRecord)
+  }
+
+  private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let hasNext = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+    if !hasNext {
+      selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+    }
+    Services.shared.clipRecordStorageService.deleteRecord(selectedClipRecord)
   }
 
   // MARK: - Cross-row scroll helpers
