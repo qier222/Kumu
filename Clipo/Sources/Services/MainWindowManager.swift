@@ -301,6 +301,10 @@ final class MainWindowManager {
     logger.info("🎯 已聚焦到粘贴目标应用")
   }
 
+  func getPasteTargetApp() -> NSRunningApplication? {
+    window?.getPasteTargetApp()
+  }
+
   /// 恢复窗口焦点
   func restoreKeyWindowAfterPaste() {
     window?.restoreKeyWindowAfterPaste()

@@ -40,6 +40,11 @@ class NonactivatingPanel: NSPanel {
     }
   }
 
+  /// 获取本次粘贴的目标应用
+  func getPasteTargetApp() -> NSRunningApplication? {
+    previousActiveAppBeforeShow
+  }
+
   /// 粘贴完成后恢复窗口焦点状态
   func restoreKeyWindowAfterPaste() {
     allowsKeyWindow = true

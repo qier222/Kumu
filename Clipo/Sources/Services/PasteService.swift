@@ -8,6 +8,8 @@ final class PasteService {
   private let logger = Logger(label: "com.getclipo.paste-service")
   weak var mainWindowManager: MainWindowManager?
   private let modelContext: ModelContext
+  private let activationCheckIntervalNs: UInt64 = 10_000_000
+  private let activationTimeoutNs: UInt64 = 300_000_000
 
   init(modelContext: ModelContext) {
     self.modelContext = modelContext
@@ -21,6 +23,8 @@ final class PasteService {
       return
     }
 
+    let targetApp = mainWindowManager?.getPasteTargetApp()
+
     // 禁用主窗口焦点用于粘贴并隐藏
     mainWindowManager?.disableKeyWindowForPaste()
     mainWindowManager?.hide()
@@ -29,12 +33,14 @@ final class PasteService {
     mainWindowManager?.focusOnPasteTargetApp()
 
     copyToPasteboard(record)
-    sendPasteKeyCommand()
 
-    // 粘贴完成后恢复窗口焦点状态
-    mainWindowManager?.restoreKeyWindowAfterPaste()
+    Task { @MainActor [weak self] in
+      guard let self = self else { return }
 
-    return
+      await self.waitForTargetAppToActivate(targetApp)
+      self.sendPasteKeyCommand()
+      self.mainWindowManager?.restoreKeyWindowAfterPaste()
+    }
   }
 
   func copyToPasteboard(_ record: ClipRecord) {
@@ -73,14 +79,9 @@ final class PasteService {
       }
     }
 
-    do {
-      try modelContext.transaction {
-        record.lastPasteAt = .now
-        record.pasteCount += 1
-      }
-      logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
-    } catch {
-      logger.error("❌ 更新粘贴统计失败: \(error)")
+    Task { @MainActor [weak self] in
+      guard let self = self else { return }
+      self.updatePasteStats(for: record)
     }
   }
 
@@ -240,9 +241,6 @@ final class PasteService {
   private func sendPasteKeyCommand() {
     logger.info("⌨️ 发送 Cmd+V 键盘事件")
 
-    // 添加延迟确保应用切换完成
-    usleep(100_000)  // 100ms，增加延迟确保应用切换完成
-
     // 再次确认目标应用是否活跃
     let (appName, _) = getCurrentActiveApp()
     if let appName = appName {
@@ -267,6 +265,45 @@ final class PasteService {
 
     logger.info("✅ 粘贴键盘事件已发送")
     return
+  }
+
+  @MainActor
+  private func updatePasteStats(for record: ClipRecord) {
+    do {
+      try modelContext.transaction {
+        record.lastPasteAt = .now
+        record.pasteCount += 1
+      }
+      logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
+    } catch {
+      logger.error("❌ 更新粘贴统计失败: \(error)")
+    }
+  }
+
+  @MainActor
+  private func waitForTargetAppToActivate(_ targetApp: NSRunningApplication?) async {
+    guard let targetApp = targetApp else {
+      logger.warning("⚠️ 未记录到粘贴目标应用，跳过激活确认")
+      return
+    }
+
+    let targetPID = targetApp.processIdentifier
+    let maxAttempts = Int(activationTimeoutNs / activationCheckIntervalNs)
+
+    for attempt in 0..<maxAttempts {
+      if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID {
+        logger.info("✅ 已确认目标应用激活: \(targetApp.localizedName ?? "Unknown")")
+        return
+      }
+
+      if attempt == 0 {
+        logger.info("⏳ 等待目标应用激活: \(targetApp.localizedName ?? "Unknown")")
+      }
+
+      try? await Task.sleep(nanoseconds: activationCheckIntervalNs)
+    }
+
+    logger.warning("⚠️ 等待目标应用激活超时，继续发送粘贴事件")
   }
 
   // 获取当前活跃应用信息

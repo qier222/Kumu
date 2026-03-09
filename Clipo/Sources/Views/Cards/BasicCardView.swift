@@ -4,8 +4,6 @@ struct BasicCardView<Content: View>: View {
   let clipRecord: ClipRecord
   let content: Content
   @State private var extraInfo: String? = nil
-  @State private var lastTapAt: Date? = nil
-  @State private var lastTapLocation: CGPoint? = nil
   @Environment(\.colorScheme) private var colorScheme
   @Environment(AppState.self) private var appState
 
@@ -32,7 +30,16 @@ struct BasicCardView<Content: View>: View {
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)
     }
-    .gesture(cardTapGesture)
+    .gesture(selectGesture)
+    .simultaneousGesture(doubleTapGesture)
+  }
+
+  private var doubleTapGesture: some Gesture {
+    TapGesture(count: 2)
+      .onEnded {
+      selectCard()
+      paste(clipRecord)
+      }
   }
 
   private func paste(_ record: ClipRecord) {
@@ -43,31 +50,10 @@ struct BasicCardView<Content: View>: View {
     appState.selectClipRecord(clipRecord)
   }
 
-  private var cardTapGesture: some Gesture {
+  private var selectGesture: some Gesture {
     DragGesture(minimumDistance: 0, coordinateSpace: .local)
-      .onEnded { value in
-        let now = Date()
-        let location = value.location
-
-        var isDoubleTap = false
-        if let lastAt = lastTapAt, let lastLocation = lastTapLocation {
-          if now.timeIntervalSince(lastAt) <= 0.3 {
-            let dx = location.x - lastLocation.x
-            let dy = location.y - lastLocation.y
-            if (dx * dx + dy * dy) <= (6 * 6) {
-              isDoubleTap = true
-            }
-          }
-        }
-
+      .onEnded { _ in
         selectCard()
-
-        if isDoubleTap {
-          paste(clipRecord)
-        }
-
-        lastTapAt = now
-        lastTapLocation = location
       }
   }
 }
