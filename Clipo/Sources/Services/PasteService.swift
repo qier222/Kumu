@@ -32,7 +32,11 @@ final class PasteService {
     // 聚焦到粘贴目标应用
     mainWindowManager?.focusOnPasteTargetApp()
 
-    copyToPasteboard(record)
+    guard copyToPasteboard(record) else {
+      logger.error("❌ 写入剪贴板失败，取消发送粘贴快捷键")
+      mainWindowManager?.restoreKeyWindowAfterPaste()
+      return
+    }
 
     Task { @MainActor [weak self] in
       guard let self = self else { return }
@@ -43,82 +47,102 @@ final class PasteService {
     }
   }
 
-  func copyToPasteboard(_ record: ClipRecord) {
+  @discardableResult
+  func copyToPasteboard(_ record: ClipRecord) -> Bool {
     guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
       logger.error("❌ 缺少辅助功能权限，无法执行复制操作")
-      return
+      return false
     }
 
+    let didCopy: Bool
     switch record.type {
     case .text, .color, .link:
       guard let text = record.text else {
         logger.error("❌ 该文本记录无内容，无法粘贴")
-        return
+        return false
       }
-      writeTextToPasteboard(text)
+      didCopy = writeTextToPasteboard(text)
     case .image:
       if let filePath = record.imageFilePath {
-        writeImageToPasteboard(filePath)
+        didCopy = writeImageToPasteboard(filePath)
       } else {
         logger.error("❌ 找不到图片数据，无法粘贴")
-        return
+        return false
       }
     case .files:
       if let paths = record.files?.map(\.path), !paths.isEmpty {
-        writeFilesToPasteboard(paths)
+        didCopy = writeFilesToPasteboard(paths)
       } else {
         logger.error("❌ 找不到文件路径，无法粘贴")
-        return
+        return false
       }
     case .richText:
       if let richText = record.richText {
-        writeRichTextToPasteboard(richText, format: record.richTextFormat ?? .rtf)
+        didCopy = writeRichTextToPasteboard(richText, format: record.richTextFormat ?? .rtf)
       } else {
         logger.error("❌ 找不到富文本数据，无法粘贴")
-        return
+        return false
       }
+    }
+
+    guard didCopy else {
+      return false
     }
 
     Task { @MainActor [weak self] in
       guard let self = self else { return }
       self.updatePasteStats(for: record)
     }
+
+    return true
   }
 
   // 粘贴文本内容到当前活跃的应用
-  private func writeTextToPasteboard(_ text: String) {
+  private func writeTextToPasteboard(_ text: String) -> Bool {
     logger.info("📝 开始复制文本内容到剪贴板")
 
     // 将文本设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
-    pasteboard.setString(text, forType: .string)
+    let success = pasteboard.setString(text, forType: .string)
+
+    guard success else {
+      logger.error("❌ 写入文本到剪贴板失败")
+      return false
+    }
 
     PasteboardMarker.mark(pasteboard)
+    return true
   }
 
   // 粘贴图片内容到当前活跃的应用
-  private func writeImageToPasteboard(_ filePath: String) {
+  private func writeImageToPasteboard(_ filePath: String) -> Bool {
     logger.info("🖼️ 开始粘贴图片内容...")
 
     let image = NSImage(contentsOfFile: filePath)
     guard let image = image else {
       logger.error("❌ 无法从文件路径获取图片: \(filePath)")
       // TODO: 要给用户提示文件无法读取了
-      return
+      return false
     }
 
     // 将图片设置到剪贴板
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
 
-    pasteboard.writeObjects([image])
+    let success = pasteboard.writeObjects([image])
+    guard success else {
+      logger.error("❌ 写入图片到剪贴板失败")
+      return false
+    }
+
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
+    return true
   }
 
   // 粘贴富文本内容到当前活跃的应用
-  private func writeRichTextToPasteboard(_ richText: String, format: RichTextFormat) {
+  private func writeRichTextToPasteboard(_ richText: String, format: RichTextFormat) -> Bool {
     logger.info("📄 开始粘贴富文本内容，格式: \(format)")
 
     // 将富文本设置到剪贴板
@@ -131,7 +155,7 @@ final class PasteService {
       // RTF 格式：直接使用 setData 方法
       guard let rtfData = richText.data(using: .utf8) else {
         logger.error("❌ 无法将 RTF 字符串转换为 UTF-8 数据")
-        return
+        return false
       }
       success = pasteboard.setData(rtfData, forType: .rtf)
       if success {
@@ -143,7 +167,7 @@ final class PasteService {
       // HTML 格式：转换为 NSAttributedString 然后使用 writeObjects
       guard let htmlData = richText.data(using: .utf8) else {
         logger.error("❌ 无法将 HTML 字符串转换为 UTF-8 数据")
-        return
+        return false
       }
 
       // 尝试将 HTML 数据转换为 NSAttributedString
@@ -181,15 +205,16 @@ final class PasteService {
 
     if !success {
       logger.error("❌ 富文本粘贴设置失败")
-      return
+      return false
     }
 
     // 添加内部标记，供监控跳过
     PasteboardMarker.mark(pasteboard)
+    return true
   }
 
   // 粘贴文件路径到当前活跃的应用
-  private func writeFilesToPasteboard(_ filePaths: [String]) {
+  private func writeFilesToPasteboard(_ filePaths: [String]) -> Bool {
     logger.info("📁 开始粘贴文件内容，文件数量: \(filePaths.count)")
 
     // 验证文件是否存在
@@ -200,7 +225,7 @@ final class PasteService {
 
     guard !existingFiles.isEmpty else {
       logger.error("❌ 没有有效的文件可以粘贴")
-      return
+      return false
     }
 
     if existingFiles.count != filePaths.count {
@@ -227,7 +252,7 @@ final class PasteService {
         logger.info("✅ 备用方法成功：将文件路径作为文本写入剪贴板")
       } else {
         logger.error("❌ 备用方法也失败：无法将文件路径写入剪贴板")
-        return
+        return false
       }
     }
 
@@ -235,6 +260,7 @@ final class PasteService {
     PasteboardMarker.mark(pasteboard)
 
     logger.info("📁 文件粘贴设置完成")
+    return true
   }
 
   // 发送 Cmd+V 键盘事件
