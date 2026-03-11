@@ -13,10 +13,8 @@ struct BasicCardView<Content: View>: View {
   }
 
   var body: some View {
-
     let isSelected = clipRecord.id == appState.selectedClipRecord?.id
-
-    ZStack(alignment: .topLeading) {
+    let baseCard = ZStack(alignment: .topLeading) {
       content
     }
     .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height, alignment: .topLeading)
@@ -27,33 +25,39 @@ struct BasicCardView<Content: View>: View {
       RoundedRectangle(cornerRadius: 20)
         .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
     )
+    .contentShape(RoundedRectangle(cornerRadius: 20))
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)
     }
-    .gesture(selectGesture)
+    .onTapGesture {
+      selectCard()
+    }
     .simultaneousGesture(doubleTapGesture)
+
+    if let dragItemProvider = ClipRecordDragItemProvider.make(for: clipRecord) {
+      baseCard.onDrag {
+        selectCard()
+        Services.shared.mainWindowManager.beginClipRecordDragMonitoring()
+        return dragItemProvider
+      }
+    } else {
+      baseCard
+    }
   }
 
   private var doubleTapGesture: some Gesture {
     TapGesture(count: 2)
       .onEnded {
-      selectCard()
-      paste(clipRecord)
+        selectCard()
+        paste(clipRecord)
       }
   }
 
   private func paste(_ record: ClipRecord) {
-    _ = Services.shared.pasteService.paste(record)
+    Services.shared.pasteService.paste(record)
   }
 
   private func selectCard() {
     appState.selectClipRecord(clipRecord)
-  }
-
-  private var selectGesture: some Gesture {
-    DragGesture(minimumDistance: 0, coordinateSpace: .local)
-      .onEnded { _ in
-        selectCard()
-      }
   }
 }

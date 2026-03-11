@@ -10,6 +10,8 @@ final class MainWindowManager {
   let logger = Logger(label: "com.getclipo.main-window.manager")
   private var panelDockEdge: PanelDockEdge = Defaults[.panelDockEdge]
   private var defaultsObserver: Task<Void, Never>?
+  private var clipRecordDragMonitorTimer: Timer?
+  private let clipRecordDragMonitorInterval: TimeInterval = 0.05
 
   var isMainWindowVisible: Bool = false
   var window: NonactivatingPanel?
@@ -149,6 +151,8 @@ final class MainWindowManager {
   }
 
   func show(animated: Bool = true) {
+    stopClipRecordDragMonitoring()
+
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法显示")
       return
@@ -219,6 +223,8 @@ final class MainWindowManager {
   }
 
   func hide(animated: Bool = true) {
+    stopClipRecordDragMonitoring()
+
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法隐藏")
       return
@@ -311,6 +317,21 @@ final class MainWindowManager {
     logger.info("🔑 已恢复主窗口焦点")
   }
 
+  func beginClipRecordDragMonitoring() {
+    stopClipRecordDragMonitoring()
+
+    guard let window, window.isVisible else { return }
+
+    let timer = Timer(
+      timeInterval: clipRecordDragMonitorInterval,
+      repeats: true
+    ) { [weak self] _ in
+      self?.handleClipRecordDragTick()
+    }
+    clipRecordDragMonitorTimer = timer
+    RunLoop.main.add(timer, forMode: .common)
+  }
+
   private func setupDefaultsObserver() {
     defaultsObserver = Task {
       for await value in Defaults.updates(.panelDockEdge) {
@@ -333,6 +354,31 @@ final class MainWindowManager {
   }
 
   deinit {
+    clipRecordDragMonitorTimer?.invalidate()
     defaultsObserver?.cancel()
+  }
+
+  private func handleClipRecordDragTick() {
+    guard let window, window.isVisible else {
+      stopClipRecordDragMonitoring()
+      return
+    }
+
+    if NSEvent.pressedMouseButtons == 0 {
+      stopClipRecordDragMonitoring()
+      return
+    }
+
+    let mouseLocation = NSEvent.mouseLocation
+    guard !window.frame.contains(mouseLocation) else { return }
+
+    logger.info("🫥 ClipRecord 已拖出主面板范围，隐藏主面板")
+    stopClipRecordDragMonitoring()
+    hide(animated: false)
+  }
+
+  private func stopClipRecordDragMonitoring() {
+    clipRecordDragMonitorTimer?.invalidate()
+    clipRecordDragMonitorTimer = nil
   }
 }
