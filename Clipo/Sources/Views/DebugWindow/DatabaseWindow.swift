@@ -7,7 +7,12 @@ public struct DatabaseWindow: View {
   @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   var clipRecords: [ClipRecord]
-  @Query(sort: \ClipSpace.createdAt, order: .reverse)
+  @Query(
+    sort: [
+      SortDescriptor(\ClipSpace.sortOrder, order: .reverse),
+      SortDescriptor(\ClipSpace.createdAt, order: .reverse),
+    ]
+  )
   var clipFolders: [ClipSpace]
   @Query(sort: \FileRecord.createdAt, order: .reverse)
   var fileRecords: [FileRecord]

@@ -3,7 +3,12 @@ import SwiftUI
 
 struct CardContextMenu: View {
   let clipRecord: ClipRecord
-  @Query(sort: \ClipSpace.createdAt, order: .forward) private var spaces: [ClipSpace]
+  @Query(
+    sort: [
+      SortDescriptor(\ClipSpace.sortOrder, order: .forward),
+      SortDescriptor(\ClipSpace.createdAt, order: .forward),
+    ]
+  ) private var spaces: [ClipSpace]
 
   var body: some View {
     Group {

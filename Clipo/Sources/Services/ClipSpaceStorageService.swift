@@ -5,6 +5,7 @@ import SwiftData
 actor ClipSpaceStorageService {
   private let modelContainer: ModelContainer
   private let logger = Logger(label: "com.getclipo.clip-space-storage-service")
+  private let sortSpacing: Double = 1_000
 
   init(modelContainer: ModelContainer) {
     self.modelContainer = modelContainer
@@ -23,9 +24,16 @@ actor ClipSpaceStorageService {
       internalName = String(localized: "general.untitled")
     }
 
-    let space = ClipSpace(name: internalName, icon: internalIcon, iconType: iconType)
     do {
       let modelContext = ModelContext(modelContainer)
+      let spaces = try fetchSpaces(in: modelContext)
+      let nextSortOrder = (spaces.map(\.sortOrder).max() ?? 0) + sortSpacing
+      let space = ClipSpace(
+        name: internalName,
+        icon: internalIcon,
+        iconType: iconType,
+        sortOrder: nextSortOrder
+      )
       try modelContext.transaction {
         modelContext.insert(space)
       }
@@ -107,11 +115,78 @@ actor ClipSpaceStorageService {
     }
   }
 
+  func normalizeSpaceSortOrders() async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      let spaces = try fetchSpaces(in: modelContext)
+      let sortedSpaces = spaces.sorted {
+        let lhsSortOrder = $0.sortOrder == 0
+          ? $0.createdAt.timeIntervalSinceReferenceDate
+          : $0.sortOrder
+        let rhsSortOrder = $1.sortOrder == 0
+          ? $1.createdAt.timeIntervalSinceReferenceDate
+          : $1.sortOrder
+        if lhsSortOrder == rhsSortOrder {
+          return $0.createdAt < $1.createdAt
+        }
+        return lhsSortOrder < rhsSortOrder
+      }
+      var requiresUpdate = false
+
+      for (index, space) in sortedSpaces.enumerated() {
+        let expectedSortOrder = Double(index + 1) * sortSpacing
+        if space.sortOrder != expectedSortOrder {
+          requiresUpdate = true
+          break
+        }
+      }
+
+      guard requiresUpdate else { return }
+
+      try modelContext.transaction {
+        for (index, space) in sortedSpaces.enumerated() {
+          space.sortOrder = Double(index + 1) * sortSpacing
+        }
+      }
+    } catch {
+      logger.error("❌ normalizeSpaceSortOrders 失败: \(error)")
+    }
+  }
+
+  func reorderSpaces(idsInOrder: [UUID]) async {
+    guard !idsInOrder.isEmpty else { return }
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      let spaces = try fetchSpaces(in: modelContext)
+      let spaceMap = Dictionary(uniqueKeysWithValues: spaces.map { ($0.id, $0) })
+
+      try modelContext.transaction {
+        for (index, id) in idsInOrder.enumerated() {
+          guard let space = spaceMap[id] else { continue }
+          space.sortOrder = Double(index + 1) * sortSpacing
+        }
+      }
+    } catch {
+      logger.error("❌ reorderSpaces 失败: \(error)")
+    }
+  }
+
   private func fetchSpace(id: UUID, in modelContext: ModelContext) throws -> ClipSpace? {
     let descriptor = FetchDescriptor<ClipSpace>(
       predicate: #Predicate { $0.id == id }
     )
     return try modelContext.fetch(descriptor).first
+  }
+
+  private func fetchSpaces(in modelContext: ModelContext) throws -> [ClipSpace] {
+    let descriptor = FetchDescriptor<ClipSpace>(
+      sortBy: [
+        SortDescriptor(\.sortOrder, order: .forward),
+        SortDescriptor(\.createdAt, order: .forward),
+      ]
+    )
+    return try modelContext.fetch(descriptor)
   }
 
   private func fetchRecord(id: UUID, in modelContext: ModelContext) throws -> ClipRecord? {

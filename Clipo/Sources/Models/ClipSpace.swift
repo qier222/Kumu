@@ -7,16 +7,19 @@ final class ClipSpace {
   var name: String
   var icon: String
   var iconType: IconType
+  var sortOrder: Double
   var createdAt: Date
 
   init(
     id: UUID = UUID(), name: String, icon: String = "", iconType: IconType = .emoji,
+    sortOrder: Double? = nil,
     createdAt: Date = .now
   ) {
     self.id = id
     self.name = name
     self.icon = icon
     self.iconType = iconType
+    self.sortOrder = sortOrder ?? createdAt.timeIntervalSinceReferenceDate
     self.createdAt = createdAt
   }
 }

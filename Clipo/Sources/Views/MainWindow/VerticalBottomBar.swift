@@ -4,7 +4,12 @@ import SwiftUI
 
 public struct VerticalBottomBar: View {
   @Environment(AppState.self) private var appState
-  @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
+  @Query(
+    sort: [
+      SortDescriptor(\ClipSpace.sortOrder, order: .forward),
+      SortDescriptor(\ClipSpace.createdAt, order: .forward),
+    ]
+  ) private var availableSpaces: [ClipSpace]
   @State private var isPanelVisible = false
   @State private var isCreateSpacePanelVisible = false
   @State private var newSpaceName = ""

@@ -1,12 +1,6 @@
-import Logging
-import SwiftData
 import SwiftUI
 
 public struct HorizontalToolbar: View {
-  private let logger = Logger(label: "com.getclipo.horizontal-bottom-bar")
-  @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
-  @Environment(AppState.self) private var appState
-
   public init() {}
 
   public var body: some View {
