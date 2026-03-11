@@ -17,7 +17,6 @@ final class PasteboardMonitor {
 
   private var monitoringTask: Task<Void, Never>?
   private var lastChangeCount: Int = NSPasteboard.general.changeCount
-  private let modelContext: ModelContext
   private let logger = Logger(label: "com.getclipo.pasteboard-monitor")
   weak var ignoreAppsService: IgnoreAppsService?
   weak var clipRecordStorageService: ClipRecordStorageService?
@@ -25,9 +24,7 @@ final class PasteboardMonitor {
 
   var isMonitoring: Bool = false
 
-  init(modelContext: ModelContext) {
-    self.modelContext = modelContext
-  }
+  init() {}
 
   func startMonitoring(interval: TimeInterval = 0.5) {
     guard !isMonitoring else {
@@ -85,7 +82,10 @@ final class PasteboardMonitor {
     logger.info("📄 检测到剪贴板变化: \(lastChangeCount) -> \(currentChangeCount)")
     lastChangeCount = currentChangeCount
 
-    guard let snapshot = await MainActor.run(body: makeSnapshot) else {
+    guard let snapshot = await MainActor.run(
+      resultType: PasteboardSnapshot?.self,
+      body: { makeSnapshot() }
+    ) else {
       return
     }
 
@@ -185,22 +185,14 @@ final class PasteboardMonitor {
     }
 
     logger.info("🖼️ 检测到图片数据，保存为图片")
-    guard let image = NSImage(data: imageData) else {
+    guard NSImage(data: imageData) != nil else {
       logger.error("❌ 无法创建 NSImage 对象")
       return false
     }
 
-    return await MainActor.run { [weak self] in
-      guard let self = self else { return false }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return false
-      }
-
-      self.soundEffectService?.playCopySoundEffect()
-      clipRecordStorageService.addImage(source: snapshot.source, imageInput: .image(image))
-      return true
-    }
+    soundEffectService?.playCopySoundEffect()
+    await clipRecordStorageService?.addImage(source: snapshot.source, imageInput: .imageData(imageData))
+    return true
   }
 
   private func saveFile(from snapshot: PasteboardSnapshot) async -> Bool {
@@ -218,46 +210,26 @@ final class PasteboardMonitor {
       let filePath = snapshot.files[0].path()
       let decodedFilePath = filePath.removingPercentEncoding ?? filePath
       logger.info("🖼️ 检测到单个图片文件，保存为图片")
-      return await MainActor.run { [weak self] in
-        guard let self = self else { return false }
-        guard let clipRecordStorageService = self.clipRecordStorageService else {
-          self.logger.error("❌ clipRecordStorageService 服务未初始化")
-          return false
-        }
-
-        self.soundEffectService?.playCopySoundEffect()
-        clipRecordStorageService.addImage(
-          source: snapshot.source, imageInput: .filePath(decodedFilePath))
-        return true
-      }
+      soundEffectService?.playCopySoundEffect()
+      await clipRecordStorageService?.addImage(
+        source: snapshot.source, imageInput: .filePath(decodedFilePath))
+      return true
     }
 
     logger.info("💼 检测到 \(fileCount) 个文件")
-    return await MainActor.run { [weak self] in
-      guard let self = self else { return false }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return false
-      }
-
-      self.soundEffectService?.playCopySoundEffect()
-      clipRecordStorageService.addFiles(source: snapshot.source, files: snapshot.files)
-      return true
-    }
+    soundEffectService?.playCopySoundEffect()
+    await clipRecordStorageService?.addFiles(source: snapshot.source, files: snapshot.files)
+    return true
   }
 
   private func saveText(_ text: String, source: ClipRecordSource) async -> UUID? {
-    await MainActor.run { [weak self] in
-      guard let self = self else { return nil }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return nil
-      }
-
-      self.soundEffectService?.playCopySoundEffect()
-      let clipRecord = clipRecordStorageService.addText(source: source, text: text)
-      return clipRecord?.id
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
+      return nil
     }
+
+    soundEffectService?.playCopySoundEffect()
+    return await clipRecordStorageService.addText(source: source, text: text)
   }
 
   private func convertClipRecordToColorIfNeeded(recordID: UUID, text: String) async -> Bool {
@@ -268,25 +240,12 @@ final class PasteboardMonitor {
     }
 
     let colorString = color.toRGBAString()
-    return await MainActor.run { [weak self] in
-      guard let self = self else { return false }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return false
-      }
-
-      do {
-        try clipRecordStorageService.updateRecord(id: recordID) { record in
-          record.type = .color
-          record.color = colorString
-        }
-        self.logger.info("✅ 更新颜色成功: \(colorString)")
-        return true
-      } catch {
-        self.logger.error("❌ 更新颜色失败: \(error)")
-        return false
-      }
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
+      return false
     }
+
+    return await clipRecordStorageService.updateRecordToColor(id: recordID, color: colorString)
   }
 
   private func convertClipRecordToLinkIfNeeded(recordID: UUID, text: String) async -> Bool {
@@ -307,29 +266,23 @@ final class PasteboardMonitor {
       meta = await MetadataSpiderWebView.getWebpageMetaViaWebview(
         url: url.absoluteString, timeout: 10)
     }
-    logger.info("🌐 获取到 meta 信息: \(meta)")
+    logger.info("🌐 获取到 meta 信息: \(String(describing: meta))")
 
-    return await MainActor.run { [weak self] in
-      guard let self = self else { return false }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return false
-      }
-
-      do {
-        try clipRecordStorageService.updateRecord(id: recordID) { record in
-          record.type = .link
-          record.linkTitle = meta?.title
-          record.linkImage = self.resizeOGImage(meta?.image)
-          record.linkFavicon = meta?.favicon
-        }
-        self.logger.info("✅  更新链接成功: \(url.absoluteString)")
-        return true
-      } catch {
-        self.logger.error("❌  更新链接失败: \(error)")
-        return false
-      }
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
+      return false
     }
+
+    let metadata = LinkMetadataUpdate(
+      title: meta?.title,
+      image: resizeOGImage(meta?.image),
+      favicon: meta?.favicon
+    )
+    let updated = await clipRecordStorageService.updateRecordToLink(id: recordID, metadata: metadata)
+    if updated {
+      logger.info("✅ 更新链接成功: \(url.absoluteString)")
+    }
+    return updated
   }
 
   private func convertClipRecordToRichTextIfNeeded(
@@ -342,26 +295,16 @@ final class PasteboardMonitor {
       return false
     }
 
-    return await MainActor.run { [weak self] in
-      guard let self = self else { return false }
-      guard let clipRecordStorageService = self.clipRecordStorageService else {
-        self.logger.error("❌ clipRecordStorageService 服务未初始化")
-        return false
-      }
-
-      do {
-        try clipRecordStorageService.updateRecord(id: recordID) { record in
-          record.type = .richText
-          record.richText = richText
-          record.richTextFormat = format
-        }
-        self.logger.info("✅ 更新富文本成功")
-        return true
-      } catch {
-        self.logger.error("❌ 更新富文本失败: \(error)")
-        return false
-      }
+    guard let clipRecordStorageService = clipRecordStorageService else {
+      logger.error("❌ clipRecordStorageService 服务未初始化")
+      return false
     }
+
+    return await clipRecordStorageService.updateRecordToRichText(
+      id: recordID,
+      richText: richText,
+      format: format
+    )
   }
 
   private func resizeOGImage(_ imageData: Data?) -> Data? {

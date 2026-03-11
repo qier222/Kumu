@@ -1,4 +1,3 @@
-import AppKit
 import Defaults
 import Foundation
 import Logging
@@ -6,21 +5,21 @@ import SwiftData
 
 struct SeedDataService {
   private let logger = Logger(label: "com.getclipo.seed-data-service")
-  let modelContext: ModelContext
+  private let modelContainer: ModelContainer
 
-  init(modelContext: ModelContext) {
-    self.modelContext = modelContext
+  init(modelContainer: ModelContainer) {
+    self.modelContainer = modelContainer
   }
 
-  func seedIfNeeded() {
+  func seedIfNeeded() async {
     if Defaults[.hasSeededSampleData] {
       logger.info("🧪 Seed skipped: already seeded")
       return
     }
 
     do {
+      let modelContext = ModelContext(modelContainer)
       try modelContext.transaction {
-        // Create a demo space
         let examplesSpace = ClipSpace(name: "Quick Start", icon: "🚀", iconType: .emoji)
         modelContext.insert(examplesSpace)
 

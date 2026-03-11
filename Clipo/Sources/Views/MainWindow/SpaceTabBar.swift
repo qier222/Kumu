@@ -4,6 +4,7 @@ import SwiftData
 import SwiftUI
 
 public struct SpaceTabBar: View {
+  @Environment(\.modelContext) private var modelContext
   @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
   @Environment(AppState.self) private var appState
   @State private var editingSpaceId: UUID?
@@ -35,11 +36,12 @@ public struct SpaceTabBar: View {
       .frame(maxHeight: 36, alignment: .leading)
       .glassEffect(.regular, in: .capsule)
 
-      NewSpaceButton(onSpaceCreated: { newSpace in
-        // 选择新创建的 space
-        appState.selectClipSpace(newSpace)
-        // 让新 space 进入编辑状态
-        editingSpaceId = newSpace.id
+      NewSpaceButton(onSpaceCreated: { newSpaceID in
+        Task { @MainActor in
+          guard let newSpace = await fetchSpaceAfterInsert(id: newSpaceID) else { return }
+          appState.selectClipSpace(newSpace)
+          editingSpaceId = newSpace.id
+        }
       })
     }
     .frame(width: .infinity, alignment: .leading)
@@ -111,6 +113,20 @@ public struct SpaceTabBar: View {
     let target = spaces[prevIndex]
     appState.selectClipSpace(target)
     appState.exitSearchMode()
+  }
+
+  @MainActor
+  private func fetchSpaceAfterInsert(id: UUID) async -> ClipSpace? {
+    let descriptor = FetchDescriptor<ClipSpace>(
+      predicate: #Predicate { $0.id == id }
+    )
+    for _ in 0..<10 {
+      if let space = try? modelContext.fetch(descriptor).first {
+        return space
+      }
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    return nil
   }
 }
 
@@ -328,8 +344,11 @@ private struct SpaceNameView: View {
       guard !newName.isEmpty else {
         return
       }
-      space.name = newName
-      Services.shared.clipSpaceStorageService.updateSpace(space: space)
+      let spaceID = space.id
+      let updatedName = newName
+      Task {
+        await Services.shared.clipSpaceStorageService.updateSpace(id: spaceID, name: updatedName)
+      }
     }
   }
 
@@ -374,9 +393,14 @@ private struct SpaceIconView: View {
   }
 
   private func updateIcon(with emoji: String) {
-    space.icon = emoji
-    space.iconType = .emoji
-    Services.shared.clipSpaceStorageService.updateSpace(space: space)
+    let spaceID = space.id
+    Task {
+      await Services.shared.clipSpaceStorageService.updateSpace(
+        id: spaceID,
+        icon: emoji,
+        iconType: .emoji
+      )
+    }
   }
 }
 
@@ -391,7 +415,9 @@ private struct SpaceTabItemContextMenu: View {
       if space.id == historyClipSpace.id {
         Button(String(localized: "menu.erase_history")) {
           // TODO: 清空剪贴板历史记录前需要用户确认
-          Services.shared.clipRecordStorageService.eraseHistory()
+          Task {
+            await Services.shared.clipRecordStorageService.eraseHistory()
+          }
         }
       } else {
         Divider()
@@ -399,7 +425,10 @@ private struct SpaceTabItemContextMenu: View {
         Button(String(localized: "menu.change_emoji")) { onChooseEmoji() }
         Divider()
         Button(role: .destructive) {
-          Services.shared.clipSpaceStorageService.deleteSpace(space: space)
+          let spaceID = space.id
+          Task {
+            await Services.shared.clipSpaceStorageService.deleteSpace(id: spaceID)
+          }
           if space.id == appState.selectedClipSpace.id {
             appState.selectClipSpace(historyClipSpace)
           }
@@ -412,14 +441,20 @@ private struct SpaceTabItemContextMenu: View {
 }
 
 private struct NewSpaceButton: View {
-  let onSpaceCreated: (ClipSpace) -> Void
+  let onSpaceCreated: (UUID) -> Void
 
   public var body: some View {
     Button(
       action: {
-        withAnimation(.easeInOut(duration: 0.2)) {
-          let newSpace = Services.shared.clipSpaceStorageService.createSpace()
-          onSpaceCreated(newSpace)
+        Task {
+          guard let newSpaceID = await Services.shared.clipSpaceStorageService.createSpace() else {
+            return
+          }
+          await MainActor.run {
+            withAnimation(.easeInOut(duration: 0.2)) {
+              onSpaceCreated(newSpaceID)
+            }
+          }
         }
       },
       label: {

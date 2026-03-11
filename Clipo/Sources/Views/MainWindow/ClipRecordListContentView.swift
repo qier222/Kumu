@@ -259,11 +259,14 @@ private struct ContentView: View {
 
   private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let recordID = selectedClipRecord.id
     let hasNext = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal)
     if !hasNext {
       selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
     }
-    Services.shared.clipRecordStorageService.deleteRecord(selectedClipRecord)
+    Task {
+      await Services.shared.clipRecordStorageService.deleteRecord(id: recordID)
+    }
   }
 
   // MARK: - Cross-row scroll helpers

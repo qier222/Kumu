@@ -9,7 +9,7 @@ struct CardContextMenu: View {
     Group {
       // 复制和粘贴
       Button {
-        _ = Services.shared.pasteService.paste(clipRecord)
+        Services.shared.pasteService.paste(clipRecord)
       } label: {
         Label(String(localized: "menu.paste"), systemImage: "document.on.clipboard")
       }
@@ -38,7 +38,10 @@ struct CardContextMenu: View {
 
       // 增删查改
       Button(role: .destructive) {
-        Services.shared.clipRecordStorageService.deleteRecord(clipRecord)
+        let recordID = clipRecord.id
+        Task {
+          await Services.shared.clipRecordStorageService.deleteRecord(id: recordID)
+        }
       } label: {
         Label(String(localized: "menu.delete"), systemImage: "trash")
       }
@@ -49,8 +52,14 @@ struct CardContextMenu: View {
       Menu {
         ForEach(spaces, id: \.id) { space in
           Button {
-            Services.shared.clipSpaceStorageService.moveRecordToSpace(
-              record: clipRecord, space: space)
+            let recordID = clipRecord.id
+            let spaceID = space.id
+            Task {
+              await Services.shared.clipSpaceStorageService.moveRecordToSpace(
+                recordID: recordID,
+                spaceID: spaceID
+              )
+            }
           } label: {
             if clipRecord.space?.id == space.id {
               Image(systemName: "checkmark")
@@ -62,9 +71,16 @@ struct CardContextMenu: View {
         Divider()
 
         Button {
-          let newSpace = Services.shared.clipSpaceStorageService.createSpace()
-          Services.shared.clipSpaceStorageService.moveRecordToSpace(
-            record: clipRecord, space: newSpace)
+          let recordID = clipRecord.id
+          Task {
+            guard let newSpaceID = await Services.shared.clipSpaceStorageService.createSpace() else {
+              return
+            }
+            await Services.shared.clipSpaceStorageService.moveRecordToSpace(
+              recordID: recordID,
+              spaceID: newSpaceID
+            )
+          }
         } label: {
           Label(String(localized: "menu.new_space"), systemImage: "plus")
         }

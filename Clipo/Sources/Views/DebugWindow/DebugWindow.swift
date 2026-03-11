@@ -64,7 +64,9 @@ public struct DebugWindow: View {
               .checkAccessibilityPermission()
           }
           Button("清空剪贴板历史记录") {
-            Services.shared.clipRecordStorageService.clear()
+            Task {
+              await Services.shared.clipRecordStorageService.clear()
+            }
           }
           Button("清空 UserDefaults") {
             Defaults.removeAll()

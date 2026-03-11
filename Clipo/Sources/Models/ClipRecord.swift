@@ -91,7 +91,7 @@ final class ClipRecord {
   }
 }
 
-enum ClipRecordType: String, Codable {
+enum ClipRecordType: String, Codable, Sendable {
   case text
   case image
   case files
@@ -100,12 +100,12 @@ enum ClipRecordType: String, Codable {
   case link
 }
 
-enum RichTextFormat: String, Codable {
+enum RichTextFormat: String, Codable, Sendable {
   case rtf
   case html
 }
 
-enum ColorFormat: String, Codable {
+enum ColorFormat: String, Codable, Sendable {
   case hex
   case rgb
   case hsl
@@ -117,7 +117,7 @@ enum ColorFormat: String, Codable {
   case oklch
 }
 
-enum ImageFormat: String, Codable {
+enum ImageFormat: String, Codable, Sendable {
   case png
   case jpg
   case jpeg

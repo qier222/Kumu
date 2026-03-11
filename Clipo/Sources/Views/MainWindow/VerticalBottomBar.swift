@@ -3,7 +3,6 @@ import SwiftData
 import SwiftUI
 
 public struct VerticalBottomBar: View {
-  @Environment(\.modelContext) private var modelContext
   @Environment(AppState.self) private var appState
   @Query(sort: \ClipSpace.createdAt, order: .forward) private var availableSpaces: [ClipSpace]
   @State private var isPanelVisible = false
@@ -147,23 +146,20 @@ public struct VerticalBottomBar: View {
 
     logger.info("➕ 开始创建新的 Space: \(trimmedName)")
 
-    let newSpace = ClipSpace(name: trimmedName)
-
-    do {
-      try modelContext.transaction {
-        modelContext.insert(newSpace)
+    Task {
+      guard await Services.shared.clipSpaceStorageService.createSpace(name: trimmedName) != nil else {
+        logger.error("❌ 创建 Space 失败")
+        return
       }
 
       logger.info("✅ 成功创建新的 Space: \(trimmedName)")
 
-      // 重置状态
-      withAnimation(.easeInOut(duration: 0.2)) {
-        isCreateSpacePanelVisible = false
-        newSpaceName = ""
+      await MainActor.run {
+        withAnimation(.easeInOut(duration: 0.2)) {
+          isCreateSpacePanelVisible = false
+          newSpaceName = ""
+        }
       }
-
-    } catch {
-      logger.error("❌ 创建 Space 失败: \(error)")
     }
   }
 }

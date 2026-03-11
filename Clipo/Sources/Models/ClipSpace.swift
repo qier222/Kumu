@@ -21,7 +21,7 @@ final class ClipSpace {
   }
 }
 
-enum IconType: String, Codable {
+enum IconType: String, Codable, Sendable {
   case symbol
   case emoji
 }

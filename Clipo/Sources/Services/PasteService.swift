@@ -7,13 +7,10 @@ import SwiftData
 final class PasteService {
   private let logger = Logger(label: "com.getclipo.paste-service")
   weak var mainWindowManager: MainWindowManager?
-  private let modelContext: ModelContext
   private let activationCheckIntervalNs: UInt64 = 10_000_000
   private let activationTimeoutNs: UInt64 = 300_000_000
 
-  init(modelContext: ModelContext) {
-    self.modelContext = modelContext
-  }
+  init() {}
 
   // 统一对外粘贴入口
   func paste(_ record: ClipRecord) {
@@ -89,9 +86,8 @@ final class PasteService {
       return false
     }
 
-    Task { @MainActor [weak self] in
-      guard let self = self else { return }
-      self.updatePasteStats(for: record)
+    Task {
+      await Services.shared.clipRecordStorageService.incrementPasteStats(recordID: record.id)
     }
 
     return true
@@ -292,20 +288,6 @@ final class PasteService {
     logger.info("✅ 粘贴键盘事件已发送")
     return
   }
-
-  @MainActor
-  private func updatePasteStats(for record: ClipRecord) {
-    do {
-      try modelContext.transaction {
-        record.lastPasteAt = .now
-        record.pasteCount += 1
-      }
-      logger.info("🧾 已更新粘贴统计: pasteCount=\(record.pasteCount), lastPasteAt=\(record.lastPasteAt)")
-    } catch {
-      logger.error("❌ 更新粘贴统计失败: \(error)")
-    }
-  }
-
   @MainActor
   private func waitForTargetAppToActivate(_ targetApp: NSRunningApplication?) async {
     guard let targetApp = targetApp else {
