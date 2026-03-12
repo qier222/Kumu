@@ -173,9 +173,8 @@ final class MainWindowManager {
 
     window.orderFront(nil)
 
-    // 自动聚焦到 MainWindow
+    // 仅让面板自身接收键盘事件，避免把 Clipo 整个应用抢到前台
     window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
 
     isMainWindowVisible = true
 
