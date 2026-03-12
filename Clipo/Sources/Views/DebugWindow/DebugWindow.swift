@@ -10,6 +10,7 @@ public struct DebugWindow: View {
   @Query(sort: \ClipRecord.createdAt, order: .reverse)
   private var items: [ClipRecord]
   @State private var accessibilityStatus: Bool?
+  @State private var frontmostApplicationDescription: String = Self.makeFrontmostApplicationDescription()
   @State private var languageService: LanguageService = Services.shared.languageService
   private let logger = Logger(label: "com.getclipo.debug-window")
 
@@ -31,6 +32,10 @@ public struct DebugWindow: View {
         }
 
         Text("项目数: \(items.count)")
+          .font(.caption)
+          .foregroundColor(.secondary)
+
+        Text("当前前台应用: \(frontmostApplicationDescription)")
           .font(.caption)
           .foregroundColor(.secondary)
       }
@@ -97,5 +102,28 @@ public struct DebugWindow: View {
     }
     .padding(16)
     .frame(minWidth: 420, minHeight: 220)
+    .task {
+      await monitorFrontmostApplication()
+    }
+  }
+
+  @MainActor
+  private func monitorFrontmostApplication() async {
+    frontmostApplicationDescription = Self.makeFrontmostApplicationDescription()
+
+    while !Task.isCancelled {
+      try? await Task.sleep(for: .seconds(1))
+      frontmostApplicationDescription = Self.makeFrontmostApplicationDescription()
+    }
+  }
+
+  private static func makeFrontmostApplicationDescription() -> String {
+    guard let app = NSWorkspace.shared.frontmostApplication else {
+      return "未知"
+    }
+
+    let name = app.localizedName ?? "未知"
+    let bundleId = app.bundleIdentifier ?? "无 Bundle ID"
+    return "\(name) (\(bundleId))"
   }
 }
