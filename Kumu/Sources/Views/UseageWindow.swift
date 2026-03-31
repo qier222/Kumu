@@ -3,7 +3,7 @@ import SwiftUI
 
 private let statisticsCardCornerRadius: CGFloat = 18
 
-public struct StatisticsWindow: View {
+public struct UseageWindow: View {
   @Environment(\.colorScheme) private var colorScheme
   @State private var summary: UsageStatsSummary?
   @State private var isLoading = false
@@ -557,7 +557,7 @@ private let statisticsDataAccentColor = Color(hex: 0x2F58FF)
 private let statisticsBarGradient = LinearGradient(
   colors: [
     statisticsDataAccentColor,
-    statisticsDataAccentColor.mixed(with: .white, amount: 0.50),
+    statisticsDataAccentColor.mixed(with: .white, amount: 0.35),
   ],
   startPoint: .bottom,
   endPoint: .top

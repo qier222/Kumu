@@ -61,7 +61,7 @@ struct KumuApp: App {
     .windowResizability(.contentSize)
 
     Window("使用概览", id: "statistics") {
-      StatisticsWindow()
+      UseageWindow()
         .frame(minWidth: 800, idealWidth: 1024, maxWidth: 1200)
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))

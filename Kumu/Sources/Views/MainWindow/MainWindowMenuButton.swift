@@ -26,7 +26,7 @@ public struct MainWindowMenuButton: View {
     // 创建菜单项
     let menuItems: [(String, (() -> Void)?)] = [
       (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
-      ("使用概览", { openStatisticsWindow() }),
+      ("使用概览", { openUseageWindow() }),
       ("", nil),  // 分隔符
       (
         String(localized: "general.visit_website"),
@@ -75,7 +75,7 @@ public struct MainWindowMenuButton: View {
     menu.popUp(positioning: nil, at: menuPoint, in: contentView)
   }
 
-  private func openStatisticsWindow() {
+  private func openUseageWindow() {
     WindowPresenter.showWindow(id: "statistics") {
       openWindow(id: "statistics")
     }
