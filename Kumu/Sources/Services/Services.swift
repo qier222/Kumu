@@ -15,6 +15,7 @@ final class Services {
   let soundEffectService: SoundEffectService
   let clipRecordStorageService: ClipRecordStorageService
   let clipSpaceStorageService: ClipSpaceStorageService
+  let usageStatsStorageService: UsageStatsStorageService
   let menuBarService: MenuBarService
   let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
@@ -28,6 +29,7 @@ final class Services {
     self.soundEffectService = SoundEffectService()
     self.clipRecordStorageService = ClipRecordStorageService(modelContainer: modelContainer)
     self.clipSpaceStorageService = ClipSpaceStorageService(modelContainer: modelContainer)
+    self.usageStatsStorageService = UsageStatsStorageService(modelContainer: modelContainer)
     self.pasteboardMonitor = PasteboardMonitor()
     self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
     self.pasteService = PasteService()
@@ -42,9 +44,12 @@ final class Services {
 
   private func setupDependencies() {
     pasteService.mainWindowManager = mainWindowManager
+    pasteService.usageStatsStorageService = usageStatsStorageService
     pasteboardMonitor.ignoreAppsService = ignoreAppsService
     pasteboardMonitor.soundEffectService = soundEffectService
     pasteboardMonitor.clipRecordStorageService = clipRecordStorageService
+    pasteboardMonitor.usageStatsStorageService = usageStatsStorageService
+    mainWindowManager.usageStatsStorageService = usageStatsStorageService
     mainWindowClickOutsideMonitor.mainWindowManager = mainWindowManager
   }
 }

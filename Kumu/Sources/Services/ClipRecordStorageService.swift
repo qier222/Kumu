@@ -35,19 +35,19 @@ actor ClipRecordStorageService {
     }
   }
 
-  func addImage(source: ClipRecordSource, imageInput: ImageInput) async {
+  func addImage(source: ClipRecordSource, imageInput: ImageInput) async -> UUID? {
     var image: NSImage
     switch imageInput {
     case .imageData(let imageData):
       guard let imageFromData = NSImage(data: imageData) else {
         logger.error("❌ 无法从图片数据创建 NSImage 对象")
-        return
+        return nil
       }
       image = imageFromData
     case .filePath(let imageFilePath):
       guard let imageFromFilePath = NSImage(contentsOfFile: imageFilePath) else {
         logger.error("❌ 无法从文件路径获取图片: \(imageFilePath)")
-        return
+        return nil
       }
       image = imageFromFilePath
     }
@@ -78,12 +78,14 @@ actor ClipRecordStorageService {
         modelContext.insert(record)
       }
       logger.info("✅ 图片内容已保存")
+      return record.id
     } catch {
       logger.error("❌ 保存图片内容失败: \(error)")
+      return nil
     }
   }
 
-  func addFiles(source: ClipRecordSource, files: [URL]) async {
+  func addFiles(source: ClipRecordSource, files: [URL]) async -> UUID? {
     let fileRecords = files.map { file in
       let normalized = FileUtils.normalizedFileURL(fromPath: file.path()).path
 
@@ -122,11 +124,12 @@ actor ClipRecordStorageService {
       logger.info("✅ 文件内容已保存")
     } catch {
       logger.error("❌ 保存文件内容失败: \(error)")
-      return
+      return nil
     }
 
     let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
     updateFileSize(recordId: record.id, files: inputs)
+    return record.id
   }
 
   func deleteRecord(id: UUID) async {

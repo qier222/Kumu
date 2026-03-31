@@ -7,6 +7,7 @@ import SwiftData
 final class PasteService {
   private let logger = Logger(label: Constants.loggerLabel("paste-service"))
   weak var mainWindowManager: MainWindowManager?
+  weak var usageStatsStorageService: UsageStatsStorageService?
   private let activationCheckIntervalNs: UInt64 = 10_000_000
   private let activationTimeoutNs: UInt64 = 300_000_000
 
@@ -33,6 +34,15 @@ final class PasteService {
       logger.error("❌ 写入剪贴板失败，取消发送粘贴快捷键")
       mainWindowManager?.restoreKeyWindowAfterPaste()
       return
+    }
+
+    Task {
+      await usageStatsStorageService?.recordPaste(
+        target: UsageAppTarget(app: targetApp),
+        contentType: record.type,
+        recordID: record.id
+      )
+      await Services.shared.clipRecordStorageService.incrementPasteStats(recordID: record.id)
     }
 
     Task { @MainActor [weak self] in
@@ -84,10 +94,6 @@ final class PasteService {
 
     guard didCopy else {
       return false
-    }
-
-    Task {
-      await Services.shared.clipRecordStorageService.incrementPasteStats(recordID: record.id)
     }
 
     return true

@@ -61,6 +61,11 @@ public struct DebugWindow: View {
           Button("打开数据库") {
             openWindow(id: "database")
           }
+          Button("打开使用概览") {
+            WindowPresenter.showWindow(id: "statistics") {
+              openWindow(id: "statistics")
+            }
+          }
           Button("查看 UserDefaults") {
             openWindow(id: "userdefaults")
           }

@@ -19,6 +19,7 @@ final class MainWindowManager {
   private let modelContext: ModelContext
   private let appState: AppState
   private let edgeMargin: CGFloat = 4
+  weak var usageStatsStorageService: UsageStatsStorageService?
 
   init(modelContext: ModelContext, appState: AppState) {
     self.modelContext = modelContext
@@ -153,6 +154,7 @@ final class MainWindowManager {
   func show(animated: Bool = true) {
     stopClipRecordDragMonitoring()
 
+    let wasVisible = isMainWindowVisible
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法显示")
       return
@@ -177,6 +179,11 @@ final class MainWindowManager {
     window.makeKeyAndOrderFront(nil)
 
     isMainWindowVisible = true
+    if !wasVisible {
+      Task {
+        await usageStatsStorageService?.recordWindowOpen()
+      }
+    }
 
     if animated, let container = contentContainer, let content = container.subviews.first {
       container.layoutSubtreeIfNeeded()

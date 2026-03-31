@@ -15,6 +15,10 @@ extension DatabaseWindow {
     fileRecords.first { selectedFileRecordIDs.contains($0.id) }
   }
 
+  var selectedUsageEvent: UsageEvent? {
+    usageEvents.first { selectedUsageEventIDs.contains($0.id) }
+  }
+
   var detailTitle: String {
     switch selectedTable {
     case .clipRecord:
@@ -23,6 +27,8 @@ extension DatabaseWindow {
       return "ClipSpace 详情"
     case .fileRecord:
       return "FileRecord 详情"
+    case .usageEvent:
+      return "UsageEvent 详情"
     }
   }
 
@@ -37,6 +43,9 @@ extension DatabaseWindow {
     case .fileRecord:
       guard let f = selectedFileRecord else { return [] }
       return makeItems(for: f)
+    case .usageEvent:
+      guard let event = selectedUsageEvent else { return [] }
+      return makeItems(for: event)
     }
   }
 
@@ -143,6 +152,25 @@ extension DatabaseWindow {
     items.append(.init(key: "size", value: DataSizeUtils.formatBytesToReadableSize(file.size)))
     items.append(.init(key: "size.bytes", value: String(file.size)))
     items.append(.init(key: "createdAt", value: format(date: file.createdAt)))
+    return items
+  }
+
+  func makeItems(for event: UsageEvent) -> [KeyValueItem] {
+    var items: [KeyValueItem] = []
+    items.append(.init(key: "id", value: describe(event.id)))
+    items.append(.init(key: "type", value: event.type.rawValue))
+    items.append(.init(key: "timestamp", value: format(date: event.timestamp)))
+    items.append(.init(key: "year", value: String(event.year)))
+    items.append(.init(key: "month", value: String(event.month)))
+    items.append(.init(key: "day", value: String(event.day)))
+    items.append(.init(key: "hour", value: String(event.hour)))
+    items.append(.init(key: "dayKey", value: event.dayKey))
+    items.append(.init(key: "recordID", value: event.recordID.map(describe) ?? "-"))
+    items.append(.init(key: "contentType", value: event.contentType?.rawValue ?? "-"))
+    items.append(.init(key: "sourceApp", value: event.sourceApp ?? "-"))
+    items.append(.init(key: "sourceAppBundleId", value: event.sourceAppBundleId ?? "-"))
+    items.append(.init(key: "targetApp", value: event.targetApp ?? "-"))
+    items.append(.init(key: "targetAppBundleId", value: event.targetAppBundleId ?? "-"))
     return items
   }
 

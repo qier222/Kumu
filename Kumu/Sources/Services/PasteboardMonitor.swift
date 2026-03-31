@@ -21,6 +21,7 @@ final class PasteboardMonitor {
   weak var ignoreAppsService: IgnoreAppsService?
   weak var clipRecordStorageService: ClipRecordStorageService?
   weak var soundEffectService: SoundEffectService?
+  weak var usageStatsStorageService: UsageStatsStorageService?
 
   var isMonitoring: Bool = false
 
@@ -165,16 +166,34 @@ final class PasteboardMonitor {
       return
     }
 
+    var finalContentType: ClipRecordType = .text
     let isColorUpdated = await convertClipRecordToColorIfNeeded(recordID: textRecordID, text: text)
-    if isColorUpdated { return }
+    if isColorUpdated {
+      finalContentType = .color
+    }
 
-    let isLinkUpdated = await convertClipRecordToLinkIfNeeded(recordID: textRecordID, text: text)
-    if isLinkUpdated { return }
+    if finalContentType == .text {
+      let isLinkUpdated = await convertClipRecordToLinkIfNeeded(recordID: textRecordID, text: text)
+      if isLinkUpdated {
+        finalContentType = .link
+      }
+    }
 
-    _ = await convertClipRecordToRichTextIfNeeded(
-      recordID: textRecordID,
-      richText: snapshot.richText,
-      format: snapshot.richTextFormat
+    if finalContentType == .text {
+      let isRichTextUpdated = await convertClipRecordToRichTextIfNeeded(
+        recordID: textRecordID,
+        richText: snapshot.richText,
+        format: snapshot.richTextFormat
+      )
+      if isRichTextUpdated {
+        finalContentType = .richText
+      }
+    }
+
+    await usageStatsStorageService?.recordCopy(
+      source: snapshot.source,
+      contentType: finalContentType,
+      recordID: textRecordID
     )
   }
 
@@ -191,7 +210,19 @@ final class PasteboardMonitor {
     }
 
     soundEffectService?.playCopySoundEffect()
-    await clipRecordStorageService?.addImage(source: snapshot.source, imageInput: .imageData(imageData))
+    guard
+      let recordID = await clipRecordStorageService?.addImage(
+        source: snapshot.source,
+        imageInput: .imageData(imageData)
+      )
+    else {
+      return false
+    }
+    await usageStatsStorageService?.recordCopy(
+      source: snapshot.source,
+      contentType: .image,
+      recordID: recordID
+    )
     return true
   }
 
@@ -211,14 +242,31 @@ final class PasteboardMonitor {
       let decodedFilePath = filePath.removingPercentEncoding ?? filePath
       logger.info("🖼️ 检测到单个图片文件，保存为图片")
       soundEffectService?.playCopySoundEffect()
-      await clipRecordStorageService?.addImage(
-        source: snapshot.source, imageInput: .filePath(decodedFilePath))
+      guard
+        let recordID = await clipRecordStorageService?.addImage(
+          source: snapshot.source, imageInput: .filePath(decodedFilePath))
+      else {
+        return false
+      }
+      await usageStatsStorageService?.recordCopy(
+        source: snapshot.source,
+        contentType: .image,
+        recordID: recordID
+      )
       return true
     }
 
     logger.info("💼 检测到 \(fileCount) 个文件")
     soundEffectService?.playCopySoundEffect()
-    await clipRecordStorageService?.addFiles(source: snapshot.source, files: snapshot.files)
+    guard let recordID = await clipRecordStorageService?.addFiles(source: snapshot.source, files: snapshot.files)
+    else {
+      return false
+    }
+    await usageStatsStorageService?.recordCopy(
+      source: snapshot.source,
+      contentType: .files,
+      recordID: recordID
+    )
     return true
   }
 

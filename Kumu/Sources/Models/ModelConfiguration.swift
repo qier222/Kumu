@@ -9,7 +9,7 @@ func createModelContainer() -> ModelContainer {
   let appSupportURL = Constants.appSupportURL
   let dataDirectoryURL = appSupportURL.appendingPathComponent("Data")
   let fileURL = dataDirectoryURL.appendingPathComponent("\(appName).store")
-  let schema = Schema([ClipRecord.self, ClipSpace.self, FileRecord.self])
+  let schema = Schema([ClipRecord.self, ClipSpace.self, FileRecord.self, UsageEvent.self])
 
   do {
     try FileManager.default.createDirectory(

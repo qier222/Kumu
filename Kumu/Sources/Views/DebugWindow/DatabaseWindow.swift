@@ -16,6 +16,8 @@ public struct DatabaseWindow: View {
   var clipFolders: [ClipSpace]
   @Query(sort: \FileRecord.createdAt, order: .reverse)
   var fileRecords: [FileRecord]
+  @Query(sort: \UsageEvent.timestamp, order: .reverse)
+  var usageEvents: [UsageEvent]
 
   private let logger = Logger(label: Constants.loggerLabel("database-window"))
 
@@ -23,6 +25,7 @@ public struct DatabaseWindow: View {
     case clipRecord = "ClipRecord"
     case clipSpace = "ClipSpace"
     case fileRecord = "FileRecord"
+    case usageEvent = "UsageEvent"
 
     var id: String { rawValue }
     var title: String {
@@ -30,6 +33,7 @@ public struct DatabaseWindow: View {
       case .clipRecord: return "ClipRecord"
       case .clipSpace: return "ClipSpace"
       case .fileRecord: return "FileRecord"
+      case .usageEvent: return "UsageEvent"
       }
     }
   }
@@ -38,6 +42,7 @@ public struct DatabaseWindow: View {
   @State var selectedClipRecordIDs: Set<ClipRecord.ID> = []
   @State var selectedClipFolderIDs: Set<ClipSpace.ID> = []
   @State var selectedFileRecordIDs: Set<FileRecord.ID> = []
+  @State var selectedUsageEventIDs: Set<UsageEvent.ID> = []
 
   public init() {}
 
@@ -69,6 +74,8 @@ public struct DatabaseWindow: View {
             foldersTable
           case .fileRecord:
             filesTable
+          case .usageEvent:
+            usageEventsTable
           }
         }
         .frame(minWidth: 500)
@@ -89,6 +96,7 @@ public struct DatabaseWindow: View {
       selectedClipRecordIDs.removeAll()
       selectedClipFolderIDs.removeAll()
       selectedFileRecordIDs.removeAll()
+      selectedUsageEventIDs.removeAll()
     }
   }
 
@@ -173,12 +181,49 @@ public struct DatabaseWindow: View {
     }
   }
 
+  private var usageEventsTable: some View {
+    Table(usageEvents, selection: $selectedUsageEventIDs) {
+      TableColumn("事件") { event in
+        Text(event.type.rawValue)
+      }
+
+      TableColumn("时间") { event in
+        Text(format(date: event.timestamp))
+      }
+
+      TableColumn("内容类型") { event in
+        Text(event.contentType?.rawValue ?? "-")
+      }
+
+      TableColumn("来源应用") { event in
+        Text(displayApp(name: event.sourceApp, bundleId: event.sourceAppBundleId))
+          .lineLimit(1)
+      }
+
+      TableColumn("目标应用") { event in
+        Text(displayApp(name: event.targetApp, bundleId: event.targetAppBundleId))
+          .lineLimit(1)
+      }
+
+      TableColumn("日期") { event in
+        Text(event.dayKey)
+      }
+    }
+  }
+
   private var currentCount: Int {
     switch selectedTable {
     case .clipRecord: return clipRecords.count
     case .clipSpace: return clipFolders.count
     case .fileRecord: return fileRecords.count
+    case .usageEvent: return usageEvents.count
     }
+  }
+
+  private func displayApp(name: String?, bundleId: String?) -> String {
+    let resolvedName = name?.isEmpty == false ? name! : "-"
+    let resolvedBundleId = bundleId?.isEmpty == false ? bundleId! : "-"
+    return "\(resolvedName) (\(resolvedBundleId))"
   }
 
   private func summary(for item: ClipRecord) -> String {

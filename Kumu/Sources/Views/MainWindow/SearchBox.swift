@@ -2,10 +2,15 @@ import Logging
 import SwiftUI
 
 public struct SearchBox: View {
+  private enum SearchMetrics {
+    static let debounceDuration: Duration = .milliseconds(450)
+  }
+
   @Environment(AppState.self) private var appState
   @FocusState private var isFocused: Bool
   @State private var hovering = false
   @State private var observationTokens: [NotificationObserverToken] = []
+  @State private var searchTrackingTask: Task<Void, Never>?
   private let logger = Logger(label: Constants.loggerLabel("search-box"))
 
   public var body: some View {
@@ -29,6 +34,9 @@ public struct SearchBox: View {
         .focused($isFocused)
         .onChange(of: isFocused) { _, newValue in
           onIsFocusedChange(newValue)
+        }
+        .onChange(of: appState.searchQuery) { _, newValue in
+          trackSearchIfNeeded(newValue)
         }
         .onHover { isHovering in
           onHoverChange(isHovering)
@@ -61,6 +69,7 @@ public struct SearchBox: View {
       setupNotificationObservers()
     }
     .onDisappear {
+      searchTrackingTask?.cancel()
       cleanupNotificationObservers()
     }
   }
@@ -129,5 +138,20 @@ public struct SearchBox: View {
   private func cleanupNotificationObservers() {
     observationTokens.forEach { $0.remove() }
     observationTokens.removeAll()
+  }
+
+  private func trackSearchIfNeeded(_ query: String) {
+    searchTrackingTask?.cancel()
+
+    let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedQuery.isEmpty else {
+      return
+    }
+
+    searchTrackingTask = Task {
+      try? await Task.sleep(for: SearchMetrics.debounceDuration)
+      guard !Task.isCancelled else { return }
+      await Services.shared.usageStatsStorageService.recordSearch()
+    }
   }
 }

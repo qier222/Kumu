@@ -91,7 +91,7 @@ final class ClipRecord {
   }
 }
 
-enum ClipRecordType: String, Codable, Sendable {
+enum ClipRecordType: String, Codable, Hashable, Sendable {
   case text
   case image
   case files
