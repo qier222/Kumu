@@ -9,3 +9,20 @@
 - When using SwiftData, prefer batching related writes in a transaction instead of calling `save()` repeatedly
 - Use `Logger` instead of `print`. Logger labels must consistently start with `com.getkumu.`
 - Use `tuist generate --no-open` to generate the Xcode project without opening it automatically
+
+## Commenting
+
+- Write all comment content in Chinese, using concise and precise wording.
+- Use Swift Documentation Comments (`///`) for public APIs and for internal declarations whose contract is non-obvious or relied on across files.
+- Use regular comments (`//`) inside function bodies to explain non-obvious logic, invariants, concurrency assumptions, performance tradeoffs, or side effects.
+- Describe intent, constraints, and behavior; do not restate what the code literally does.
+- Include `- Parameters`, `- Returns`, and `- Throws` only when they add useful contract information; do not add boilerplate.
+- Document edge cases, side effects, thread/actor expectations, persistence implications, and failure behavior when relevant.
+- Add `- Precondition` and `- Postcondition` when callers or maintainers need those guarantees to use the code safely.
+- Use `- Note`, `- Warning`, or `- Important` for surprising behavior, risk, migration constraints, or compatibility decisions.
+- Prefer short focused comments over long prose.
+- Keep comments updated with code changes; stale comments should be removed or rewritten in the same change.
+- Use `// MARK:` only for meaningful structural sections, not as visual noise.
+- Maintain consistent terminology across the codebase.
+- Prefer examples only when an API is otherwise easy to misuse or hard to infer from the signature.
+- Do not add comments for self-explanatory code, trivial accessors, or obvious SwiftUI composition.
