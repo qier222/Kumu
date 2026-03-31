@@ -39,7 +39,8 @@ public struct StatisticsWindow: View {
     .task {
       await loadSummary()
     }
-    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+    .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
+      notification in
       guard let window = notification.object as? NSWindow,
         window.identifier?.rawValue == "statistics"
       else { return }
@@ -134,7 +135,7 @@ public struct StatisticsWindow: View {
             displayName: displayContentType
           )
         }
-        .frame(width: rightWidth, height: topSectionHeight, alignment: .top)
+        .frame(width: rightWidth, alignment: .top)
       }
     }
     .frame(height: topSectionHeight)
@@ -223,7 +224,7 @@ public struct StatisticsWindow: View {
     case .text: return "文本"
     case .image: return "图片"
     case .files: return "文件"
-    case .richText: return "富文本"
+    case .richText: return "文本"
     case .color: return "颜色"
     case .link: return "链接"
     }
@@ -232,8 +233,10 @@ public struct StatisticsWindow: View {
   private func completeCopyTypeDistribution(from items: [UsageContentTypeStat])
     -> [UsageContentTypeStat]
   {
-    let countsByType = Dictionary(uniqueKeysWithValues: items.map { ($0.contentType, $0.count) })
-    let orderedTypes: [ClipRecordType] = [.text, .image, .files, .richText, .color, .link]
+    var countsByType = Dictionary(uniqueKeysWithValues: items.map { ($0.contentType, $0.count) })
+    countsByType[.text] = (countsByType[.text] ?? 0) + (countsByType[.richText] ?? 0)
+    countsByType[.richText] = nil
+    let orderedTypes: [ClipRecordType] = [.text, .image, .files, .color, .link]
 
     return orderedTypes.map { type in
       UsageContentTypeStat(contentType: type, count: countsByType[type] ?? 0)
@@ -285,7 +288,7 @@ private struct MetricCard: View {
     StatsCard(title: title) {
       Text(value)
         .font(.system(size: 36, weight: .bold, design: .rounded))
-        .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
+        .foregroundStyle(statisticsDataAccentColor)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -297,6 +300,8 @@ private struct CopyTypeDistributionPieCard: View {
   let displayName: (ClipRecordType) -> String
 
   var body: some View {
+    let palette = piePalette(for: items)
+
     VStack(alignment: .leading, spacing: 14) {
       ZStack {
         PieChartView(items: items, colorScheme: colorScheme)
@@ -308,7 +313,7 @@ private struct CopyTypeDistributionPieCard: View {
         ForEach(Array(items.enumerated()), id: \.offset) { index, item in
           HStack(spacing: 10) {
             Circle()
-              .fill(pieColor(for: index, colorScheme: colorScheme))
+              .fill(palette[index])
               .frame(width: 10, height: 10)
 
             Text(displayName(item.contentType))
@@ -317,15 +322,15 @@ private struct CopyTypeDistributionPieCard: View {
 
             Spacer()
 
-            Text(item.count.formatted(.number.grouping(.automatic)))
+            Text("\(item.count.formatted(.number.grouping(.automatic))) 次")
               .font(.system(size: 12, weight: .medium))
-              .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
+              .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
           }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
   }
 }
 
@@ -335,6 +340,7 @@ private struct PieChartView: View {
 
   var body: some View {
     let total = max(items.reduce(0) { $0 + $1.count }, 1)
+    let palette = piePalette(for: items)
 
     ZStack {
       ForEach(Array(items.enumerated()), id: \.offset) { index, item in
@@ -342,7 +348,7 @@ private struct PieChartView: View {
           startAngle: startAngle(for: index, total: total),
           endAngle: endAngle(for: index, total: total)
         )
-        .fill(pieColor(for: index, colorScheme: colorScheme))
+        .fill(palette[index])
       }
 
       Circle()
@@ -399,7 +405,7 @@ private struct AppTopChart: View {
 
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .bottom, spacing: 10) {
-          ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+          ForEach(Array(items.enumerated()), id: \.offset) { _, item in
             VStack(spacing: 8) {
               AppIconView(
                 appName: item.appName,
@@ -408,7 +414,7 @@ private struct AppTopChart: View {
               )
 
               RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(statisticsPrimaryTextColor(for: colorScheme))
+                .fill(statisticsBarGradient)
                 .frame(height: barHeight(for: item.count, maxCount: maxCount))
 
               Text(item.appName)
@@ -416,7 +422,7 @@ private struct AppTopChart: View {
                 .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
                 .lineLimit(1)
 
-              Text(item.count.formatted(.number.grouping(.automatic)))
+              Text("\(item.count.formatted(.number.grouping(.automatic))) 次")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
             }
@@ -488,10 +494,10 @@ private struct HourlyActivityChart: View {
           ForEach(items, id: \.hour) { item in
             VStack(spacing: 6) {
               RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(statisticsPrimaryTextColor(for: colorScheme))
+                .fill(statisticsBarGradient)
                 .frame(height: barHeight(for: item.count, maxCount: maxCount))
 
-              Text(String(format: "%02d", item.hour))
+              Text("\(item.hour)点")
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
             }
@@ -530,31 +536,52 @@ private func statisticsTertiaryTextColor(for colorScheme: ColorScheme) -> Color 
   statisticsPrimaryTextColor(for: colorScheme).opacity(colorScheme == .dark ? 0.56 : 0.48)
 }
 
-private func pieColor(for index: Int, colorScheme: ColorScheme) -> Color {
-  let lightPalette: [Color] = [
-    Color(hex: 0x070707),
-    Color(hex: 0x3A5A40),
-    Color(hex: 0x6B8F71),
-    Color(hex: 0xA3B18A),
-    Color(hex: 0x588157),
-    Color(hex: 0x344E41),
-  ]
-  let darkPalette: [Color] = [
-    Color(hex: 0xFEFEFE),
-    Color(hex: 0xD8F3DC),
-    Color(hex: 0x95D5B2),
-    Color(hex: 0x74C69D),
-    Color(hex: 0x52B788),
-    Color(hex: 0x40916C),
-  ]
+private func piePalette(for items: [UsageContentTypeStat]) -> [Color] {
+  guard !items.isEmpty else { return [] }
 
-  let palette = colorScheme == .dark ? darkPalette : lightPalette
-  return palette[index % palette.count]
+  var palette = statisticsPiePalette
+  let dominantIndex =
+    items.enumerated().max { lhs, rhs in
+      lhs.element.count < rhs.element.count
+    }?.offset ?? 0
+
+  if dominantIndex < palette.count {
+    palette.swapAt(0, dominantIndex)
+  }
+
+  return palette
 }
+
+private let statisticsDataAccentColor = Color(hex: 0x2F58FF)
+
+private let statisticsBarGradient = LinearGradient(
+  colors: [
+    statisticsDataAccentColor,
+    statisticsDataAccentColor.mixed(with: .white, amount: 0.50),
+  ],
+  startPoint: .bottom,
+  endPoint: .top
+)
+
+private let statisticsPiePalette: [Color] = [
+  Color(hex: 0x2F58FF),
+  Color(hex: 0xFF6B6B),
+  Color(hex: 0xFFD166),
+  Color(hex: 0x06D6A0),
+  Color(hex: 0x00B8D9),
+  Color(hex: 0x8E8E93),
+]
 
 extension Color {
   fileprivate init(hex: UInt32) {
     self.init(nsColor: .fromHex(hex))
+  }
+
+  fileprivate func mixed(with color: Color, amount: CGFloat) -> Color {
+    let clampedAmount = min(max(amount, 0), 1)
+    return Color(
+      nsColor: NSColor(self).mixed(with: NSColor(color), amount: clampedAmount)
+    )
   }
 }
 
@@ -564,5 +591,17 @@ extension NSColor {
     let green = CGFloat((hex >> 8) & 0xFF) / 255
     let blue = CGFloat(hex & 0xFF) / 255
     return NSColor(red: red, green: green, blue: blue, alpha: 1)
+  }
+
+  fileprivate func mixed(with color: NSColor, amount: CGFloat) -> NSColor {
+    let source = usingColorSpace(.deviceRGB) ?? self
+    let target = color.usingColorSpace(.deviceRGB) ?? color
+
+    let red = source.redComponent + (target.redComponent - source.redComponent) * amount
+    let green = source.greenComponent + (target.greenComponent - source.greenComponent) * amount
+    let blue = source.blueComponent + (target.blueComponent - source.blueComponent) * amount
+    let alpha = source.alphaComponent + (target.alphaComponent - source.alphaComponent) * amount
+
+    return NSColor(red: red, green: green, blue: blue, alpha: alpha)
   }
 }

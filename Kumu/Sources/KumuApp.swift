@@ -62,11 +62,12 @@ struct KumuApp: App {
 
     Window("使用概览", id: "statistics") {
       StatisticsWindow()
+        .frame(minWidth: 800, idealWidth: 1024, maxWidth: 1200)
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))
     }
     .windowToolbarStyle(.unified(showsTitle: false))
     .defaultSize(width: 1024, height: 760)
-    .windowResizability(.contentMinSize)
+    .windowResizability(.contentSize)
   }
 }
