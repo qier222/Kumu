@@ -4,11 +4,6 @@
     "editor.defaultFormatter": "sweetpad.sweetpad",
     "editor.formatOnSave": true
   },
-  "sweetpad.build.xcodeWorkspacePath": "Clipo.xcworkspace",
   "sweetpad.system.logLevel": "debug",
-  "cSpell.words": [
-    "Clipo",
-    "getclipo",
-    "prefs"
-  ]
+  "cSpell.words": ["kumu", "getkumu", "prefs"]
 }

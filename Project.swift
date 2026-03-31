@@ -1,6 +1,6 @@
 import ProjectDescription
 
-let sparkleFeedURL = "https://trykumu.com/sparkle/updates.xml"
+let sparkleFeedURL = "https://getkumu.com/sparkle/updates.xml"
 
 let project = Project(
   name: "Kumu",
