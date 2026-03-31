@@ -800,6 +800,23 @@
         }
       }
     },
+    "menu_bar.launch_ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kumu is ready to use!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kumu 已准备就绪！"
+          }
+        }
+      }
+    },
     "menu.rename" : {
       "extractionState" : "manual",
       "localizations" : {

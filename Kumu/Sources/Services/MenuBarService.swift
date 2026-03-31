@@ -1,18 +1,30 @@
 import AppKit
 import Defaults
 import Logging
-import SwiftData
 import SwiftUI
 
-final class MenuBarService {
+final class MenuBarService: NSObject {
   private let logger = Logger(label: Constants.loggerLabel("service.menu-bar"))
   @Environment(\.openWindow) private var openWindow
+  private enum LaunchPopoverLayout {
+    static let screenHorizontalPadding: CGFloat = 8
+    static let topOffset: CGFloat = 6
+    static let retryInterval: TimeInterval = 0.15
+    static let retryCount = 12
+    static let autoDismissInterval: TimeInterval = 10
+    static let invalidAnchorThreshold: CGFloat = 40
+  }
 
   private var statusItem: NSStatusItem?
+  private var startupPopoverWindow: NSPanel?
+  private var launchPopoverCloseTimer: Timer?
   private var resumeTimer: Timer?
   private var defaultsObserver: Task<Void, Never>?
+  private var hasShownLaunchPopover = false
 
   deinit {
+    startupPopoverWindow?.close()
+    launchPopoverCloseTimer?.invalidate()
     if let item = statusItem {
       NSStatusBar.system.removeStatusItem(item)
     }
@@ -24,9 +36,14 @@ final class MenuBarService {
 
   func setup() {
     setupDefaultsObserver()
+    setMenuBarVisibility(Defaults[.showInMenuBar])
   }
 
   func install() {
+    guard statusItem == nil else {
+      return
+    }
+
     let enabled = Defaults[.showInMenuBar]
     guard enabled else {
       return
@@ -36,7 +53,9 @@ final class MenuBarService {
     self.statusItem = item
 
     if let button = item.button {
-      if let img = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: Constants.appName) {
+      if let img = NSImage(
+        systemSymbolName: "list.clipboard", accessibilityDescription: Constants.appName)
+      {
         img.isTemplate = true
         button.image = img
       } else {
@@ -49,11 +68,17 @@ final class MenuBarService {
     }
 
     logger.info("📌 菜单栏图标已安装")
+    scheduleLaunchPopoverIfNeeded()
   }
 
   func uninstall() {
+    startupPopoverWindow?.close()
+    startupPopoverWindow = nil
+    launchPopoverCloseTimer?.invalidate()
+    launchPopoverCloseTimer = nil
     if let item = statusItem {
       NSStatusBar.system.removeStatusItem(item)
+      statusItem = nil
     }
     logger.info("📌 菜单栏图标已卸载")
   }
@@ -61,14 +86,30 @@ final class MenuBarService {
   private func setupDefaultsObserver() {
     defaultsObserver = Task {
       for await value in Defaults.updates(.showInMenuBar) {
-        DispatchQueue.main.async {
-          if value {
-            self.install()
-          } else {
-            self.uninstall()
-          }
-        }
+        self.setMenuBarVisibility(value)
       }
+    }
+  }
+
+  private func setMenuBarVisibility(_ enabled: Bool) {
+    if Thread.isMainThread {
+      applyMenuBarVisibility(enabled)
+    } else {
+      performSelector(
+        onMainThread: #selector(applyMenuBarVisibilityFromSelector(_:)),
+        with: NSNumber(value: enabled), waitUntilDone: false)
+    }
+  }
+
+  @objc private func applyMenuBarVisibilityFromSelector(_ value: NSNumber) {
+    applyMenuBarVisibility(value.boolValue)
+  }
+
+  private func applyMenuBarVisibility(_ enabled: Bool) {
+    if enabled {
+      install()
+    } else {
+      uninstall()
     }
   }
 
@@ -87,6 +128,141 @@ final class MenuBarService {
     } else {
       showMainWindow()
     }
+  }
+
+  private func scheduleLaunchPopoverIfNeeded() {
+    guard !hasShownLaunchPopover else { return }
+
+    showLaunchPopoverWhenReady(retryCount: LaunchPopoverLayout.retryCount)
+  }
+
+  private func showLaunchPopoverWhenReady(retryCount: Int) {
+    guard !hasShownLaunchPopover else { return }
+    guard let button = statusItem?.button else {
+      logger.warning("⚠️ 启动提示未显示，statusItem.button 不存在")
+      return
+    }
+
+    guard let buttonWindow = button.window else {
+      guard retryCount > 0 else {
+        logger.warning("⚠️ 启动提示未显示，菜单栏按钮窗口尚未就绪")
+        return
+      }
+
+      scheduleLaunchPopoverRetry(retryCount: retryCount)
+      return
+    }
+
+    let popoverSize = LaunchPopoverView.preferredSize
+    let screenVisibleFrame =
+      buttonWindow.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+    guard let anchorMidX = resolveAnchorMidX(
+      accessibilityFrame: button.accessibilityFrame(),
+      buttonWindowFrame: buttonWindow.frame,
+      buttonRectInWindow: button.convert(button.bounds, to: nil),
+      buttonWindow: buttonWindow,
+      screenVisibleFrame: screenVisibleFrame
+    ) else {
+      guard retryCount > 0 else {
+        logger.warning("⚠️ 启动提示未显示，菜单栏图标位置仍未就绪")
+        return
+      }
+
+      scheduleLaunchPopoverRetry(retryCount: retryCount)
+      return
+    }
+    let preferredX = anchorMidX - (popoverSize.width / 2)
+    let minX = screenVisibleFrame.minX + LaunchPopoverLayout.screenHorizontalPadding
+    let maxX =
+      screenVisibleFrame.maxX - popoverSize.width - LaunchPopoverLayout.screenHorizontalPadding
+    let clampedX = min(max(preferredX, minX), maxX)
+    let origin = NSPoint(
+      x: clampedX,
+      y: screenVisibleFrame.maxY - popoverSize.height - LaunchPopoverLayout.topOffset
+    )
+    let panel = makeLaunchPopoverPanel(origin: origin, size: popoverSize)
+
+    startupPopoverWindow?.close()
+    startupPopoverWindow = panel
+    panel.orderFrontRegardless()
+    hasShownLaunchPopover = true
+    logger.info("💬 已展示应用启动提示")
+
+    launchPopoverCloseTimer?.invalidate()
+    launchPopoverCloseTimer = Timer.scheduledTimer(
+      withTimeInterval: LaunchPopoverLayout.autoDismissInterval, repeats: false
+    ) {
+      [weak self] _ in
+      self?.dismissLaunchPopover(reason: "启动提示计时结束")
+    }
+  }
+
+  private func dismissLaunchPopover(reason: String) {
+    logger.info("🫥 \(reason)，准备关闭启动提示")
+    launchPopoverCloseTimer?.invalidate()
+    launchPopoverCloseTimer = nil
+    startupPopoverWindow?.close()
+    startupPopoverWindow = nil
+  }
+
+  private func scheduleLaunchPopoverRetry(retryCount: Int) {
+    Timer.scheduledTimer(withTimeInterval: LaunchPopoverLayout.retryInterval, repeats: false) {
+      [weak self] _ in
+      self?.showLaunchPopoverWhenReady(retryCount: retryCount - 1)
+    }
+  }
+
+  private func makeLaunchPopoverPanel(origin: NSPoint, size: NSSize) -> NSPanel {
+    let panel = NSPanel(
+      contentRect: NSRect(origin: origin, size: size),
+      styleMask: [.borderless, .nonactivatingPanel],
+      backing: .buffered,
+      defer: false
+    )
+    panel.isFloatingPanel = true
+    panel.level = .statusBar
+    panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
+    panel.backgroundColor = .clear
+    panel.isOpaque = false
+    panel.hasShadow = false
+    panel.hidesOnDeactivate = false
+    panel.ignoresMouseEvents = false
+
+    let hostingView = NSHostingView(
+      rootView: LaunchPopoverView {
+        self.dismissLaunchPopover(reason: "用户点击提示")
+      })
+    hostingView.frame = NSRect(origin: .zero, size: size)
+    hostingView.autoresizingMask = [.width, .height]
+    panel.contentView = hostingView
+
+    return panel
+  }
+
+  private func resolveAnchorMidX(
+    accessibilityFrame: NSRect,
+    buttonWindowFrame: NSRect,
+    buttonRectInWindow: NSRect,
+    buttonWindow: NSWindow,
+    screenVisibleFrame: NSRect
+  ) -> CGFloat? {
+    let convertedFrame = buttonWindow.convertToScreen(buttonRectInWindow)
+    let candidates = [
+      accessibilityFrame.midX,
+      buttonWindowFrame.midX,
+      buttonWindowFrame.minX + buttonRectInWindow.midX,
+      convertedFrame.midX,
+    ]
+    let validCandidates = candidates.filter { candidate in
+      candidate >= screenVisibleFrame.minX + LaunchPopoverLayout.invalidAnchorThreshold
+        && candidate <= screenVisibleFrame.maxX
+    }
+
+    if let resolved = validCandidates.max() {
+      return resolved
+    }
+
+    return nil
   }
 
   private func showMainWindow() {
@@ -238,4 +414,66 @@ final class MenuBarService {
   @objc private func pause1h() { pause(for: 60 * 60) }
   @objc private func pause3h() { pause(for: 3 * 60 * 60) }
   @objc private func pause8h() { pause(for: 8 * 60 * 60) }
+}
+
+private struct LaunchPopoverView: View {
+  static let message = String(localized: "menu_bar.launch_ready")
+  static let fontSize: CGFloat = 13
+  static let appKitFontWeight: NSFont.Weight = .medium
+  static let swiftUIFontWeight: Font.Weight = .medium
+  static let horizontalPadding: CGFloat = 12
+  static let verticalPadding: CGFloat = 10
+  static let outerPadding: CGFloat = 4
+  static let pointerHeight: CGFloat = 5
+  static let pointerWidth: CGFloat = 15
+  static let fillColor = Color.black.opacity(0.96)
+  static let preferredSize: NSSize = {
+    let font = NSFont.systemFont(ofSize: fontSize, weight: appKitFontWeight)
+    let textWidth = ceil((message as NSString).size(withAttributes: [.font: font]).width)
+    let width = textWidth + horizontalPadding * 2 + outerPadding * 2
+    let height =
+      ceil(font.ascender - font.descender) + verticalPadding * 2 + outerPadding * 2 + pointerHeight
+    return NSSize(width: width, height: height)
+  }()
+
+  let onTap: () -> Void
+
+  var body: some View {
+    VStack(spacing: 0) {
+      TrianglePointer()
+        .fill(Self.fillColor)
+        .frame(width: Self.pointerWidth, height: Self.pointerHeight)
+
+      Text(Self.message)
+        .font(.system(size: Self.fontSize, weight: Self.swiftUIFontWeight))
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, Self.horizontalPadding)
+        .padding(.vertical, Self.verticalPadding)
+        .background(
+          Capsule(style: .continuous)
+            .fill(Self.fillColor)
+        )
+        .offset(y: -1)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .padding(Self.outerPadding)
+    .contentShape(Rectangle())
+    .onTapGesture {
+      onTap()
+    }
+  }
+}
+
+private struct TrianglePointer: Shape {
+  func path(in rect: CGRect) -> Path {
+    var path = Path()
+    path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+    path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+    path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+    path.closeSubpath()
+    return path
+  }
 }
