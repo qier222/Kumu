@@ -1,0 +1,330 @@
+import AppKit
+import ApplicationServices
+import Carbon
+import Logging
+import SwiftData
+
+final class PasteService {
+  private let logger = Logger(label: Constants.loggerLabel("paste-service"))
+  weak var mainWindowManager: MainWindowManager?
+  private let activationCheckIntervalNs: UInt64 = 10_000_000
+  private let activationTimeoutNs: UInt64 = 300_000_000
+
+  init() {}
+
+  // 统一对外粘贴入口
+  func paste(_ record: ClipRecord) {
+    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
+      logger.warning("⚠️ 缺少辅助功能权限，显示权限请求弹窗")
+      AccessibilityPermissionService.shared.showAccessibilityPermissionAlert()
+      return
+    }
+
+    let targetApp = mainWindowManager?.getPasteTargetApp()
+
+    // 禁用主窗口焦点用于粘贴并隐藏
+    mainWindowManager?.disableKeyWindowForPaste()
+    mainWindowManager?.hide()
+
+    // 聚焦到粘贴目标应用
+    mainWindowManager?.focusOnPasteTargetApp()
+
+    guard copyToPasteboard(record) else {
+      logger.error("❌ 写入剪贴板失败，取消发送粘贴快捷键")
+      mainWindowManager?.restoreKeyWindowAfterPaste()
+      return
+    }
+
+    Task { @MainActor [weak self] in
+      guard let self = self else { return }
+
+      await self.waitForTargetAppToActivate(targetApp)
+      self.sendPasteKeyCommand()
+      self.mainWindowManager?.restoreKeyWindowAfterPaste()
+    }
+  }
+
+  @discardableResult
+  func copyToPasteboard(_ record: ClipRecord) -> Bool {
+    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
+      logger.error("❌ 缺少辅助功能权限，无法执行复制操作")
+      return false
+    }
+
+    let didCopy: Bool
+    switch record.type {
+    case .text, .color, .link:
+      guard let text = record.text else {
+        logger.error("❌ 该文本记录无内容，无法粘贴")
+        return false
+      }
+      didCopy = writeTextToPasteboard(text)
+    case .image:
+      if let filePath = record.imageFilePath {
+        didCopy = writeImageToPasteboard(filePath)
+      } else {
+        logger.error("❌ 找不到图片数据，无法粘贴")
+        return false
+      }
+    case .files:
+      if let paths = record.files?.map(\.path), !paths.isEmpty {
+        didCopy = writeFilesToPasteboard(paths)
+      } else {
+        logger.error("❌ 找不到文件路径，无法粘贴")
+        return false
+      }
+    case .richText:
+      if let richText = record.richText {
+        didCopy = writeRichTextToPasteboard(richText, format: record.richTextFormat ?? .rtf)
+      } else {
+        logger.error("❌ 找不到富文本数据，无法粘贴")
+        return false
+      }
+    }
+
+    guard didCopy else {
+      return false
+    }
+
+    Task {
+      await Services.shared.clipRecordStorageService.incrementPasteStats(recordID: record.id)
+    }
+
+    return true
+  }
+
+  // 粘贴文本内容到当前活跃的应用
+  private func writeTextToPasteboard(_ text: String) -> Bool {
+    logger.info("📝 开始复制文本内容到剪贴板")
+
+    // 将文本设置到剪贴板
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+    let success = pasteboard.setString(text, forType: .string)
+
+    guard success else {
+      logger.error("❌ 写入文本到剪贴板失败")
+      return false
+    }
+
+    PasteboardMarker.mark(pasteboard)
+    return true
+  }
+
+  // 粘贴图片内容到当前活跃的应用
+  private func writeImageToPasteboard(_ filePath: String) -> Bool {
+    logger.info("🖼️ 开始粘贴图片内容...")
+
+    let image = NSImage(contentsOfFile: filePath)
+    guard let image = image else {
+      logger.error("❌ 无法从文件路径获取图片: \(filePath)")
+      // TODO: 要给用户提示文件无法读取了
+      return false
+    }
+
+    // 将图片设置到剪贴板
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    let success = pasteboard.writeObjects([image])
+    guard success else {
+      logger.error("❌ 写入图片到剪贴板失败")
+      return false
+    }
+
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
+    return true
+  }
+
+  // 粘贴富文本内容到当前活跃的应用
+  private func writeRichTextToPasteboard(_ richText: String, format: RichTextFormat) -> Bool {
+    logger.info("📄 开始粘贴富文本内容，格式: \(format)")
+
+    // 将富文本设置到剪贴板
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    var success = false
+
+    if format == .rtf {
+      // RTF 格式：直接使用 setData 方法
+      guard let rtfData = richText.data(using: .utf8) else {
+        logger.error("❌ 无法将 RTF 字符串转换为 UTF-8 数据")
+        return false
+      }
+      success = pasteboard.setData(rtfData, forType: .rtf)
+      if success {
+        logger.info("✅ 成功设置 RTF 数据到剪贴板")
+      } else {
+        logger.error("❌ 设置 RTF 数据到剪贴板失败")
+      }
+    } else {
+      // HTML 格式：转换为 NSAttributedString 然后使用 writeObjects
+      guard let htmlData = richText.data(using: .utf8) else {
+        logger.error("❌ 无法将 HTML 字符串转换为 UTF-8 数据")
+        return false
+      }
+
+      // 尝试将 HTML 数据转换为 NSAttributedString
+      var attributedString: NSAttributedString?
+      do {
+        attributedString = try NSAttributedString(
+          data: htmlData,
+          options: [.documentType: NSAttributedString.DocumentType.html],
+          documentAttributes: nil
+        )
+        logger.info("✅ 成功将 HTML 转换为 NSAttributedString")
+      } catch {
+        logger.error("❌ HTML 转 NSAttributedString 失败: \(error)")
+        // 如果转换失败，回退到直接设置 HTML 数据
+        success = pasteboard.setData(htmlData, forType: .html)
+        if success {
+          logger.info("✅ 回退：成功设置 HTML 数据到剪贴板")
+        } else {
+          logger.error("❌ 回退：设置 HTML 数据到剪贴板也失败")
+        }
+        // 跳过后续的 writeObjects 操作
+        attributedString = nil
+      }
+
+      // 如果成功转换为 NSAttributedString，使用 writeObjects
+      if let attributedString = attributedString {
+        success = pasteboard.writeObjects([attributedString])
+        if success {
+          logger.info("✅ 成功使用 writeObjects 写入 NSAttributedString")
+        } else {
+          logger.error("❌ 使用 writeObjects 写入 NSAttributedString 失败")
+        }
+      }
+    }
+
+    if !success {
+      logger.error("❌ 富文本粘贴设置失败")
+      return false
+    }
+
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
+    return true
+  }
+
+  // 粘贴文件路径到当前活跃的应用
+  private func writeFilesToPasteboard(_ filePaths: [String]) -> Bool {
+    logger.info("📁 开始粘贴文件内容，文件数量: \(filePaths.count)")
+
+    // 验证文件是否存在
+    let existingFiles = filePaths.filter { filePath in
+      let exists = FileManager.default.fileExists(atPath: filePath)
+      return exists
+    }
+
+    guard !existingFiles.isEmpty else {
+      logger.error("❌ 没有有效的文件可以粘贴")
+      return false
+    }
+
+    if existingFiles.count != filePaths.count {
+      logger.warning("⚠️ 部分文件不存在，有效文件数量: \(existingFiles.count)/\(filePaths.count)")
+    }
+
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+
+    // 方法1: 使用 writeObjects 写入 NSURL 对象（推荐方式）
+    let fileURLs = existingFiles.compactMap { URL(fileURLWithPath: $0) }
+    let success = pasteboard.writeObjects(fileURLs as [NSPasteboardWriting])
+
+    if success {
+      logger.info("✅ 成功使用 writeObjects 写入文件到剪贴板")
+    } else {
+      logger.error("❌ 使用 writeObjects 写入文件失败，尝试备用方法")
+
+      // 方法2: 备用方法 - 直接设置文件路径字符串
+      let filePathsString = existingFiles.joined(separator: "\n")
+      let stringSuccess = pasteboard.setString(filePathsString, forType: .string)
+
+      if stringSuccess {
+        logger.info("✅ 备用方法成功：将文件路径作为文本写入剪贴板")
+      } else {
+        logger.error("❌ 备用方法也失败：无法将文件路径写入剪贴板")
+        return false
+      }
+    }
+
+    // 添加内部标记，供监控跳过
+    PasteboardMarker.mark(pasteboard)
+
+    logger.info("📁 文件粘贴设置完成")
+    return true
+  }
+
+  // 发送 Cmd+V 键盘事件
+  private func sendPasteKeyCommand() {
+    logger.info("⌨️ 发送 Cmd+V 键盘事件")
+
+    // 再次确认目标应用是否活跃
+    let (appName, _) = getCurrentActiveApp()
+    if let appName = appName {
+      logger.info("🎯 目标应用: \(appName)")
+    } else {
+      logger.warning("⚠️ 无法确认目标应用，但继续执行粘贴")
+    }
+
+    // 创建 Cmd+V 键盘事件
+    let cmdKeyDown = CGEvent(
+      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true)
+    let cmdKeyUp = CGEvent(
+      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+
+    // 设置 Command 修饰键
+    cmdKeyDown?.flags = .maskCommand
+    cmdKeyUp?.flags = .maskCommand
+
+    // 发送事件
+    cmdKeyDown?.post(tap: .cgSessionEventTap)
+    cmdKeyUp?.post(tap: .cgSessionEventTap)
+
+    logger.info("✅ 粘贴键盘事件已发送")
+    return
+  }
+  @MainActor
+  private func waitForTargetAppToActivate(_ targetApp: NSRunningApplication?) async {
+    guard let targetApp = targetApp else {
+      logger.warning("⚠️ 未记录到粘贴目标应用，跳过激活确认")
+      return
+    }
+
+    let targetPID = targetApp.processIdentifier
+    let maxAttempts = Int(activationTimeoutNs / activationCheckIntervalNs)
+
+    for attempt in 0..<maxAttempts {
+      if NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID {
+        logger.info("✅ 已确认目标应用激活: \(targetApp.localizedName ?? "Unknown")")
+        return
+      }
+
+      if attempt == 0 {
+        logger.info("⏳ 等待目标应用激活: \(targetApp.localizedName ?? "Unknown")")
+      }
+
+      try? await Task.sleep(nanoseconds: activationCheckIntervalNs)
+    }
+
+    logger.warning("⚠️ 等待目标应用激活超时，继续发送粘贴事件")
+  }
+
+  // 获取当前活跃应用信息
+  func getCurrentActiveApp() -> (name: String?, bundleId: String?) {
+    if let frontmostApp = NSWorkspace.shared.frontmostApplication {
+      let appName = frontmostApp.localizedName
+      let bundleId = frontmostApp.bundleIdentifier
+
+      logger.info("🎯 当前活跃应用: \(appName ?? "Unknown") (\(bundleId ?? "Unknown"))")
+      return (appName, bundleId)
+    }
+
+    logger.warning("⚠️ 无法获取当前活跃应用信息")
+    return (nil, nil)
+  }
+}

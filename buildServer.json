@@ -12,8 +12,8 @@
 	"argv": [
 		"/opt/homebrew/bin/xcode-build-server"
 	],
-	"workspace": "/Users/max/Developer/xcode/Clipo/Clipo.xcworkspace",
-	"build_root": "/Users/max/Library/Developer/Xcode/DerivedData/Clipo-fxweibotnwlogmgeahqdfqepuewb",
-	"scheme": "Clipo",
+	"workspace": "/Users/max/Developer/xcode/Kumu/Kumu.xcworkspace",
+	"build_root": "/Users/max/Library/Developer/Xcode/DerivedData/Kumu-eqygjxkymtahqhfodxfrzttqlpso",
+	"scheme": "Kumu",
 	"kind": "xcode"
 }

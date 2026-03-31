@@ -1,10 +1,12 @@
 import ProjectDescription
 
+let sparkleFeedURL = "https://trykumu.com/sparkle/updates.xml"
+
 let project = Project(
-  name: "Clipo",
+  name: "Kumu",
   targets: [
     .target(
-      name: "Clipo",
+      name: "Kumu",
       destinations: .macOS,
       product: .app,
       productName: "${PRODUCT_NAME}",
@@ -15,15 +17,15 @@ let project = Project(
           "LSUIElement": true,
 
           // Sparkle
-          "SUFeedURL": "https://getclipo.com/sparkle/updates.xml",
+          "SUFeedURL": .string(sparkleFeedURL),
           "SUPublicEDKey": "LpAMr3TVsgkXOa5aA/n5rFHQ1yhwwUGkx0TIK5iXVw8=",
           "SUEnableAutomaticChecks": true,
           "SUVerifyUpdateBeforeExtraction": true,
           "SUShowReleaseNotes": true,
         ]
       ),
-      sources: ["Clipo/Sources/**"],
-      resources: ["Clipo/Resources/**"],
+      sources: ["Kumu/Sources/**"],
+      resources: ["Kumu/Resources/**"],
       dependencies: [
         .external(name: "Logging"),
         .external(name: "SwiftSoup"),
@@ -36,7 +38,7 @@ let project = Project(
       settings: .settings(
         base: [
           "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
-          "SWIFT_MODULE_NAME": "Clipo",
+          "SWIFT_MODULE_NAME": "Kumu",
         ],
         configurations: [
           .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),
@@ -45,15 +47,15 @@ let project = Project(
       )
     ),
     .target(
-      name: "ClipoTests",
+      name: "KumuTests",
       destinations: .macOS,
       product: .unitTests,
-      productName: "Clipo-Debug",
-      bundleId: "ClipoTests",
+      productName: "Kumu-Debug",
+      bundleId: "KumuTests",
       infoPlist: .default,
-      sources: ["Clipo/Tests/**"],
+      sources: ["Kumu/Tests/**"],
       resources: [],
-      dependencies: [.target(name: "Clipo")],
+      dependencies: [.target(name: "Kumu")],
       settings: .settings(
         configurations: [
           .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),

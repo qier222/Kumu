@@ -1,0 +1,363 @@
+import AppKit
+import Logging
+import SwiftData
+
+actor ClipRecordStorageService {
+  private let modelContainer: ModelContainer
+  private let logger = Logger(label: Constants.loggerLabel("clip-record-storage-service"))
+
+  init(modelContainer: ModelContainer) {
+    self.modelContainer = modelContainer
+  }
+
+  func addText(source: ClipRecordSource, text: String) async -> UUID? {
+    logger.info("💾 开始保存文本内容")
+
+    let record = ClipRecord(
+      id: UUID(),
+      type: .text,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      text: text,
+      textCount: text.count,
+    )
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 文本内容已保存")
+      return record.id
+    } catch {
+      logger.error("❌ 保存文本内容失败: \(error)")
+      return nil
+    }
+  }
+
+  func addImage(source: ClipRecordSource, imageInput: ImageInput) async {
+    var image: NSImage
+    switch imageInput {
+    case .imageData(let imageData):
+      guard let imageFromData = NSImage(data: imageData) else {
+        logger.error("❌ 无法从图片数据创建 NSImage 对象")
+        return
+      }
+      image = imageFromData
+    case .filePath(let imageFilePath):
+      guard let imageFromFilePath = NSImage(contentsOfFile: imageFilePath) else {
+        logger.error("❌ 无法从文件路径获取图片: \(imageFilePath)")
+        return
+      }
+      image = imageFromFilePath
+    }
+
+    let id = UUID()
+    let imageThumbnail = generateThumbnailData(from: image)
+
+    var imageFilePath: String?
+    if case .imageData = imageInput {
+      imageFilePath = ImageFileStorage.shared.saveImage(image, id: id)
+    }
+    logger.info("🖼️ 图片文件路径: \(imageFilePath ?? "nil")")
+
+    let record = ClipRecord(
+      id: id,
+      type: .image,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      imageThumbnail: imageThumbnail,
+      imageHeight: Int(image.size.height),
+      imageWidth: Int(image.size.width),
+      imageFilePath: imageFilePath,
+    )
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 图片内容已保存")
+    } catch {
+      logger.error("❌ 保存图片内容失败: \(error)")
+    }
+  }
+
+  func addFiles(source: ClipRecordSource, files: [URL]) async {
+    let fileRecords = files.map { file in
+      let normalized = FileUtils.normalizedFileURL(fromPath: file.path()).path
+
+      let isDir: Bool
+      do {
+        let resourceValues = try URL(fileURLWithPath: normalized).resourceValues(forKeys: [
+          .isDirectoryKey
+        ])
+        isDir = resourceValues.isDirectory ?? false
+      } catch {
+        isDir = false
+      }
+
+      return FileRecord(
+        id: UUID(),
+        path: normalized,
+        size: 0,
+        createdAt: .now,
+        isDirectory: isDir
+      )
+    }
+
+    let record = ClipRecord(
+      id: UUID(),
+      type: .files,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      files: fileRecords
+    )
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 文件内容已保存")
+    } catch {
+      logger.error("❌ 保存文件内容失败: \(error)")
+      return
+    }
+
+    let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
+    updateFileSize(recordId: record.id, files: inputs)
+  }
+
+  func deleteRecord(id: UUID) async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let item = try fetchRecord(id: id, in: modelContext) else {
+        return
+      }
+      try modelContext.transaction {
+        modelContext.delete(item)
+      }
+      logger.info("🗑️ 剪贴板项目已删除")
+    } catch {
+      logger.error("❌ 删除剪贴板项目失败: \(error)")
+    }
+  }
+
+  func updateRecordToColor(id: UUID, color: String) async -> Bool {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: id, in: modelContext) else {
+        logger.error("❌ 更新颜色失败，找不到记录: \(id.uuidString)")
+        return false
+      }
+      try modelContext.transaction {
+        record.type = .color
+        record.color = color
+      }
+      logger.info("✅ 更新颜色成功: \(color)")
+      return true
+    } catch {
+      logger.error("❌ 更新颜色失败: \(error)")
+      return false
+    }
+  }
+
+  func updateRecordToLink(id: UUID, metadata: LinkMetadataUpdate) async -> Bool {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: id, in: modelContext) else {
+        logger.error("❌ 更新链接失败，找不到记录: \(id.uuidString)")
+        return false
+      }
+      try modelContext.transaction {
+        record.type = .link
+        record.linkTitle = metadata.title
+        record.linkImage = metadata.image
+        record.linkFavicon = metadata.favicon
+      }
+      logger.info("✅ 更新链接成功: \(id.uuidString)")
+      return true
+    } catch {
+      logger.error("❌ 更新链接失败: \(error)")
+      return false
+    }
+  }
+
+  func updateRecordToRichText(id: UUID, richText: String, format: RichTextFormat) async -> Bool {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: id, in: modelContext) else {
+        logger.error("❌ 更新富文本失败，找不到记录: \(id.uuidString)")
+        return false
+      }
+      try modelContext.transaction {
+        record.type = .richText
+        record.richText = richText
+        record.richTextFormat = format
+      }
+      logger.info("✅ 更新富文本成功")
+      return true
+    } catch {
+      logger.error("❌ 更新富文本失败: \(error)")
+      return false
+    }
+  }
+
+  func incrementPasteStats(recordID: UUID) async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: recordID, in: modelContext) else {
+        logger.error("❌ 更新粘贴统计失败，找不到记录: \(recordID.uuidString)")
+        return
+      }
+      try modelContext.transaction {
+        record.lastPasteAt = .now
+        record.pasteCount += 1
+      }
+      logger.info("🧾 已更新粘贴统计: \(recordID.uuidString)")
+    } catch {
+      logger.error("❌ 更新粘贴统计失败: \(error)")
+    }
+  }
+
+  func clear() async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
+        for item in items {
+          modelContext.delete(item)
+        }
+      }
+    } catch {
+      logger.error("❌ 清空剪贴板历史记录失败: \(error)")
+    }
+  }
+
+  func eraseHistory() async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        var descriptor = FetchDescriptor<ClipRecord>(
+          predicate: #Predicate { $0.space == nil }
+        )
+        descriptor.propertiesToFetch = [\ClipRecord.id]
+        let items = try modelContext.fetch(descriptor)
+        for item in items {
+          modelContext.delete(item)
+        }
+      }
+      logger.info("✅ 剪贴板历史记录已清空")
+    } catch {
+      logger.error("❌ 清空剪贴板历史记录失败: \(error)")
+    }
+  }
+
+  private func updateFileSize(recordId: UUID, files: [(id: UUID, path: String)]) {
+    Task.detached { [weak self] in
+      guard let self = self else { return }
+
+      let results: [(UUID, Int64)] = await withTaskGroup(of: (UUID, Int64).self) { group in
+        for file in files {
+          group.addTask {
+            let url = FileUtils.normalizedFileURL(fromPath: file.path)
+            var isDirectory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+
+            let size: Int64
+            if exists {
+              if isDirectory.boolValue {
+                size = (try? FileUtils.directorySize(at: url)) ?? 0
+              } else {
+                size = (try? FileUtils.fileSizeBytes(at: url)) ?? 0
+              }
+            } else {
+              size = 0
+            }
+            return (file.id, size)
+          }
+        }
+
+        var collected: [(UUID, Int64)] = []
+        for await result in group {
+          collected.append(result)
+        }
+        return collected
+      }
+
+      let sizesById = Dictionary(uniqueKeysWithValues: results)
+      await self.applyFileSizes(recordId: recordId, sizesById: sizesById)
+    }
+  }
+
+  private func applyFileSizes(recordId: UUID, sizesById: [UUID: Int64]) async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: recordId, in: modelContext) else {
+        return
+      }
+      try modelContext.transaction {
+        guard let files = record.files else { return }
+        for file in files {
+          if let newSize = sizesById[file.id] {
+            file.size = newSize
+          }
+        }
+      }
+      logger.info("✅ 已更新文件大小（\(sizesById.count) 个）")
+    } catch {
+      logger.error("❌ 更新文件大小失败: \(error)")
+    }
+  }
+
+  private func fetchRecord(id: UUID, in modelContext: ModelContext) throws -> ClipRecord? {
+    let descriptor = FetchDescriptor<ClipRecord>(
+      predicate: #Predicate { $0.id == id }
+    )
+    return try modelContext.fetch(descriptor).first
+  }
+
+  private func generateThumbnailData(from: NSImage) -> Data? {
+    let thumbnailHeight: CGFloat = 200
+    let imageThumbnail: NSImage
+    if from.size.width > thumbnailHeight {
+      imageThumbnail = from.resized(.height(thumbnailHeight))
+    } else {
+      imageThumbnail = from
+    }
+    guard imageThumbnail.tiffRepresentation != nil else {
+      logger.error("❌ 缩略图无法生成 tiff 数据")
+      return nil
+    }
+
+    var thumbnailPngData: Data?
+    if let thumbnailTiffData = imageThumbnail.tiffRepresentation,
+      let thumbnailRep = NSBitmapImageRep(data: thumbnailTiffData),
+      let pngData = thumbnailRep.representation(using: .png, properties: [:])
+    {
+      thumbnailPngData = pngData
+    }
+    guard let thumbnailPngData = thumbnailPngData else {
+      logger.error("❌ 缩略图无法转换为 png 数据")
+      return nil
+    }
+    return thumbnailPngData
+  }
+}
+
+struct ClipRecordSource: Sendable {
+  let name: String
+  let bundleId: String
+}
+
+enum ImageInput: Sendable {
+  case imageData(Data)
+  case filePath(String)
+}
+
+struct LinkMetadataUpdate: Sendable {
+  let title: String?
+  let image: Data?
+  let favicon: Data?
+}

@@ -1,6 +1,6 @@
-# Clipo
+# Kumu
 
-Clipo 是一个 macOS 剪贴板工具，当前项目使用 Tuist 管理工程，主要技术栈是 SwiftUI + SwiftData。
+Kumu 是一个 macOS 剪贴板工具，当前项目使用 Tuist 管理工程，主要技术栈是 SwiftUI + SwiftData。
 
 这份 README 重点整理了开发时最常用的信息，尤其是数据目录位置，方便你在调试时一键清空本地数据。
 
@@ -26,34 +26,34 @@ Release 构建：
 
 ## 数据存储目录
 
-应用数据根目录由 bundle id 决定，代码位置见 [Constants.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Utils/Constants.swift) 和 [ModelConfiguration.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Models/ModelConfiguration.swift)。
+应用数据根目录由 bundle id 决定，代码位置见 [Constants.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Utils/Constants.swift) 和 [ModelConfiguration.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Models/ModelConfiguration.swift)。
 
 ### Debug 版
 
 Application Support 目录：
 
 ```bash
-~/Library/Application\ Support/com.getclipo.clipo.debug
+~/Library/Application\ Support/com.getkumu.kumu.debug
 ```
 
 展开后通常会包含：
 
 ```text
-~/Library/Application Support/com.getclipo.clipo.debug/
+~/Library/Application Support/com.getkumu.kumu.debug/
 ├── Data/
-│   └── Clipo.store
+│   └── Kumu.store
 └── PasteboardImages/
 ```
 
 对应说明：
 
-- `Data/Clipo.store`：SwiftData 持久化数据库
+- `Data/Kumu.store`：SwiftData 持久化数据库
 - `PasteboardImages/`：保存剪贴板图片文件
 
 UserDefaults plist：
 
 ```bash
-~/Library/Preferences/com.getclipo.clipo.debug.plist
+~/Library/Preferences/com.getkumu.kumu.debug.plist
 ```
 
 ### Release 版
@@ -61,22 +61,22 @@ UserDefaults plist：
 Application Support 目录：
 
 ```bash
-~/Library/Application\ Support/com.getclipo.clipo
+~/Library/Application\ Support/com.getkumu.kumu
 ```
 
 展开后通常会包含：
 
 ```text
-~/Library/Application Support/com.getclipo.clipo/
+~/Library/Application Support/com.getkumu.kumu/
 ├── Data/
-│   └── Clipo.store
+│   └── Kumu.store
 └── PasteboardImages/
 ```
 
 UserDefaults plist：
 
 ```bash
-~/Library/Preferences/com.getclipo.clipo.plist
+~/Library/Preferences/com.getkumu.kumu.plist
 ```
 
 ## 一键删除本地数据
@@ -84,15 +84,15 @@ UserDefaults plist：
 删除 Debug 版全部本地数据：
 
 ```bash
-rm -rf ~/Library/Application\ Support/com.getclipo.clipo.debug \
-       ~/Library/Preferences/com.getclipo.clipo.debug.plist
+rm -rf ~/Library/Application\ Support/com.getkumu.kumu.debug \
+       ~/Library/Preferences/com.getkumu.kumu.debug.plist
 ```
 
 删除 Release 版全部本地数据：
 
 ```bash
-rm -rf ~/Library/Application\ Support/com.getclipo.clipo \
-       ~/Library/Preferences/com.getclipo.clipo.plist
+rm -rf ~/Library/Application\ Support/com.getkumu.kumu \
+       ~/Library/Preferences/com.getkumu.kumu.plist
 ```
 
 如果你只想清空历史记录和图片，但保留偏好设置，可以只删 `Application Support` 目录。
@@ -100,7 +100,7 @@ rm -rf ~/Library/Application\ Support/com.getclipo.clipo \
 ## 项目结构
 
 ```text
-Clipo/
+Kumu/
 ├── Sources/
 │   ├── Models/        # SwiftData 模型与持久化配置
 │   ├── Services/      # 剪贴板监听、存储、粘贴、快捷键等服务
@@ -119,25 +119,25 @@ Clipo/
 
 和这部分最相关的代码：
 
-- [Constants.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Utils/Constants.swift)
-- [ModelConfiguration.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Models/ModelConfiguration.swift)
-- [ImageFileStorage.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Storage/ImageFileStorage.swift)
-- [Defaults.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/Storage/Defaults.swift)
+- [Constants.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Utils/Constants.swift)
+- [ModelConfiguration.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Models/ModelConfiguration.swift)
+- [ImageFileStorage.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Storage/ImageFileStorage.swift)
+- [Defaults.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/Storage/Defaults.swift)
 
 ## 常见排查
 
 应用看起来“有脏数据”时，可以按下面顺序处理：
 
-1. 先退出 Clipo
+1. 先退出 Kumu
 2. 删除对应环境的数据目录和 plist
 3. 重新启动应用
 
 如果只是想确认当前运行环境的数据目录：
 
-- Debug bundle id：`com.getclipo.clipo.debug`
-- Release bundle id：`com.getclipo.clipo`
+- Debug bundle id：`com.getkumu.kumu.debug`
+- Release bundle id：`com.getkumu.kumu`
 
-应用启动时也会在日志里打印 Application Support 目录，相关代码见 [ClipoApp.swift](/Users/max/Developer/xcode/Clipo/Clipo/Sources/ClipoApp.swift#L16)。
+应用启动时也会在日志里打印 Application Support 目录，相关代码见 [KumuApp.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/KumuApp.swift#L16)。
 
 ## 备注
 

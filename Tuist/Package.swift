@@ -12,7 +12,7 @@ import PackageDescription
 #endif
 
 let package = Package(
-  name: "Clipo",
+  name: "Kumu",
   dependencies: [
     .package(url: "https://github.com/apple/swift-log", from: "1.6.4"),
     .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.10.3"),
