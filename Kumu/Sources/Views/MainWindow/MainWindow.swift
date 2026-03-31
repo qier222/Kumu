@@ -6,7 +6,6 @@ public struct MainWindow: View {
   private let logger = Logger(label: Constants.loggerLabel("main-window"))
   @Environment(\.openWindow) private var openWindow
   private let cornerRadius: CGFloat = 26
-  private let borderLineWidth: CGFloat = 1
 
   public var body: some View {
     ClipRecordListView()
@@ -14,11 +13,7 @@ public struct MainWindow: View {
       .background(
         VisualEffectView(material: .menu, blendingMode: .behindWindow)
       )
-      .overlay {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-          .stroke(.white.opacity(0.8), lineWidth: borderLineWidth)
-      }
-      .cornerRadius(cornerRadius)
+      .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
       .onTapGesture {
         let mainWindowClickedMessage = Notifications.MainWindowClicked()
         NotificationCenter.default.post(mainWindowClickedMessage, subject: nil)
