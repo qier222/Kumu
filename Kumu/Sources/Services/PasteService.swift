@@ -22,9 +22,9 @@ final class PasteService {
 
     let targetApp = mainWindowManager?.getPasteTargetApp()
 
-    // 禁用主窗口焦点用于粘贴并隐藏
+    // 粘贴前立即收起主窗口，避免动画期间继续占用键盘焦点
     mainWindowManager?.disableKeyWindowForPaste()
-    mainWindowManager?.hide()
+    mainWindowManager?.hide(animated: false)
 
     // 聚焦到粘贴目标应用
     mainWindowManager?.focusOnPasteTargetApp()
