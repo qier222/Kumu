@@ -15,9 +15,8 @@ final class PasteService {
 
   // 统一对外粘贴入口
   func paste(_ record: ClipRecord) {
-    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
-      logger.warning("⚠️ 缺少辅助功能权限，显示权限请求弹窗")
-      AccessibilityPermissionService.shared.showAccessibilityPermissionAlert()
+    guard AccessibilityPermissionService.shared.requestAccessibilityPermission() else {
+      logger.warning("⚠️ 缺少辅助功能权限，取消粘贴")
       return
     }
 

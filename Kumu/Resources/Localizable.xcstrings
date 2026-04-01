@@ -1,6 +1,57 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "accessibility.permission.grant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
+    },
+    "accessibility.permission.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To grant permission:\n1. Click \"Open System Settings\"\n2. Go to Privacy & Security → Accessibility\n3. Enable %@ in the list"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作步骤：\n1. 点按“打开系统设置”\n2. 在“隐私与安全性”中选择“辅助功能”\n3. 打开列表中“%@”旁边的开关"
+          }
+        }
+      }
+    },
+    "accessibility.permission.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs accessibility permission to paste content into other applications."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”需要辅助功能权限，才能将内容粘贴到其他 App。"
+          }
+        }
+      }
+    },
     "card_list.back_to_top" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -507,6 +558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于 %@"
+          }
+        }
+      }
+    },
+    "general.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
           }
         }
       }

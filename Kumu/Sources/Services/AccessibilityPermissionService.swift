@@ -4,25 +4,46 @@ import Logging
 
 final class AccessibilityPermissionService {
   private let logger = Logger(label: Constants.loggerLabel("accessibility-permission"))
+  private let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
 
   static let shared = AccessibilityPermissionService()
 
-  /// 检查是否有辅助功能权限
-  func checkAccessibilityPermission() -> Bool {
+  /// 检查是否有辅助功能权限，并按需触发系统授权提示。
+  ///
+  /// - Parameter promptIfNeeded: 为 `true` 时，请求系统展示辅助功能授权提示。
+  /// - Returns: 当前进程是否已经获得辅助功能权限。
+  func checkAccessibilityPermission(promptIfNeeded: Bool = false) -> Bool {
+    if promptIfNeeded {
+      let options = [promptKey: true] as CFDictionary
+      return AXIsProcessTrustedWithOptions(options)
+    }
+
     return AXIsProcessTrusted()
   }
 
-  /// 显示辅助功能权限请求弹窗
-  func showAccessibilityPermissionAlert() {
-    logger.info("🔒 显示辅助功能权限请求弹窗")
+  /// 先展示应用内引导，再按需触发系统辅助功能授权提示。
+  ///
+  /// - Returns: 当前进程是否已经获得辅助功能权限。
+  func requestAccessibilityPermission() -> Bool {
+    guard !checkAccessibilityPermission() else {
+      return true
+    }
+
+    logger.info("🔒 显示辅助功能权限引导弹窗")
 
     let alert = NSAlert()
-    alert.messageText = "Accessibility Permission Required"
+    alert.messageText = String(
+      format: String(localized: "accessibility.permission.title"),
+      Constants.appName
+    )
     alert.informativeText =
-      "\(Constants.appName) needs accessibility permission to paste content into other applications.\n\nTo grant permission:\n1. Click \"Open System Settings\"\n2. Go to Privacy & Security → Accessibility\n3. Enable \(Constants.appName) in the list"
+      String(
+        format: String(localized: "accessibility.permission.message"),
+        Constants.appName
+      )
     alert.alertStyle = .warning
-    alert.addButton(withTitle: "Open System Settings")
-    alert.addButton(withTitle: "Cancel")
+    alert.addButton(withTitle: String(localized: "accessibility.permission.grant"))
+    alert.addButton(withTitle: String(localized: "general.cancel", defaultValue: "Cancel"))
 
     // 设置弹窗图标
     if let appIcon = NSApp.applicationIconImage {
@@ -33,23 +54,11 @@ final class AccessibilityPermissionService {
     let response = alert.runModal()
 
     if response == .alertFirstButtonReturn {
-      // 用户点击了"Open System Settings"按钮
-      logger.info("✅ 用户选择打开系统设置")
-      openSystemAccessibilitySettings()
-    } else {
-      // 用户点击了"Cancel"按钮
-      logger.info("❌ 用户取消授权")
+      logger.info("✅ 用户确认触发系统辅助功能授权提示")
+      return checkAccessibilityPermission(promptIfNeeded: true)
     }
-  }
 
-  /// 打开系统设置的辅助功能页面
-  private func openSystemAccessibilitySettings() {
-    logger.info("🔧 正在打开系统设置的辅助功能页面")
-
-    // 使用 NSWorkspace 打开系统设置的辅助功能页面
-    let url = URL(
-      string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-
-    NSWorkspace.shared.open(url)
+    logger.info("❌ 用户取消授权")
+    return false
   }
 }
