@@ -64,8 +64,11 @@ private struct ContentView: View {
         filter: #Predicate<ClipRecord> { record in
           record.space?.id == spaceId
         },
-        sort: \ClipRecord.lastPasteAt,
-        order: .reverse
+        sort: [
+          SortDescriptor(\ClipRecord.spaceAddedAt, order: .reverse),
+          SortDescriptor(\ClipRecord.lastPasteAt, order: .reverse),
+          SortDescriptor(\ClipRecord.createdAt, order: .reverse),
+        ]
       )
     }
 

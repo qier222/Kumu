@@ -2,19 +2,53 @@ import AppKit
 import UniformTypeIdentifiers
 
 enum ClipRecordDragItemProvider {
-  static func make(for record: ClipRecord) -> NSItemProvider? {
+  static func canMake(for record: ClipRecord) -> Bool {
     switch record.type {
     case .text, .color:
-      return makeTextProvider(text: record.text)
+      if let text = record.text {
+        return !text.isEmpty
+      }
+      return false
     case .link:
-      return makeLinkProvider(text: record.text)
+      if let text = record.text {
+        return !text.isEmpty
+      }
+      return false
     case .richText:
-      return makeRichTextProvider(for: record)
+      let hasRichText = !(record.richText?.isEmpty ?? true)
+      let hasPlainText = !(record.text?.isEmpty ?? true)
+      return hasRichText || hasPlainText
     case .image:
-      return makeImageProvider(for: record)
+      if let filePath = record.imageFilePath {
+        return FileManager.default.fileExists(atPath: filePath)
+      }
+      return record.imageThumbnail != nil
     case .files:
-      return makeFilesProvider(files: record.files ?? [])
+      return !(record.files ?? []).isEmpty
     }
+  }
+
+  static func make(for record: ClipRecord) -> NSItemProvider? {
+    let provider: NSItemProvider? =
+      switch record.type {
+    case .text, .color:
+      makeTextProvider(text: record.text)
+    case .link:
+      makeLinkProvider(text: record.text)
+    case .richText:
+      makeRichTextProvider(for: record)
+    case .image:
+      makeImageProvider(for: record)
+    case .files:
+      makeFilesProvider(files: record.files ?? [])
+    }
+
+    guard let provider else {
+      return nil
+    }
+
+    ClipRecordInternalDrag.registerRecordID(record.id, on: provider)
+    return provider
   }
 
   private static func makeTextProvider(text: String?) -> NSItemProvider? {

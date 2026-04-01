@@ -10,8 +10,28 @@ final class AppState {
 
   // ClipRecord
   var selectedClipRecord: ClipRecord?
+  var draggingClipRecordID: UUID?
+  var draggingClipRecordStartedAt: Date?
   func selectClipRecord(_ record: ClipRecord?) {
     selectedClipRecord = record
+  }
+  func beginDraggingClipRecord(id: UUID, startedAt: Date = .now) {
+    draggingClipRecordID = id
+    draggingClipRecordStartedAt = startedAt
+  }
+  func currentDraggingClipRecordID(maxAge: TimeInterval) -> UUID? {
+    guard
+      let draggingClipRecordID,
+      let draggingClipRecordStartedAt,
+      Date().timeIntervalSince(draggingClipRecordStartedAt) <= maxAge
+    else {
+      return nil
+    }
+    return draggingClipRecordID
+  }
+  func clearDraggingClipRecord() {
+    draggingClipRecordID = nil
+    draggingClipRecordStartedAt = nil
   }
 
   // Space

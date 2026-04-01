@@ -9,6 +9,7 @@ final class ClipRecord {
   var lastPasteAt: Date
   var pasteCount: Int
   @Relationship(deleteRule: .nullify) var space: ClipSpace?
+  var spaceAddedAt: Date?
   var hiddenInHistory: Bool?
 
   // Source app
@@ -49,6 +50,7 @@ final class ClipRecord {
     lastPasteAt: Date = .now,
     pasteCount: Int = 0,
     space: ClipSpace? = nil,
+    spaceAddedAt: Date? = nil,
     sourceApp: String? = nil,
     sourceAppBundleId: String? = nil,
     text: String? = nil,
@@ -86,6 +88,7 @@ final class ClipRecord {
     self.lastPasteAt = lastPasteAt
     self.pasteCount = pasteCount
     self.space = space
+    self.spaceAddedAt = spaceAddedAt
     self.textCount = textCount
     self.hiddenInHistory = hiddenInHistory
   }

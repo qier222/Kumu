@@ -1,5 +1,7 @@
 import SwiftData
 import SwiftUI
+import Logging
+import UniformTypeIdentifiers
 
 private enum SpaceTabBarMetrics {
   static let coordinateSpace = "SpaceTabBarCoordinateSpace"  // 拖拽与几何测量共用的坐标空间名称
@@ -8,6 +10,16 @@ private enum SpaceTabBarMetrics {
   static let slotHitHeight: CGFloat = 36  // slot 命中区域的最小高度
   static let reorderAnimationDuration = 0.12  // Space 重排动画时长
   static let showsDebugSlotOverlay = false  // 是否显示调试用的 slot overlay
+  static let clipRecordDragFallbackMaxAge: TimeInterval = 5  // 应用内拖拽兜底 ID 的有效窗口
+  static let clipRecordDropTypes: [UTType] = [
+    ClipRecordInternalDrag.recordType,
+    .plainText,
+    .url,
+    .rtf,
+    .html,
+    .image,
+    .fileURL,
+  ]
 }
 
 public struct SpaceTabBar: View {
@@ -97,7 +109,12 @@ public struct SpaceTabBar: View {
       }
       .padding(4)
       .frame(maxHeight: 36, alignment: .leading)
-      .glassEffect(.regular, in: .capsule)
+      .background {
+        // 玻璃层独立为背景，避免命中测试拦截 drop 事件
+        Color.clear
+          .glassEffect(.regular, in: .capsule)
+          .allowsHitTesting(false)
+      }
 
       NewSpaceButton(onSpaceCreated: { newSpaceID in
         Task { @MainActor in
@@ -608,6 +625,10 @@ private struct SpaceTabItem: View {
   @State private var lastClickAt: Date?
   // 上一次点击发生的位置
   @State private var lastClickLocation: CGPoint?
+  // 当前是否有卡片拖拽悬停在该 Space 上
+  @State private var isDropTargeted = false
+  // Space 拖放调试日志
+  private let logger = Logger(label: Constants.loggerLabel("space-tab-item"))
 
   // 当前 tab 是否处于重命名编辑态
   private var isEditing: Bool {
@@ -632,7 +653,9 @@ private struct SpaceTabItem: View {
         ? .clear
         : isSelected
           ? Color.primary.opacity(0.12)
-          : (showsHoverBackground && isHovered ? Color.primary.opacity(0.06) : .clear)
+          : isDropTargeted
+            ? Color.primary.opacity(0.06)
+            : (showsHoverBackground && isHovered ? Color.primary.opacity(0.06) : .clear)
     )
     .cornerRadius(99)
     .contentShape(.capsule)
@@ -666,6 +689,11 @@ private struct SpaceTabItem: View {
         }
       )
     }
+    .onDrop(
+      of: SpaceTabBarMetrics.clipRecordDropTypes,
+      isTargeted: dropTargetBinding,
+      perform: handleClipRecordDrop(providers:)
+    )
     .gesture(
       DragGesture(minimumDistance: 0, coordinateSpace: .local)
         .onEnded { value in
@@ -747,6 +775,72 @@ private struct SpaceTabItem: View {
         onEditingIdChanged(space.id)
       }
     }
+  }
+
+  private var dropTargetBinding: Binding<Bool>? {
+    guard !isReorderPreview else { return nil }
+    return $isDropTargeted
+  }
+
+  private func handleClipRecordDrop(providers: [NSItemProvider]) -> Bool {
+    let draggingClipRecordID = appState.currentDraggingClipRecordID(
+      maxAge: SpaceTabBarMetrics.clipRecordDragFallbackMaxAge
+    )
+    let providerSummaries = providers.map { provider in
+      let identifiers = provider.registeredTypeIdentifiers.joined(separator: ",")
+      let suggestedName = provider.suggestedName ?? "nil"
+      return "types=[\(identifiers)] suggestedName=\(suggestedName)"
+    }
+    let providerSummaryText =
+      providerSummaries.isEmpty ? "none" : providerSummaries.joined(separator: " | ")
+    logger.info(
+      """
+      📥 收到卡片 drop: space=\(space.name), spaceID=\(space.id.uuidString), providers=\(providers.count), draggingClipRecordID=\(draggingClipRecordID?.uuidString ?? "nil"), providerDetails=\(providerSummaryText)
+      """
+    )
+
+    let canLoadRecordIDFromProvider = ClipRecordInternalDrag.canLoadRecordID(from: providers)
+    guard draggingClipRecordID != nil || canLoadRecordIDFromProvider else {
+      logger.error("❌ drop 无法解析卡片 ID，provider 与应用内兜底都为空")
+      return false
+    }
+
+    Task {
+      let recordIDFromProvider =
+        draggingClipRecordID == nil && canLoadRecordIDFromProvider
+        ? await ClipRecordInternalDrag.loadRecordID(from: providers) : nil
+      let recordID = recordIDFromProvider ?? draggingClipRecordID
+
+      guard let recordID else {
+        logger.error("❌ drop 无法解析卡片 ID，provider 与应用内兜底都为空")
+        return
+      }
+
+      if recordIDFromProvider == nil {
+        logger.info("🧭 使用应用内拖拽兜底卡片 ID: \(recordID.uuidString)")
+      }
+
+      if space.id == historyClipSpace.id {
+        logger.info("📤 将卡片移出 Space: recordID=\(recordID.uuidString)")
+        await Services.shared.clipSpaceStorageService.removeRecordFromSpace(recordID: recordID)
+        await MainActor.run {
+          appState.clearDraggingClipRecord()
+        }
+      } else {
+        logger.info(
+          "📦 准备移动卡片到 Space: recordID=\(recordID.uuidString), targetSpaceID=\(space.id.uuidString)"
+        )
+        await Services.shared.clipSpaceStorageService.moveRecordToSpace(
+          recordID: recordID,
+          spaceID: space.id
+        )
+        await MainActor.run {
+          appState.clearDraggingClipRecord()
+        }
+      }
+    }
+
+    return true
   }
 }
 

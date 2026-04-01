@@ -386,5 +386,11 @@ final class MainWindowManager {
   private func stopClipRecordDragMonitoring() {
     clipRecordDragMonitorTimer?.invalidate()
     clipRecordDragMonitorTimer = nil
+    let draggingClipRecordID = appState.draggingClipRecordID
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(800))
+      guard appState.draggingClipRecordID == draggingClipRecordID else { return }
+      appState.clearDraggingClipRecord()
+    }
   }
 }

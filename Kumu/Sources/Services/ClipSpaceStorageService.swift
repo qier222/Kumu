@@ -47,6 +47,9 @@ actor ClipSpaceStorageService {
 
   func moveRecordToSpace(recordID: UUID, spaceID: UUID) async {
     do {
+      logger.info(
+        "🚚 开始移动卡片到 Space: recordID=\(recordID.uuidString), spaceID=\(spaceID.uuidString)"
+      )
       let modelContext = ModelContext(modelContainer)
       guard let record = try fetchRecord(id: recordID, in: modelContext),
         let space = try fetchSpace(id: spaceID, in: modelContext)
@@ -56,7 +59,11 @@ actor ClipSpaceStorageService {
       }
       try modelContext.transaction {
         record.space = space
+        record.spaceAddedAt = .now
       }
+      logger.info(
+        "✅ 卡片已移动到 Space: recordID=\(recordID.uuidString), targetSpace=\(space.name)"
+      )
     } catch {
       logger.error("❌ 移动剪贴板项目失败: \(error)")
     }
@@ -64,6 +71,7 @@ actor ClipSpaceStorageService {
 
   func removeRecordFromSpace(recordID: UUID) async {
     do {
+      logger.info("🚚 开始将卡片移出 Space: recordID=\(recordID.uuidString)")
       let modelContext = ModelContext(modelContainer)
       guard let record = try fetchRecord(id: recordID, in: modelContext) else {
         logger.error("❌ removeRecordFromSpace 失败，找不到记录: \(recordID.uuidString)")
@@ -71,7 +79,9 @@ actor ClipSpaceStorageService {
       }
       try modelContext.transaction {
         record.space = nil
+        record.spaceAddedAt = nil
       }
+      logger.info("✅ 卡片已移出 Space: recordID=\(recordID.uuidString)")
     } catch {
       logger.error("❌ removeRecordFromSpace 失败: \(error)")
     }

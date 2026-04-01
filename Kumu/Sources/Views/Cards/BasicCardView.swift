@@ -1,9 +1,10 @@
 import SwiftUI
+import Logging
 
 struct BasicCardView<Content: View>: View {
   let clipRecord: ClipRecord
   let content: Content
-  @State private var extraInfo: String? = nil
+  private let logger = Logger(label: Constants.loggerLabel("basic-card-view"))
   @Environment(\.colorScheme) private var colorScheme
   @Environment(AppState.self) private var appState
 
@@ -14,7 +15,28 @@ struct BasicCardView<Content: View>: View {
 
   var body: some View {
     let isSelected = clipRecord.id == appState.selectedClipRecord?.id
-    let baseCard = ZStack(alignment: .topLeading) {
+    let baseCard = cardBody(isSelected: isSelected)
+
+    if ClipRecordDragItemProvider.canMake(for: clipRecord) {
+      baseCard
+        .onDrag {
+          selectCard()
+          logger.info("🫳 开始拖拽卡片: \(clipRecord.id.uuidString)")
+          appState.beginDraggingClipRecord(id: clipRecord.id)
+          Services.shared.mainWindowManager.beginClipRecordDragMonitoring()
+          return ClipRecordDragItemProvider.make(for: clipRecord) ?? NSItemProvider()
+        } preview: {
+          cardBody(isSelected: false)
+            .opacity(0.92)
+            .shadow(color: .black.opacity(0.16), radius: 12, x: 0, y: 8)
+        }
+    } else {
+      baseCard
+    }
+  }
+
+  private func cardBody(isSelected: Bool) -> some View {
+    ZStack(alignment: .topLeading) {
       content
     }
     .frame(width: UISizes.CardSize.width, height: UISizes.CardSize.height, alignment: .topLeading)
@@ -33,16 +55,6 @@ struct BasicCardView<Content: View>: View {
       selectCard()
     }
     .simultaneousGesture(doubleTapGesture)
-
-    if let dragItemProvider = ClipRecordDragItemProvider.make(for: clipRecord) {
-      baseCard.onDrag {
-        selectCard()
-        Services.shared.mainWindowManager.beginClipRecordDragMonitoring()
-        return dragItemProvider
-      }
-    } else {
-      baseCard
-    }
   }
 
   private var doubleTapGesture: some Gesture {
