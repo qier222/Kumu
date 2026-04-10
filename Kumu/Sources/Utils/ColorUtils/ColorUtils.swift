@@ -29,6 +29,12 @@ struct ColorUtils {
       return hslColor
     }
 
+    let hwbColor = hwbStringToColor(colorString)
+    if hwbColor != nil {
+      logger.info("🎨 colorString is hwb: \(colorString)")
+      return hwbColor
+    }
+
     let lchColor = lchStringToColor(colorString)
     if lchColor != nil {
       logger.info("🎨 colorString is lch: \(colorString)")
@@ -66,7 +72,52 @@ struct ColorUtils {
     return max(0.0, min(1.0, value))
   }
 
+  static func formatColorString(from color: NSColor, format: ColorFormat) -> String? {
+    guard let components = srgbComponents(from: color) else {
+      return nil
+    }
+
+    switch format {
+    case .hex:
+      return formatHex(components)
+    case .rgb:
+      return formatRGB(components)
+    case .hsl:
+      return formatHSL(components)
+    case .hwb:
+      return formatHWB(components)
+    case .cmyk:
+      return formatCMYK(components)
+    case .lab:
+      return formatLab(components)
+    case .lch:
+      return formatLCH(components)
+    case .oklab:
+      return formatOKLab(components)
+    case .oklch:
+      return formatOKLCH(components)
+    }
+  }
+
+  static func rgbaString(from color: NSColor) -> String? {
+    guard let components = srgbComponents(from: color) else {
+      return nil
+    }
+
+    let red = byteValue(for: components.red)
+    let green = byteValue(for: components.green)
+    let blue = byteValue(for: components.blue)
+    let alpha = formattedNumber(components.alpha, fractionDigits: 3)
+    return "rgba(\(red), \(green), \(blue), \(alpha))"
+  }
+
   // MARK: - Color space conversion helpers
+
+  static func gammaDecodeSRGB(_ component: Double) -> Double {
+    let clamped = clampUnit(component)
+    if clamped <= 0.04045 { return clamped / 12.92 }
+    return pow((clamped + 0.055) / 1.055, 2.4)
+  }
 
   static func gammaEncodeSRGB(_ linearComponent: Double) -> Double {
     if linearComponent <= 0.0 { return 0.0 }
@@ -97,6 +148,31 @@ struct ColorUtils {
     let x = 0.9554734527042182 * xD50 - 0.023098536874261423 * yD50 + 0.0632593086610217 * zD50
     let y = -0.028369706963208136 * xD50 + 1.0099954580058226 * yD50 + 0.021041398966943008 * zD50
     let z = 0.012314001688319899 * xD50 - 0.020507696433477912 * yD50 + 1.3303659366080753 * zD50
+    return (x, y, z)
+  }
+
+  static func xyzD65ToD50(_ xD65: Double, _ yD65: Double, _ zD65: Double)
+    -> (x: Double, y: Double, z: Double)
+  {
+    let x = 1.0479298208405488 * xD65 + 0.022946793341019088 * yD65
+      - 0.05019222954313557 * zD65
+    let y = 0.029627815688159344 * xD65 + 0.990434484573249 * yD65
+      - 0.01707382502938514 * zD65
+    let z = -0.009243058152591178 * xD65 + 0.015055144896577895 * yD65
+      + 0.7518742899580008 * zD65
+    return (x, y, z)
+  }
+
+  static func srgbToXYZD65(_ red: Double, _ green: Double, _ blue: Double)
+    -> (x: Double, y: Double, z: Double)
+  {
+    let rLinear = gammaDecodeSRGB(red)
+    let gLinear = gammaDecodeSRGB(green)
+    let bLinear = gammaDecodeSRGB(blue)
+
+    let x = 0.4124564 * rLinear + 0.3575761 * gLinear + 0.1804375 * bLinear
+    let y = 0.2126729 * rLinear + 0.7151522 * gLinear + 0.0721750 * bLinear
+    let z = 0.0193339 * rLinear + 0.1191920 * gLinear + 0.9503041 * bLinear
     return (x, y, z)
   }
 
@@ -291,6 +367,9 @@ struct ColorUtils {
     if trimmed.hasPrefix("hsla(") && trimmed.hasSuffix(")") {
       return "HSLA"
     }
+    if trimmed.hasPrefix("hwb(") && trimmed.hasSuffix(")") {
+      return "HWB"
+    }
     if trimmed.hasPrefix("oklab(") && trimmed.hasSuffix(")") {
       return "OKLab"
     }
@@ -313,6 +392,303 @@ struct ColorUtils {
       return "NSColor"
     }
     return nil
+  }
+
+  private static func srgbComponents(from color: NSColor) -> (
+    red: Double, green: Double, blue: Double, alpha: Double
+  )? {
+    guard let sRGBColor = color.usingColorSpace(.sRGB) else {
+      return nil
+    }
+
+    return (
+      red: Double(sRGBColor.redComponent),
+      green: Double(sRGBColor.greenComponent),
+      blue: Double(sRGBColor.blueComponent),
+      alpha: Double(sRGBColor.alphaComponent)
+    )
+  }
+
+  private static func formatHex(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let red = byteValue(for: components.red)
+    let green = byteValue(for: components.green)
+    let blue = byteValue(for: components.blue)
+    let alpha = byteValue(for: components.alpha)
+
+    if isOpaque(components.alpha) {
+      return String(format: "#%02X%02X%02X", red, green, blue)
+    }
+
+    return String(format: "#%02X%02X%02X%02X", red, green, blue, alpha)
+  }
+
+  private static func formatRGB(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let red = byteValue(for: components.red)
+    let green = byteValue(for: components.green)
+    let blue = byteValue(for: components.blue)
+
+    if isOpaque(components.alpha) {
+      return "rgb(\(red), \(green), \(blue))"
+    }
+
+    return
+      "rgba(\(red), \(green), \(blue), \(formattedNumber(components.alpha, fractionDigits: 3)))"
+  }
+
+  private static func formatHSL(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let hsl = hslComponents(from: components)
+    let base =
+      "hsl(\(formattedNumber(hsl.hue, fractionDigits: 2)) \(percentString(hsl.saturation)) \(percentString(hsl.lightness))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatHWB(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let hsl = hslComponents(from: components)
+    let whiteness = min(components.red, components.green, components.blue)
+    let blackness = 1.0 - max(components.red, components.green, components.blue)
+    let base =
+      "hwb(\(formattedNumber(hsl.hue, fractionDigits: 2)) \(percentString(whiteness)) \(percentString(blackness))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatCMYK(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let cmyk = cmykComponents(from: components)
+    let base =
+      "cmyk(\(percentString(cmyk.cyan)) \(percentString(cmyk.magenta)) \(percentString(cmyk.yellow)) \(percentString(cmyk.keyBlack))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatLab(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let lab = labComponents(from: components)
+    let base =
+      "lab(\(percentString(lab.lightness / 100.0)) \(formattedNumber(lab.aComponent, fractionDigits: 2)) \(formattedNumber(lab.bComponent, fractionDigits: 2))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatLCH(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let lch = lchComponents(from: components)
+    let base =
+      "lch(\(percentString(lch.lightness / 100.0)) \(formattedNumber(lch.chroma, fractionDigits: 2)) \(formattedNumber(lch.hue, fractionDigits: 2))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatOKLab(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let oklab = oklabComponents(from: components)
+    let base =
+      "oklab(\(percentString(oklab.lightness)) \(formattedNumber(oklab.aComponent, fractionDigits: 4)) \(formattedNumber(oklab.bComponent, fractionDigits: 4))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func formatOKLCH(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+    -> String
+  {
+    let oklch = oklchComponents(from: components)
+    let base =
+      "oklch(\(percentString(oklch.lightness)) \(formattedNumber(oklch.chroma, fractionDigits: 4)) \(formattedNumber(oklch.hue, fractionDigits: 2))"
+
+    if isOpaque(components.alpha) {
+      return "\(base))"
+    }
+
+    return "\(base) / \(percentString(components.alpha)))"
+  }
+
+  private static func hslComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (hue: Double, saturation: Double, lightness: Double) {
+    let maxValue = max(components.red, components.green, components.blue)
+    let minValue = min(components.red, components.green, components.blue)
+    let delta = maxValue - minValue
+    let lightness = (maxValue + minValue) / 2.0
+
+    guard delta > 0 else {
+      return (hue: 0, saturation: 0, lightness: lightness)
+    }
+
+    let saturation = delta / (1.0 - abs(2.0 * lightness - 1.0))
+    let hue: Double
+    if maxValue == components.red {
+      hue =
+        60.0
+        * (((components.green - components.blue) / delta).truncatingRemainder(dividingBy: 6.0))
+    } else if maxValue == components.green {
+      hue = 60.0 * (((components.blue - components.red) / delta) + 2.0)
+    } else {
+      hue = 60.0 * (((components.red - components.green) / delta) + 4.0)
+    }
+
+    return (
+      hue: normalizedDegrees(hue),
+      saturation: clampUnit(saturation),
+      lightness: clampUnit(lightness)
+    )
+  }
+
+  private static func cmykComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (cyan: Double, magenta: Double, yellow: Double, keyBlack: Double) {
+    let keyBlack = 1.0 - max(components.red, components.green, components.blue)
+    guard keyBlack < 1.0 else {
+      return (cyan: 0, magenta: 0, yellow: 0, keyBlack: 1)
+    }
+
+    let cyan = (1.0 - components.red - keyBlack) / (1.0 - keyBlack)
+    let magenta = (1.0 - components.green - keyBlack) / (1.0 - keyBlack)
+    let yellow = (1.0 - components.blue - keyBlack) / (1.0 - keyBlack)
+    return (
+      cyan: clampUnit(cyan),
+      magenta: clampUnit(magenta),
+      yellow: clampUnit(yellow),
+      keyBlack: clampUnit(keyBlack)
+    )
+  }
+
+  private static func labComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (lightness: Double, aComponent: Double, bComponent: Double) {
+    let xyzD65 = srgbToXYZD65(components.red, components.green, components.blue)
+    let xyzD50 = xyzD65ToD50(xyzD65.x, xyzD65.y, xyzD65.z)
+
+    let xRatio = xyzD50.x / 0.96422
+    let yRatio = xyzD50.y / 1.0
+    let zRatio = xyzD50.z / 0.82521
+    let epsilon = 216.0 / 24389.0
+    let kappa = 24389.0 / 27.0
+
+    func f(_ value: Double) -> Double {
+      if value > epsilon {
+        return pow(value, 1.0 / 3.0)
+      }
+      return (kappa * value + 16.0) / 116.0
+    }
+
+    let fX = f(xRatio)
+    let fY = f(yRatio)
+    let fZ = f(zRatio)
+    return (
+      lightness: max(0, 116.0 * fY - 16.0),
+      aComponent: 500.0 * (fX - fY),
+      bComponent: 200.0 * (fY - fZ)
+    )
+  }
+
+  private static func lchComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (lightness: Double, chroma: Double, hue: Double) {
+    let lab = labComponents(from: components)
+    let chroma = sqrt((lab.aComponent * lab.aComponent) + (lab.bComponent * lab.bComponent))
+    let hue = normalizedDegrees(atan2(lab.bComponent, lab.aComponent) * 180.0 / Double.pi)
+    return (lightness: lab.lightness, chroma: chroma, hue: hue)
+  }
+
+  private static func oklabComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (lightness: Double, aComponent: Double, bComponent: Double) {
+    let rLinear = gammaDecodeSRGB(components.red)
+    let gLinear = gammaDecodeSRGB(components.green)
+    let bLinear = gammaDecodeSRGB(components.blue)
+
+    let lIntermediate = 0.4122214708 * rLinear + 0.5363325363 * gLinear + 0.0514459929 * bLinear
+    let mIntermediate = 0.2119034982 * rLinear + 0.6806995451 * gLinear + 0.1073969566 * bLinear
+    let sIntermediate = 0.0883024619 * rLinear + 0.2817188376 * gLinear + 0.6299787005 * bLinear
+
+    let lRoot = pow(max(lIntermediate, 0), 1.0 / 3.0)
+    let mRoot = pow(max(mIntermediate, 0), 1.0 / 3.0)
+    let sRoot = pow(max(sIntermediate, 0), 1.0 / 3.0)
+
+    return (
+      lightness: 0.2104542553 * lRoot + 0.7936177850 * mRoot - 0.0040720468 * sRoot,
+      aComponent: 1.9779984951 * lRoot - 2.4285922050 * mRoot + 0.4505937099 * sRoot,
+      bComponent: 0.0259040371 * lRoot + 0.7827717662 * mRoot - 0.8086757660 * sRoot
+    )
+  }
+
+  private static func oklchComponents(
+    from components: (red: Double, green: Double, blue: Double, alpha: Double)
+  ) -> (lightness: Double, chroma: Double, hue: Double) {
+    let oklab = oklabComponents(from: components)
+    let chroma = sqrt((oklab.aComponent * oklab.aComponent) + (oklab.bComponent * oklab.bComponent))
+    let hue = normalizedDegrees(atan2(oklab.bComponent, oklab.aComponent) * 180.0 / Double.pi)
+    return (lightness: oklab.lightness, chroma: chroma, hue: hue)
+  }
+
+  private static func byteValue(for component: Double) -> Int {
+    Int((clampUnit(component) * 255.0).rounded())
+  }
+
+  private static func percentString(_ value: Double, fractionDigits: Int = 2) -> String {
+    "\(formattedNumber(value * 100.0, fractionDigits: fractionDigits))%"
+  }
+
+  private static func formattedNumber(_ value: Double, fractionDigits: Int) -> String {
+    let sanitized = abs(value) < 0.000_000_1 ? 0 : value
+    var text = String(format: "%.\(fractionDigits)f", sanitized)
+    while text.contains("."), text.last == "0" {
+      text.removeLast()
+    }
+    if text.last == "." {
+      text.removeLast()
+    }
+    return text
+  }
+
+  private static func normalizedDegrees(_ degrees: Double) -> Double {
+    let normalized = (degrees.truncatingRemainder(dividingBy: 360.0) + 360.0)
+      .truncatingRemainder(dividingBy: 360.0)
+    if abs(normalized - 360.0) < 0.000_1 {
+      return 0
+    }
+    return normalized
+  }
+
+  private static func isOpaque(_ alpha: Double) -> Bool {
+    abs(alpha - 1.0) < 0.000_1
   }
 }
 

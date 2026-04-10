@@ -25,6 +25,13 @@ final class GlobalShortcutsService {
         }
       }
     }
+
+    KeyboardShortcuts.onKeyDown(for: .pickColorFromScreen) {
+      Self.logger.info("⌨️ Pick color shortcut triggered")
+      Task { @MainActor in
+        Services.shared.colorSamplerService.pickColorFromScreen()
+      }
+    }
   }
 
   func unregister() {

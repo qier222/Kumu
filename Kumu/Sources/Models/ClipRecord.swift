@@ -108,7 +108,7 @@ enum RichTextFormat: String, Codable, Sendable {
   case html
 }
 
-enum ColorFormat: String, Codable, Sendable {
+enum ColorFormat: String, Codable, Sendable, CaseIterable {
   case hex
   case rgb
   case hsl

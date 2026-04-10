@@ -4,6 +4,8 @@ extension Defaults.Keys {
   static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
   static let playSound = Key<Bool>("playSound", default: true)
   static let panelDockEdge = Key<PanelDockEdge>("panelDockEdge", default: .bottom)
+  static let screenColorOutputFormat = Key<ColorFormat>(
+    "screenColorOutputFormat", default: .hex)
   static let ignoreApps = Key<[IgnoreApp]>(
     "ignoreApps",
     default: [
@@ -20,6 +22,8 @@ enum PanelDockEdge: String, Codable, Hashable, Defaults.Serializable {
   case left
   case right
 }
+
+extension ColorFormat: Defaults.Serializable {}
 
 struct IgnoreApp: Codable, Hashable, Defaults.Serializable {
   let bundleId: String

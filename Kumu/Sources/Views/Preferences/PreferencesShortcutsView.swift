@@ -1,4 +1,3 @@
-import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
@@ -14,6 +13,11 @@ struct PreferencesShortcutsView: View {
               title: String(
                 format: String(localized: "prefs.shortcut_activate_app"), Constants.appName),
               shortcut: .activateApp)
+            Divider()
+            // Pick Color
+            CustomShortcutRow(
+              title: "屏幕取色",
+              shortcut: .pickColorFromScreen)
             Divider()
             // Next Space
             CustomShortcutRow(
@@ -57,12 +61,15 @@ struct PreferencesShortcutsView: View {
 extension KeyboardShortcuts.Name: CaseIterable {
   public static let allCases: [Self] = [
     .activateApp,
+    .pickColorFromScreen,
     .selectNextSpace,
     .selectPreviousSpace,
   ]
 
   static let activateApp = Self(
     "activateApp", default: .init(.v, modifiers: [.command, .shift]))
+  static let pickColorFromScreen = Self(
+    "pickColorFromScreen", default: .init(.p, modifiers: [.command, .option]))
 
   static let selectNextSpace = Self("nextSpace", default: .init(.rightArrow, modifiers: [.command]))
 
@@ -70,7 +77,7 @@ extension KeyboardShortcuts.Name: CaseIterable {
     "previousSpace", default: .init(.leftArrow, modifiers: [.command]))
 }
 
-private struct CustomShortcutRow: View {
+struct CustomShortcutRow: View {
   let title: String
   let shortcut: KeyboardShortcuts.Name
 

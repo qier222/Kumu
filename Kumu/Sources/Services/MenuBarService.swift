@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import KeyboardShortcuts
 import Logging
 import SwiftUI
 
@@ -113,6 +114,7 @@ final class MenuBarService: NSObject {
     }
   }
 
+  @MainActor
   @objc private func statusItemClicked(_: Any?) {
     guard let event = NSApp.currentEvent else {
       showMainWindow()
@@ -272,6 +274,7 @@ final class MenuBarService: NSObject {
     }
   }
 
+  @MainActor
   private func showMenu() {
     guard let item = statusItem, let button = item.button else { return }
     logger.info("📜 右键打开菜单")
@@ -283,16 +286,29 @@ final class MenuBarService: NSObject {
     item.menu = nil
   }
 
+  @MainActor
   private func buildMenu() -> NSMenu {
     let menu = NSMenu()
+
+    menu.addItem(
+      makeItem(
+        title: "打开 \(Constants.appName)",
+        action: #selector(openMainWindowFromMenu),
+        shortcut: .activateApp
+      ))
+    menu.addItem(
+      makeItem(
+        title: String(localized: "menu.pick_color"),
+        action: #selector(pickColorFromScreen),
+        shortcut: .pickColorFromScreen
+      ))
+    menu.addItem(.separator())
 
     // 设置
     menu.addItem(
       makeItem(title: String(localized: "general.preferences"), action: #selector(openPreferences)))
     menu.addItem(
       makeItem(title: "使用概览", action: #selector(openStatistics)))
-    menu.addItem(
-      makeItem(title: String(localized: "menu.pick_color"), action: #selector(pickColorFromScreen)))
 
     // 暂停监控剪贴板（子菜单）
     // let pauseRoot = NSMenuItem(title: String(localized: "menu_bar.pause_monitoring"), action: nil, keyEquivalent: "")
@@ -355,7 +371,23 @@ final class MenuBarService: NSObject {
     return item
   }
 
+  @MainActor
+  private func makeItem(
+    title: String,
+    action: Selector?,
+    shortcut: KeyboardShortcuts.Name
+  ) -> NSMenuItem {
+    let item = makeItem(title: title, action: action)
+    item.setShortcut(for: shortcut)
+    return item
+  }
+
   // MARK: - Menu item handlers
+
+  @objc private func openMainWindowFromMenu() {
+    logger.info("🪟 从菜单栏菜单打开主面板")
+    showMainWindow()
+  }
 
   @objc private func openPreferences() {
     logger.info("⚙️ 打开偏好设置")

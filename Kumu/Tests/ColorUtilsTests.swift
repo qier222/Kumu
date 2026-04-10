@@ -292,18 +292,37 @@ final class ColorUtilsTests: XCTestCase {
       ColorUtils.stringToColor("hsl(0, 100%, 50%)"),
       equals: Color(red: 1, green: 0, blue: 0, opacity: 1)
     )
+    assertColor(
+      ColorUtils.stringToColor("hwb(240 0% 0%)"),
+      equals: Color(red: 0, green: 0, blue: 1, opacity: 1)
+    )
     XCTAssertNil(ColorUtils.stringToColor("not a color"))
+  }
+
+  // MARK: - formatColorString
+
+  func test_formatColorString_supportsAllColorFormats() {
+    let sourceColor = NSColor(srgbRed: 0.18, green: 0.42, blue: 0.73, alpha: 1)
+
+    for format in ColorFormat.allCases {
+      let formatted = ColorUtils.formatColorString(from: sourceColor, format: format)
+      XCTAssertNotNil(formatted, "missing formatter for \(format.rawValue)")
+      XCTAssertNotNil(formatted?.toColor(), "formatted string is not parseable for \(format.rawValue)")
+    }
+  }
+
+  func test_getColorFormat_recognizesHWB() {
+    XCTAssertEqual(ColorUtils.getColorFormat("hwb(240 0% 0%)"), "HWB")
   }
 
   // MARK: - Color extension
 
   func test_toRGBAString_formatsCorrectly() {
     let red = Color(red: 1, green: 0, blue: 0, opacity: 1)
-    XCTAssertEqual(red.toRGBAString(), "rgba(255, 0, 0, 255)")
+    XCTAssertEqual(red.toRGBAString(), "rgba(255, 0, 0, 1.0)")
 
     let custom = Color(red: 10.0 / 255.0, green: 20.0 / 255.0, blue: 30.0 / 255.0, opacity: 0.5)
-    // NSColor conversion + rounding may produce 29 or 30 due to color space precision; accept either
     let actual = custom.toRGBAString()
-    XCTAssertTrue(["rgba(10, 20, 29, 127)", "rgba(10, 20, 30, 127)"].contains(actual))
+    XCTAssertTrue(["rgba(10, 20, 29, 0.5)", "rgba(10, 20, 30, 0.5)"].contains(actual))
   }
 }

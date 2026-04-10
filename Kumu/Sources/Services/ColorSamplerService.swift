@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import Logging
 
 final class ColorSamplerService {
@@ -63,7 +64,7 @@ final class ColorSamplerService {
       return
     }
 
-    let didWriteToPasteboard = writeToPasteboard(colorPayload.hex)
+    let didWriteToPasteboard = writeToPasteboard(colorPayload.text)
     if didWriteToPasteboard {
       soundEffectService.playCopySoundEffect()
     } else {
@@ -73,9 +74,9 @@ final class ColorSamplerService {
     Task {
       let recordID = await clipRecordStorageService.addColor(
         source: source,
-        text: colorPayload.hex,
+        text: colorPayload.text,
         color: colorPayload.rgba,
-        colorFormat: .hex
+        colorFormat: colorPayload.colorFormat
       )
 
       if didWriteToPasteboard {
@@ -88,19 +89,26 @@ final class ColorSamplerService {
     }
   }
 
-  private func makeColorPayload(from color: NSColor) -> (hex: String, rgba: String)? {
+  private func makeColorPayload(from color: NSColor) -> (
+    text: String, rgba: String, colorFormat: ColorFormat
+  )? {
     guard let sRGBColor = color.usingColorSpace(.sRGB) else {
       return nil
     }
 
-    let red = Self.byteValue(for: sRGBColor.redComponent)
-    let green = Self.byteValue(for: sRGBColor.greenComponent)
-    let blue = Self.byteValue(for: sRGBColor.blueComponent)
-    let alpha = sRGBColor.alphaComponent
+    let preferredFormat = Defaults[.screenColorOutputFormat]
+    let preferredText = ColorUtils.formatColorString(from: sRGBColor, format: preferredFormat)
+    let fallbackText = ColorUtils.formatColorString(from: sRGBColor, format: .hex)
+    guard let text = preferredText ?? fallbackText,
+      let rgba = ColorUtils.rgbaString(from: sRGBColor)
+    else {
+      return nil
+    }
 
     return (
-      hex: String(format: "#%02X%02X%02X", red, green, blue),
-      rgba: "rgba(\(red), \(green), \(blue), \(alpha))"
+      text: text,
+      rgba: rgba,
+      colorFormat: preferredText == nil ? .hex : preferredFormat
     )
   }
 
@@ -117,9 +125,5 @@ final class ColorSamplerService {
     PasteboardMarker.mark(pasteboard)
     logger.info("✅ 颜色值已写入剪贴板: \(text)")
     return true
-  }
-
-  private static func byteValue(for component: CGFloat) -> Int {
-    return Int((max(0, min(1, component)) * 255).rounded())
   }
 }
