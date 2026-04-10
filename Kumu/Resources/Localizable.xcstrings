@@ -851,6 +851,23 @@
         }
       }
     },
+    "menu.pick_color" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick Color"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从屏幕取色"
+          }
+        }
+      }
+    },
     "menu.quit_app" : {
       "extractionState" : "manual",
       "localizations" : {

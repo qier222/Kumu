@@ -17,6 +17,7 @@ final class Services {
   let clipSpaceStorageService: ClipSpaceStorageService
   let usageStatsStorageService: UsageStatsStorageService
   let menuBarService: MenuBarService
+  let colorSamplerService: ColorSamplerService
   let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
 
@@ -35,6 +36,11 @@ final class Services {
     self.pasteService = PasteService()
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()
+    self.colorSamplerService = ColorSamplerService(
+      clipRecordStorageService: clipRecordStorageService,
+      usageStatsStorageService: usageStatsStorageService,
+      soundEffectService: soundEffectService
+    )
     self.globalShortcutsService = GlobalShortcutsService()
     self.languageService = LanguageService()
 

@@ -27,6 +27,7 @@ public struct MainWindowMenuButton: View {
     let menuItems: [(String, (() -> Void)?)] = [
       (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
       ("使用概览", { openUseageWindow() }),
+      (String(localized: "menu.pick_color"), { openColorSampler() }),
       ("", nil),  // 分隔符
       (
         String(localized: "general.visit_website"),
@@ -78,6 +79,12 @@ public struct MainWindowMenuButton: View {
   private func openUseageWindow() {
     WindowPresenter.showWindow(id: "statistics") {
       openWindow(id: "statistics")
+    }
+  }
+
+  private func openColorSampler() {
+    Task { @MainActor in
+      Services.shared.colorSamplerService.pickColorFromScreen()
     }
   }
 

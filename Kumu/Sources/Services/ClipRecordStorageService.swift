@@ -35,6 +35,38 @@ actor ClipRecordStorageService {
     }
   }
 
+  func addColor(
+    source: ClipRecordSource,
+    text: String,
+    color: String,
+    colorFormat: ColorFormat = .hex
+  ) async -> UUID? {
+    logger.info("💾 开始保存颜色内容")
+
+    let record = ClipRecord(
+      id: UUID(),
+      type: .color,
+      sourceApp: source.name,
+      sourceAppBundleId: source.bundleId,
+      text: text,
+      textCount: text.count,
+      color: color,
+      colorFormat: colorFormat
+    )
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      try modelContext.transaction {
+        modelContext.insert(record)
+      }
+      logger.info("✅ 颜色内容已保存: \(text)")
+      return record.id
+    } catch {
+      logger.error("❌ 保存颜色内容失败: \(error)")
+      return nil
+    }
+  }
+
   func addImage(source: ClipRecordSource, imageInput: ImageInput) async -> UUID? {
     var image: NSImage
     switch imageInput {

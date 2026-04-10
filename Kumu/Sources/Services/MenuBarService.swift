@@ -291,6 +291,8 @@ final class MenuBarService: NSObject {
       makeItem(title: String(localized: "general.preferences"), action: #selector(openPreferences)))
     menu.addItem(
       makeItem(title: "使用概览", action: #selector(openStatistics)))
+    menu.addItem(
+      makeItem(title: String(localized: "menu.pick_color"), action: #selector(pickColorFromScreen)))
 
     // 暂停监控剪贴板（子菜单）
     // let pauseRoot = NSMenuItem(title: String(localized: "menu_bar.pause_monitoring"), action: nil, keyEquivalent: "")
@@ -378,6 +380,14 @@ final class MenuBarService: NSObject {
     logger.info("📊 打开使用概览窗口")
     WindowPresenter.showWindow(id: "statistics") {
       openWindow(id: "statistics")
+    }
+  }
+
+  @objc private func pickColorFromScreen() {
+    logger.info("🎨 从菜单栏菜单打开屏幕取色")
+    // 让菜单先完成关闭，再拉起系统取色器，避免与 NSMenu 的事件跟踪冲突。
+    Task { @MainActor in
+      Services.shared.colorSamplerService.pickColorFromScreen()
     }
   }
 
