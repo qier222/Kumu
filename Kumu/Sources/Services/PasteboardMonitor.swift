@@ -5,6 +5,57 @@ import Observation
 import SwiftData
 import UniformTypeIdentifiers
 
+enum PasteboardSnapshotResolver {
+
+  /// 仅将显式声明为 file-url 且目标真实存在的条目识别为文件。
+  static func explicitExistingFileURLs(from items: [NSPasteboardItem]) -> [URL] {
+    items.compactMap { item in
+      guard item.types.contains(.fileURL) else {
+        return nil
+      }
+
+      guard let rawFileURL = item.string(forType: .fileURL) else {
+        return nil
+      }
+
+      let normalizedURL = FileUtils.normalizedFileURL(fromPath: rawFileURL)
+      guard FileUtils.fileExists(at: normalizedURL) else {
+        return nil
+      }
+
+      return normalizedURL
+    }
+  }
+
+  static func firstString(for type: NSPasteboard.PasteboardType, in items: [NSPasteboardItem])
+    -> String?
+  {
+    items.lazy.compactMap { $0.string(forType: type) }.first
+  }
+
+  static func firstImageData(in items: [NSPasteboardItem]) -> Data? {
+    for item in items {
+      if let tiffData = item.data(forType: .tiff), !tiffData.isEmpty {
+        return tiffData
+      }
+
+      for type in item.types {
+        guard let itemType = UTType(type.rawValue), itemType.conforms(to: .image) else {
+          continue
+        }
+
+        guard let data = item.data(forType: type), !data.isEmpty else {
+          continue
+        }
+
+        return data
+      }
+    }
+
+    return nil
+  }
+}
+
 final class PasteboardMonitor {
   private struct PasteboardSnapshot {
     let source: ClipRecordSource
@@ -118,15 +169,18 @@ final class PasteboardMonitor {
       return nil
     }
 
-    let files =
-      pasteboard.readObjects(forClasses: [NSURL.self], options: nil)?
-      .compactMap { $0 as? URL } ?? []
-    let imageData =
-      pasteboard.canReadItem(withDataConformingToTypes: [UTType.image.identifier])
-      ? pasteboard.data(forType: .tiff) : nil
-    let text = pasteboard.string(forType: .string)
-    let rtf = pasteboard.string(forType: .rtf)
-    let html = pasteboard.string(forType: .html)
+    let snapshotChangeCount = pasteboard.changeCount
+    let items = pasteboard.pasteboardItems ?? []
+    let files = PasteboardSnapshotResolver.explicitExistingFileURLs(from: items)
+    let imageData = PasteboardSnapshotResolver.firstImageData(in: items)
+    let text = PasteboardSnapshotResolver.firstString(for: .string, in: items)
+    let rtf = PasteboardSnapshotResolver.firstString(for: .rtf, in: items)
+    let html = PasteboardSnapshotResolver.firstString(for: .html, in: items)
+
+    guard pasteboard.changeCount == snapshotChangeCount else {
+      logger.info("🌀 采样期间剪贴板再次变化，放弃本次快照")
+      return nil
+    }
 
     guard !files.isEmpty || imageData != nil || text != nil || rtf != nil || html != nil else {
       logger.info("⚠️ 没有找到可保存的内容")
@@ -232,13 +286,19 @@ final class PasteboardMonitor {
       return false
     }
 
-    let fileCount = snapshot.files.count
-    let fileExtensions = snapshot.files.map { $0.pathExtension }
+    let existingFiles = snapshot.files.filter { FileUtils.fileExists(at: $0) }
+    guard !existingFiles.isEmpty else {
+      logger.info("⚠️ 文件候选不存在，回退为其他内容类型")
+      return false
+    }
+
+    let fileCount = existingFiles.count
+    let fileExtensions = existingFiles.map { $0.pathExtension }
 
     // 当只有一个文件并且文件扩展名是图片扩展名，则保存为图片
     let isSingleImageFile = fileCount == 1 && ImageUtils.isImageFileExtension(fileExtensions[0])
     if isSingleImageFile {
-      let filePath = snapshot.files[0].path()
+      let filePath = existingFiles[0].path()
       let decodedFilePath = filePath.removingPercentEncoding ?? filePath
       logger.info("🖼️ 检测到单个图片文件，保存为图片")
       soundEffectService?.playCopySoundEffect()
@@ -258,7 +318,7 @@ final class PasteboardMonitor {
 
     logger.info("💼 检测到 \(fileCount) 个文件")
     soundEffectService?.playCopySoundEffect()
-    guard let recordID = await clipRecordStorageService?.addFiles(source: snapshot.source, files: snapshot.files)
+    guard let recordID = await clipRecordStorageService?.addFiles(source: snapshot.source, files: existingFiles)
     else {
       return false
     }

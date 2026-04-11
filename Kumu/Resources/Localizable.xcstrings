@@ -194,13 +194,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ Files"
+            "value" : "%lld Files"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 个文件"
+            "value" : "%lld 个文件"
           }
         }
       }

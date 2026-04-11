@@ -2,6 +2,17 @@ import SwiftUI
 
 private let fileIconColor = Color(red: 0.75, green: 0.75, blue: 0.75)
 
+private enum FilesCardLocalization {
+
+  /// 使用数字占位符构造多文件标题，避免格式化参数类型不匹配导致崩溃。
+  static func multipleFilesTitle(count: Int) -> String {
+    String.localizedStringWithFormat(
+      String(localized: "card.title_files_with_count"),
+      Int64(count)
+    )
+  }
+}
+
 struct FilesCardView: View {
   let clipRecord: ClipRecord
   private let title: String?
@@ -159,7 +170,7 @@ struct MultipleFilesCardView: View {
     .safeAreaBar(
       edge: .bottom,
       content: {
-        let title = String(format: String(localized: "card.title_files_with_count"), files.count)
+        let title = FilesCardLocalization.multipleFilesTitle(count: files.count)
         let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
         CardBottomView(clipRecord: clipRecord, title: title, extraInfo: extraInfo)
       }
