@@ -2,10 +2,10 @@ import Foundation
 
 struct Constants {
   static let appName = "Kumu"
-  static let defaultBundleIdentifier = "com.getkumu.kumu"
+  static let defaultBundleIdentifier = "com.0xtangerine.kumu"
   static let bundleIdentifier = Bundle.main.bundleIdentifier ?? defaultBundleIdentifier
-  static let websiteURL = URL(string: "https://getkumu.com")!
-  static let supportEmail = "support@getkumu.com"
+  static let websiteURL = URL(string: "https://kumu.0xtangerine.com")!
+  static let supportEmail = "support@kumu.0xtangerine.com"
   static let supportEmailURL = URL(string: "mailto:\(supportEmail)")!
 
   static func loggerLabel(_ suffix: String) -> String {

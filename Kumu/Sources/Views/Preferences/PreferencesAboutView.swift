@@ -25,7 +25,7 @@ struct PreferencesAboutView: View {
         .foregroundColor(.secondary)
         .padding(.top, 4)
 
-        Text("Copyright © 2025 \(Constants.appName). All rights reserved.")
+        Text("Copyright © 2025 0xTangerine Studio. All rights reserved.")
           .foregroundColor(.secondary.opacity(0.6))
           .font(.caption)
           .padding(.top, 4)

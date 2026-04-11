@@ -33,13 +33,13 @@ Release 构建：
 Application Support 目录：
 
 ```bash
-~/Library/Application\ Support/com.getkumu.kumu.debug
+~/Library/Application\ Support/com.0xtangerine.kumu-debug
 ```
 
 展开后通常会包含：
 
 ```text
-~/Library/Application Support/com.getkumu.kumu.debug/
+~/Library/Application Support/com.0xtangerine.kumu-debug/
 ├── Data/
 │   └── Kumu.store
 └── PasteboardImages/
@@ -53,7 +53,7 @@ Application Support 目录：
 UserDefaults plist：
 
 ```bash
-~/Library/Preferences/com.getkumu.kumu.debug.plist
+~/Library/Preferences/com.0xtangerine.kumu-debug.plist
 ```
 
 ### Release 版
@@ -61,13 +61,13 @@ UserDefaults plist：
 Application Support 目录：
 
 ```bash
-~/Library/Application\ Support/com.getkumu.kumu
+~/Library/Application\ Support/com.0xtangerine.kumu
 ```
 
 展开后通常会包含：
 
 ```text
-~/Library/Application Support/com.getkumu.kumu/
+~/Library/Application Support/com.0xtangerine.kumu/
 ├── Data/
 │   └── Kumu.store
 └── PasteboardImages/
@@ -76,7 +76,7 @@ Application Support 目录：
 UserDefaults plist：
 
 ```bash
-~/Library/Preferences/com.getkumu.kumu.plist
+~/Library/Preferences/com.0xtangerine.kumu.plist
 ```
 
 ## 一键删除本地数据
@@ -84,15 +84,15 @@ UserDefaults plist：
 删除 Debug 版全部本地数据：
 
 ```bash
-rm -rf ~/Library/Application\ Support/com.getkumu.kumu.debug \
-       ~/Library/Preferences/com.getkumu.kumu.debug.plist
+rm -rf ~/Library/Application\ Support/com.0xtangerine.kumu-debug \
+       ~/Library/Preferences/com.0xtangerine.kumu-debug.plist
 ```
 
 删除 Release 版全部本地数据：
 
 ```bash
-rm -rf ~/Library/Application\ Support/com.getkumu.kumu \
-       ~/Library/Preferences/com.getkumu.kumu.plist
+rm -rf ~/Library/Application\ Support/com.0xtangerine.kumu \
+       ~/Library/Preferences/com.0xtangerine.kumu.plist
 ```
 
 如果你只想清空历史记录和图片，但保留偏好设置，可以只删 `Application Support` 目录。
@@ -134,8 +134,8 @@ Kumu/
 
 如果只是想确认当前运行环境的数据目录：
 
-- Debug bundle id：`com.getkumu.kumu.debug`
-- Release bundle id：`com.getkumu.kumu`
+- Debug bundle id：`com.0xtangerine.kumu-debug`
+- Release bundle id：`com.0xtangerine.kumu`
 
 应用启动时也会在日志里打印 Application Support 目录，相关代码见 [KumuApp.swift](/Users/max/Developer/xcode/Kumu/Kumu/Sources/KumuApp.swift#L16)。
 

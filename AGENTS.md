@@ -7,7 +7,7 @@
 - Prefer Swift over Objective-C
 - Use `./scripts/buildDebug.sh` to build the app
 - When using SwiftData, prefer batching related writes in a transaction instead of calling `save()` repeatedly
-- Use `Logger` instead of `print`. Logger labels must consistently start with `com.getkumu.`
+- Use `Logger` instead of `print`. Logger labels must consistently start with `kumu.`
 - Use `tuist generate --no-open` to generate the Xcode project without opening it automatically
 
 ## Commenting
