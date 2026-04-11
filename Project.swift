@@ -31,8 +31,20 @@ let project = Project(
           "SWIFT_MODULE_NAME": "Kumu",
         ],
         configurations: [
-          .debug(name: "Debug", xcconfig: "Configs/Debug.xcconfig"),
-          .release(name: "Release", xcconfig: "Configs/Release.xcconfig"),
+          .debug(
+            name: "Debug",
+            settings: [
+              "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIconDebug",
+            ],
+            xcconfig: "Configs/Debug.xcconfig"
+          ),
+          .release(
+            name: "Release",
+            settings: [
+              "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+            ],
+            xcconfig: "Configs/Release.xcconfig"
+          ),
         ]
       )
     ),

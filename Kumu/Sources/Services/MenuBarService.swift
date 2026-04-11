@@ -7,6 +7,11 @@ import SwiftUI
 final class MenuBarService: NSObject {
   private let logger = Logger(label: Constants.loggerLabel("service.menu-bar"))
   @Environment(\.openWindow) private var openWindow
+
+  private enum AssetNames {
+    static let menuBarIcon = NSImage.Name("MenuBarIcon")
+  }
+
   private enum LaunchPopoverLayout {
     static let screenHorizontalPadding: CGFloat = 8
     static let topOffset: CGFloat = 6
@@ -54,11 +59,8 @@ final class MenuBarService: NSObject {
     self.statusItem = item
 
     if let button = item.button {
-      if let img = NSImage(
-        systemSymbolName: "list.clipboard", accessibilityDescription: Constants.appName)
-      {
-        img.isTemplate = true
-        button.image = img
+      if let image = makeMenuBarImage() {
+        button.image = image
       } else {
         button.title = Constants.appName
       }
@@ -70,6 +72,23 @@ final class MenuBarService: NSObject {
 
     logger.info("📌 菜单栏图标已安装")
     scheduleLaunchPopoverIfNeeded()
+  }
+
+  private func makeMenuBarImage() -> NSImage? {
+    if let assetImage = NSImage(named: AssetNames.menuBarIcon)?.copy() as? NSImage {
+      assetImage.isTemplate = true
+      assetImage.accessibilityDescription = Constants.appName
+      return assetImage
+    }
+
+    if let symbolImage = NSImage(
+      systemSymbolName: "list.clipboard", accessibilityDescription: Constants.appName)
+    {
+      symbolImage.isTemplate = true
+      return symbolImage
+    }
+
+    return nil
   }
 
   func uninstall() {
