@@ -3,6 +3,11 @@ import Logging
 import SwiftData
 import SwiftUI
 
+private enum ScrollAnchor {
+  static let top = "top"
+  static let bottom = "bottom"
+}
+
 struct ClipRecordListContentView: View {
   @Environment(AppState.self) private var appState
 
@@ -93,7 +98,7 @@ private struct ContentView: View {
       VStack(spacing: 0) {
         // Top safe area
         HStack {}.frame(width: 1, height: 48)
-          .id("top")
+          .id(ScrollAnchor.top)
 
         if records.isEmpty {
           let text =
@@ -129,6 +134,10 @@ private struct ContentView: View {
           }
           .padding(.vertical, 16)
         }
+
+        Color.clear
+          .frame(width: 1, height: 1)
+          .id(ScrollAnchor.bottom)
       }
       .onReceive(
         NotificationCenter.default.publisher(for: Notifications.ClipRecordListScrollToTop.name)
@@ -138,19 +147,19 @@ private struct ContentView: View {
       }
       .onChange(of: selectedClipSpace.id) { _, _ in
         logger.info("🧭 Space changed; reset selection and scroll to top (no animation)")
-        DispatchQueue.main.async {
+        Task { @MainActor in
           selectClipRecord(records.first)
           scrollToTopNoAnimation(proxy)
         }
       }
       .onChange(of: searchQuery) { _, _ in
         logger.info("🔍 Search query changed; reset selection and scroll to top (no animation)")
-        DispatchQueue.main.async {
+        Task { @MainActor in
           selectClipRecord(records.first)
           scrollToTopNoAnimation(proxy)
         }
       }
-      .onShortcut("ArrowRight") { selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
+      .onShortcut("ArrowRight") { _ = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
       .onShortcut("ArrowLeft") {
         selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
       }
@@ -170,12 +179,18 @@ private struct ContentView: View {
 
   private func scrollToTop(_ proxy: ScrollViewProxy) {
     withAnimation(.easeInOut(duration: 0.3)) {
-      proxy.scrollTo("top", anchor: .top)
+      proxy.scrollTo(ScrollAnchor.top, anchor: .top)
     }
   }
 
   private func scrollToTopNoAnimation(_ proxy: ScrollViewProxy) {
-    proxy.scrollTo("top", anchor: .top)
+    proxy.scrollTo(ScrollAnchor.top, anchor: .top)
+  }
+
+  private func scrollToBottom(_ proxy: ScrollViewProxy) {
+    withAnimation(.easeInOut(duration: 0.3)) {
+      proxy.scrollTo(ScrollAnchor.bottom, anchor: .bottom)
+    }
   }
 
   private func selectPreviousClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
@@ -183,6 +198,7 @@ private struct ContentView: View {
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let previousIndex = currentIndex - 1
     if previousIndex < 0 {
+      scrollToTop(proxy)
       return
     }
     let previousClipRecord = records[previousIndex]
@@ -196,6 +212,7 @@ private struct ContentView: View {
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let nextIndex = currentIndex + 1
     if nextIndex >= records.count {
+      scrollToBottom(proxy)
       return false
     }
     let nextClipRecord = records[nextIndex]
@@ -208,14 +225,16 @@ private struct ContentView: View {
   private func selectPreviousLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
-    let previousIndex = currentIndex - 5
+    let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
+    let previousIndex = currentIndex - columns
     if previousIndex < 0 {
+      scrollToTop(proxy)
       return
     }
     let previousClipRecord = records[previousIndex]
     appState.selectClipRecord(previousClipRecord)
-    // 上一行：总是跨行，滚动使选中项居中
-    scrollToRecordIfNeeded(targetIndex: previousIndex, proxy: proxy)
+    // 上一行：首行贴顶，其余保持居中
+    scrollToRecordIfNeeded(targetIndex: previousIndex, proxy: proxy, columns: columns)
   }
 
   private func selectNextLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
@@ -229,8 +248,9 @@ private struct ContentView: View {
     let lastRow = totalRows - 1
     let penultimateRow = max(lastRow - 1, 0)
 
-    // 情况一：已经在最后一行，保持不变
+    // 情况一：已经在最后一行，补齐到底部
     if currentRow >= lastRow {
+      scrollToBottom(proxy)
       return
     }
 
@@ -250,7 +270,7 @@ private struct ContentView: View {
     guard records.indices.contains(targetIndex) else { return }
     let nextClipRecord = records[targetIndex]
     appState.selectClipRecord(nextClipRecord)
-    // 跨行滚动到可视区域中心
+    // 跨行滚动：首末行贴边，其余保持居中
     handleCrossRowScrollIfNeeded(
       from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
   }
@@ -283,16 +303,39 @@ private struct ContentView: View {
     let targetRow = targetIndex / columns
     if currentRow != targetRow {
       logger.debug("🧭 Cross-row navigation detected; scrolling a bit")
-      scrollToRecordIfNeeded(targetIndex: targetIndex, proxy: proxy)
+      scrollToRecordIfNeeded(targetIndex: targetIndex, proxy: proxy, columns: columns)
     }
   }
 
-  private func scrollToRecordIfNeeded(targetIndex: Int, proxy: ScrollViewProxy) {
+  private func scrollToRecordIfNeeded(targetIndex: Int, proxy: ScrollViewProxy, columns: Int) {
     guard records.indices.contains(targetIndex) else { return }
+    if scrollToBoundaryIfNeeded(targetIndex: targetIndex, proxy: proxy, columns: columns) {
+      return
+    }
+
     let targetId = records[targetIndex].id
     withAnimation(.easeInOut(duration: 0.2)) {
       proxy.scrollTo(targetId, anchor: .center)
     }
+  }
+
+  private func scrollToBoundaryIfNeeded(
+    targetIndex: Int, proxy: ScrollViewProxy, columns: Int
+  ) -> Bool {
+    guard records.indices.contains(targetIndex) else { return false }
+
+    if targetIndex < columns {
+      scrollToTop(proxy)
+      return true
+    }
+
+    let lastRow = (records.count - 1) / columns
+    if targetIndex / columns >= lastRow {
+      scrollToBottom(proxy)
+      return true
+    }
+
+    return false
   }
 }
 
