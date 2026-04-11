@@ -1,7 +1,5 @@
 import ProjectDescription
 
-let sparkleFeedURL = "https://getkumu.com/sparkle/updates.xml"
-
 let project = Project(
   name: "Kumu",
   targets: [
@@ -15,13 +13,6 @@ let project = Project(
         with: [
           // Hide the app in the Dock
           "LSUIElement": true,
-
-          // Sparkle
-          "SUFeedURL": .string(sparkleFeedURL),
-          "SUPublicEDKey": "LpAMr3TVsgkXOa5aA/n5rFHQ1yhwwUGkx0TIK5iXVw8=",
-          "SUEnableAutomaticChecks": true,
-          "SUVerifyUpdateBeforeExtraction": true,
-          "SUShowReleaseNotes": true,
         ]
       ),
       sources: ["Kumu/Sources/**"],
@@ -33,7 +24,6 @@ let project = Project(
         .external(name: "KeyboardShortcuts"),
         .external(name: "SwiftUIIntrospect"),
         .external(name: "LaunchAtLogin"),
-        .external(name: "Sparkle"),
       ],
       settings: .settings(
         base: [

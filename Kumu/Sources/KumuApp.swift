@@ -1,6 +1,5 @@
 import AppKit
 import Logging
-import Sparkle
 import SwiftData
 import SwiftUI
 
@@ -9,13 +8,9 @@ struct KumuApp: App {
   private let logger = Logger(label: Constants.loggerLabel("app"))
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
   @State var appState = AppState()
-  private let updaterController: SPUStandardUpdaterController
   let modelContainer: ModelContainer
 
   init() {
-    updaterController = SPUStandardUpdaterController(
-      startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-
     self.modelContainer = createModelContainer()
 
     appDelegate.modelContainer = self.modelContainer

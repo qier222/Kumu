@@ -20,6 +20,5 @@ let package = Package(
     .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.3.0"),
     .package(url: "https://github.com/siteline/swiftui-introspect", from: "1.4.0-beta.4"),
     .package(url: "https://github.com/sindresorhus/LaunchAtLogin-Modern", from: "1.1.0"),
-    .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.7.1"),
   ]
 )
