@@ -1429,6 +1429,57 @@
         }
       }
     },
+    "prefs.remote_clipboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Universal Clipboard"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用剪贴板"
+          }
+        }
+      }
+    },
+    "prefs.remote_clipboard_desc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content copied from your iPhone, iPad, and other devices can also appear in history."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 iPhone、iPad 和其他设备复制的内容，也可以出现在历史记录中"
+          }
+        }
+      }
+    },
+    "prefs.save_remote_clipboard_content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save content from other devices"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存其他设备复制的内容"
+          }
+        }
+      }
+    },
     "prefs.open_at_login" : {
       "extractionState" : "manual",
       "localizations" : {

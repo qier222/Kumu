@@ -35,6 +35,40 @@ final class PasteboardSnapshotResolverTests: XCTestCase {
     XCTAssertTrue(urls.isEmpty)
   }
 
+  func testRemoteClipboardTypeIsRecognizedFromPasteboardTypes() {
+    let isRemoteClipboard = PasteboardSnapshotResolver.isRemoteClipboard(
+      pasteboardTypes: [PasteboardSnapshotResolver.remoteClipboardType],
+      items: []
+    )
+
+    XCTAssertTrue(isRemoteClipboard)
+  }
+
+  func testRemoteClipboardTypeIsRecognizedFromPasteboardItems() {
+    let item = NSPasteboardItem()
+    XCTAssertTrue(
+      item.setData(Data([1]), forType: PasteboardSnapshotResolver.remoteClipboardType))
+
+    let isRemoteClipboard = PasteboardSnapshotResolver.isRemoteClipboard(
+      pasteboardTypes: [],
+      items: [item]
+    )
+
+    XCTAssertTrue(isRemoteClipboard)
+  }
+
+  func testRegularPasteboardTypesAreNotRecognizedAsRemoteClipboard() {
+    let item = NSPasteboardItem()
+    XCTAssertTrue(item.setString("Kumu", forType: .string))
+
+    let isRemoteClipboard = PasteboardSnapshotResolver.isRemoteClipboard(
+      pasteboardTypes: [.string],
+      items: [item]
+    )
+
+    XCTAssertFalse(isRemoteClipboard)
+  }
+
   private func makeTemporaryFileURL() throws -> URL {
     let fileURL = URL(fileURLWithPath: NSTemporaryDirectory())
       .appendingPathComponent(UUID().uuidString)

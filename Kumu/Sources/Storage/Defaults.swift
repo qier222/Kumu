@@ -3,6 +3,7 @@ import Defaults
 extension Defaults.Keys {
   static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
   static let playSound = Key<Bool>("playSound", default: true)
+  static let saveRemoteClipboardContent = Key<Bool>("saveRemoteClipboardContent", default: true)
   static let panelDockEdge = Key<PanelDockEdge>("panelDockEdge", default: .bottom)
   static let screenColorOutputFormat = Key<ColorFormat>(
     "screenColorOutputFormat", default: .hex)

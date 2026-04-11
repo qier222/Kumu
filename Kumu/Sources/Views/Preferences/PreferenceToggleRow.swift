@@ -8,6 +8,8 @@ struct PreferenceToggleRow: View {
     HStack {
       Text(title)
         .foregroundColor(.primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
 
       Spacer()
 
@@ -15,6 +17,7 @@ struct PreferenceToggleRow: View {
         .toggleStyle(SwitchToggleStyle())
         .controlSize(.mini)
         .labelsHidden()
-    }.frame(height: 36)
+    }
+    .frame(minHeight: 36)
   }
 }

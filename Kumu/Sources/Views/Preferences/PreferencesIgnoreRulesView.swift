@@ -1,13 +1,35 @@
+import Defaults
 import AppKit
 import Logging
 import SwiftUI
 
 struct PreferencesIgnoreRulesView: View {
   private let logger = Logger(label: Constants.loggerLabel("preferences-ignore-rules-view"))
+  @Default(.saveRemoteClipboardContent) private var saveRemoteClipboardContent: Bool
 
   var body: some View {
     ScrollView {
       VStack(spacing: 16) {
+        GroupBox(
+          label: VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "prefs.remote_clipboard"))
+              .font(.system(size: 13, weight: .semibold))
+
+            Text(String(localized: "prefs.remote_clipboard_desc"))
+              .font(.system(size: 11, weight: .regular))
+              .foregroundColor(.secondary)
+          }.padding(.bottom, 6)
+        ) {
+          VStack(spacing: 0) {
+            PreferenceToggleRow(
+              title: String(localized: "prefs.save_remote_clipboard_content"),
+              isOn: $saveRemoteClipboardContent
+            )
+          }
+          .padding(.horizontal, 5)
+          .padding(.vertical, -5)
+        }
+
         GroupBox(
           label: VStack(alignment: .leading, spacing: 2) {
             Text(String(localized: "prefs.ignore_apps"))

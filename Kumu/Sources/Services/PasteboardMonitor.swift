@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import Foundation
 import Logging
 import Observation
@@ -6,6 +7,7 @@ import SwiftData
 import UniformTypeIdentifiers
 
 enum PasteboardSnapshotResolver {
+  static let remoteClipboardType = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
 
   /// 仅将显式声明为 file-url 且目标真实存在的条目识别为文件。
   static func explicitExistingFileURLs(from items: [NSPasteboardItem]) -> [URL] {
@@ -54,11 +56,26 @@ enum PasteboardSnapshotResolver {
 
     return nil
   }
+
+  /// 判断当前快照是否来自通用剪贴板。
+  static func isRemoteClipboard(
+    pasteboardTypes: [NSPasteboard.PasteboardType],
+    items: [NSPasteboardItem]
+  ) -> Bool {
+    if pasteboardTypes.contains(remoteClipboardType) {
+      return true
+    }
+
+    return items.contains { item in
+      item.types.contains(remoteClipboardType)
+    }
+  }
 }
 
 final class PasteboardMonitor {
   private struct PasteboardSnapshot {
     let source: ClipRecordSource
+    let isRemoteClipboard: Bool
     let files: [URL]
     let imageData: Data?
     let text: String?
@@ -154,22 +171,8 @@ final class PasteboardMonitor {
       return nil
     }
 
-    // 获取来源应用
-    let source =
-      getSourceApplication(pasteboard) ?? ClipRecordSource(name: "Unknown", bundleId: "Unknown")
-    logger.info("📱 来源应用: \(source.name) (\(source.bundleId))")
-
-    // 检查应用是否在过滤列表中
-    guard let ignoreAppsService = ignoreAppsService else {
-      logger.error("❌ ignoreAppsService not initialized")
-      return nil
-    }
-    if ignoreAppsService.shouldIgnoreApp(bundleId: source.bundleId) {
-      logger.info("🚫 应用 \(source.name) 在忽略列表中，跳过保存剪贴板内容")
-      return nil
-    }
-
     let snapshotChangeCount = pasteboard.changeCount
+    let pasteboardTypes = pasteboard.types ?? []
     let items = pasteboard.pasteboardItems ?? []
     let files = PasteboardSnapshotResolver.explicitExistingFileURLs(from: items)
     let imageData = PasteboardSnapshotResolver.firstImageData(in: items)
@@ -182,6 +185,32 @@ final class PasteboardMonitor {
       return nil
     }
 
+    let isRemoteClipboard = PasteboardSnapshotResolver.isRemoteClipboard(
+      pasteboardTypes: pasteboardTypes,
+      items: items
+    )
+    if isRemoteClipboard && !Defaults[.saveRemoteClipboardContent] {
+      logger.info("📡 检测到通用剪贴板内容，已按设置跳过保存")
+      return nil
+    }
+
+    // 获取来源应用
+    let source =
+      getSourceApplication(pasteboard) ?? ClipRecordSource(name: "Unknown", bundleId: "Unknown")
+    logger.info("📱 来源应用: \(source.name) (\(source.bundleId))")
+
+    // 通用剪贴板内容没有可靠的本机来源应用信息，因此不参与应用过滤
+    if !isRemoteClipboard {
+      guard let ignoreAppsService = ignoreAppsService else {
+        logger.error("❌ ignoreAppsService not initialized")
+        return nil
+      }
+      if ignoreAppsService.shouldIgnoreApp(bundleId: source.bundleId) {
+        logger.info("🚫 应用 \(source.name) 在忽略列表中，跳过保存剪贴板内容")
+        return nil
+      }
+    }
+
     guard !files.isEmpty || imageData != nil || text != nil || rtf != nil || html != nil else {
       logger.info("⚠️ 没有找到可保存的内容")
       return nil
@@ -189,6 +218,7 @@ final class PasteboardMonitor {
 
     return PasteboardSnapshot(
       source: source,
+      isRemoteClipboard: isRemoteClipboard,
       files: files,
       imageData: imageData,
       text: text,
@@ -215,7 +245,7 @@ final class PasteboardMonitor {
       return
     }
 
-    guard let textRecordID = await saveText(text, source: snapshot.source) else {
+    guard let textRecordID = await saveText(text, snapshot: snapshot) else {
       logger.info("⚠️ 文本内容保存失败")
       return
     }
@@ -263,7 +293,7 @@ final class PasteboardMonitor {
       return false
     }
 
-    soundEffectService?.playCopySoundEffect()
+    playCopySoundIfNeeded(for: snapshot)
     guard
       let recordID = await clipRecordStorageService?.addImage(
         source: snapshot.source,
@@ -301,7 +331,7 @@ final class PasteboardMonitor {
       let filePath = existingFiles[0].path()
       let decodedFilePath = filePath.removingPercentEncoding ?? filePath
       logger.info("🖼️ 检测到单个图片文件，保存为图片")
-      soundEffectService?.playCopySoundEffect()
+      playCopySoundIfNeeded(for: snapshot)
       guard
         let recordID = await clipRecordStorageService?.addImage(
           source: snapshot.source, imageInput: .filePath(decodedFilePath))
@@ -317,7 +347,7 @@ final class PasteboardMonitor {
     }
 
     logger.info("💼 检测到 \(fileCount) 个文件")
-    soundEffectService?.playCopySoundEffect()
+    playCopySoundIfNeeded(for: snapshot)
     guard let recordID = await clipRecordStorageService?.addFiles(source: snapshot.source, files: existingFiles)
     else {
       return false
@@ -330,14 +360,27 @@ final class PasteboardMonitor {
     return true
   }
 
-  private func saveText(_ text: String, source: ClipRecordSource) async -> UUID? {
+  private func saveText(_ text: String, snapshot: PasteboardSnapshot) async -> UUID? {
     guard let clipRecordStorageService = clipRecordStorageService else {
       logger.error("❌ clipRecordStorageService 服务未初始化")
       return nil
     }
 
+    playCopySoundIfNeeded(for: snapshot)
+    return await clipRecordStorageService.addText(source: snapshot.source, text: text)
+  }
+
+  private func playCopySoundIfNeeded(for snapshot: PasteboardSnapshot) {
+    playCopySoundIfNeeded(isRemoteClipboard: snapshot.isRemoteClipboard)
+  }
+
+  private func playCopySoundIfNeeded(isRemoteClipboard: Bool) {
+    guard !isRemoteClipboard else {
+      logger.info("🔇 通用剪贴板内容保存为静默模式")
+      return
+    }
+
     soundEffectService?.playCopySoundEffect()
-    return await clipRecordStorageService.addText(source: source, text: text)
   }
 
   private func convertClipRecordToColorIfNeeded(recordID: UUID, text: String) async -> Bool {
