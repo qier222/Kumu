@@ -61,7 +61,7 @@ public struct DebugWindow: View {
           Button("打开数据库") {
             openWindow(id: "database")
           }
-          Button("打开使用概览") {
+          Button(String(localized: "usage_stats.open")) {
             WindowPresenter.showWindow(id: "statistics") {
               openWindow(id: "statistics")
             }

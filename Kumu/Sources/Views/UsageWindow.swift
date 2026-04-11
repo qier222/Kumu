@@ -3,7 +3,7 @@ import SwiftUI
 
 private let statisticsCardCornerRadius: CGFloat = 18
 
-public struct UseageWindow: View {
+public struct UsageWindow: View {
   @Environment(\.colorScheme) private var colorScheme
   @State private var summary: UsageStatsSummary?
   @State private var isLoading = false
@@ -52,7 +52,7 @@ public struct UseageWindow: View {
 
   private var header: some View {
     HStack {
-      Text("使用概览")
+      Text(String(localized: "usage_stats.title"))
         .font(.system(size: 46, weight: .bold))
         .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
         .padding(.vertical, 10)
@@ -62,10 +62,10 @@ public struct UseageWindow: View {
   }
 
   private var loadingCard: some View {
-    StatsCard(title: "正在加载") {
+    StatsCard(title: String(localized: "usage_stats.loading.title")) {
       HStack(spacing: 10) {
         ProgressView()
-        Text("请稍候")
+        Text(String(localized: "usage_stats.loading.message"))
           .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,7 +73,7 @@ public struct UseageWindow: View {
   }
 
   private func errorCard(_ message: String) -> some View {
-    StatsCard(title: "加载失败") {
+    StatsCard(title: String(localized: "usage_stats.error.title")) {
       Text(message)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
@@ -82,8 +82,8 @@ public struct UseageWindow: View {
   }
 
   private var emptyCard: some View {
-    StatsCard(title: "暂无数据") {
-      Text("复制、粘贴、搜索或打开窗口后，这里会自动出现统计卡片。")
+    StatsCard(title: String(localized: "usage_stats.empty.title")) {
+      Text(String(localized: "usage_stats.empty.message"))
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -93,25 +93,42 @@ public struct UseageWindow: View {
   private func overviewGrid(_ summary: UsageStatsSummary) -> some View {
     VStack(spacing: contentSpacing) {
       HStack(spacing: contentSpacing) {
-        MetricCard(colorScheme: colorScheme, title: "累计复制", value: formatCount(summary.copyCount))
         MetricCard(
-          colorScheme: colorScheme, title: "累计粘贴", value: formatCount(summary.pasteCount))
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.total_copies"),
+          value: formatCount(summary.copyCount)
+        )
+        MetricCard(
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.total_pastes"),
+          value: formatCount(summary.pasteCount)
+        )
       }
       .frame(maxHeight: .infinity)
 
       HStack(spacing: contentSpacing) {
         MetricCard(
-          colorScheme: colorScheme, title: "激活应用", value: formatCount(summary.windowOpenCount))
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.app_activations"),
+          value: formatCount(summary.windowOpenCount)
+        )
         MetricCard(
-          colorScheme: colorScheme, title: "活跃天数", value: formatDays(summary.activeDaysCount))
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.active_days"),
+          value: formatDays(summary.activeDaysCount)
+        )
       }
       .frame(maxHeight: .infinity)
 
       HStack(spacing: contentSpacing) {
         MetricCard(
-          colorScheme: colorScheme, title: "累计搜索", value: formatCount(summary.searchCount))
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.total_searches"),
+          value: formatCount(summary.searchCount)
+        )
         MetricCard(
-          colorScheme: colorScheme, title: "最忙的一天",
+          colorScheme: colorScheme,
+          title: String(localized: "usage_stats.metric.busiest_day"),
           value: formatPeakDay(summary.peakActivityDay))
       }
       .frame(maxHeight: .infinity)
@@ -128,7 +145,7 @@ public struct UseageWindow: View {
         overviewGrid(summary)
           .frame(width: leftWidth, height: topSectionHeight, alignment: .topLeading)
 
-        StatsCard(title: "复制内容类型") {
+        StatsCard(title: String(localized: "usage_stats.section.copy_type_distribution")) {
           CopyTypeDistributionPieCard(
             items: completeCopyTypeDistribution(from: summary.copyTypeDistribution),
             colorScheme: colorScheme,
@@ -143,12 +160,12 @@ public struct UseageWindow: View {
 
   private func rankingGrid(_ summary: UsageStatsSummary) -> some View {
     HStack(alignment: .top, spacing: contentSpacing) {
-      StatsCard(title: "常用复制来源") {
+      StatsCard(title: String(localized: "usage_stats.section.top_copy_sources")) {
         AppTopChart(items: summary.copySourceAppsTop10, colorScheme: colorScheme)
       }
       .frame(maxWidth: .infinity, alignment: .top)
 
-      StatsCard(title: "常用粘贴目标") {
+      StatsCard(title: String(localized: "usage_stats.section.top_paste_targets")) {
         AppTopChart(items: summary.pasteTargetAppsTop10, colorScheme: colorScheme)
       }
       .frame(maxWidth: .infinity, alignment: .top)
@@ -156,7 +173,7 @@ public struct UseageWindow: View {
   }
 
   private func hourlyCard(_ summary: UsageStatsSummary) -> some View {
-    StatsCard(title: "活跃时段分布") {
+    StatsCard(title: String(localized: "usage_stats.section.activity_by_hour")) {
       HourlyActivityChart(items: summary.hourlyActivity, colorScheme: colorScheme)
     }
   }
@@ -191,7 +208,10 @@ public struct UseageWindow: View {
       }
     } catch {
       await MainActor.run {
-        errorMessage = "读取使用概览失败：\(error.localizedDescription)"
+        errorMessage = String(
+          format: String(localized: "usage_stats.error.read_failed"),
+          error.localizedDescription
+        )
         isLoading = false
       }
     }
@@ -202,31 +222,30 @@ public struct UseageWindow: View {
   }
 
   private func formatCount(_ value: Int) -> String {
-    "\(formatNumber(value)) 次"
+    usageStatisticsCountText(value)
   }
 
   private func formatDays(_ value: Int) -> String {
-    "\(formatNumber(value)) 天"
+    usageStatisticsDayText(value)
   }
 
   private func formatPeakDay(_ peakDay: UsagePeakDay?) -> String {
-    guard let peakDay else { return "-" }
+    guard let peakDay else { return String(localized: "usage_stats.value.placeholder") }
     return peakDay.dayKey
   }
 
   private func statisticsStartText(_ date: Date?) -> String {
-    guard let date else { return "还没有统计记录" }
-    return "统计记录始于 \(date.formatted(date: .long, time: .omitted))"
+    usageStatisticsStartText(date)
   }
 
   private func displayContentType(_ type: ClipRecordType) -> String {
     switch type {
-    case .text: return "文本"
-    case .image: return "图片"
-    case .files: return "文件"
-    case .richText: return "文本"
-    case .color: return "颜色"
-    case .link: return "链接"
+    case .text: return String(localized: "card.title_text")
+    case .image: return String(localized: "card.title_image")
+    case .files: return String(localized: "card.title_files")
+    case .richText: return String(localized: "card.title_text")
+    case .color: return String(localized: "card.title_color")
+    case .link: return String(localized: "card.title_link")
     }
   }
 
@@ -322,7 +341,7 @@ private struct CopyTypeDistributionPieCard: View {
 
             Spacer()
 
-            Text("\(item.count.formatted(.number.grouping(.automatic))) 次")
+            Text(usageStatisticsCountText(item.count))
               .font(.system(size: 12, weight: .medium))
               .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
           }
@@ -396,7 +415,7 @@ private struct AppTopChart: View {
 
   var body: some View {
     if items.isEmpty {
-      Text("暂无数据")
+      Text(String(localized: "usage_stats.no_data"))
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -422,7 +441,7 @@ private struct AppTopChart: View {
                 .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
                 .lineLimit(1)
 
-              Text("\(item.count.formatted(.number.grouping(.automatic))) 次")
+              Text(usageStatisticsCountText(item.count))
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
             }
@@ -484,7 +503,7 @@ private struct HourlyActivityChart: View {
     let maxCount = max(items.map(\.count).max() ?? 0, 1)
 
     if items.isEmpty {
-      Text("暂无数据")
+      Text(String(localized: "usage_stats.no_data"))
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -497,7 +516,7 @@ private struct HourlyActivityChart: View {
                 .fill(statisticsBarGradient)
                 .frame(height: barHeight(for: item.count, maxCount: maxCount))
 
-              Text("\(item.hour)点")
+              Text(usageStatisticsHourText(item.hour))
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
             }
@@ -520,8 +539,38 @@ private func statisticsWindowBackgroundColor(for colorScheme: ColorScheme) -> Co
   colorScheme == .dark ? Color(hex: 0x191918) : Color(hex: 0xE8E9E8)
 }
 
+private func usageStatisticsCountText(_ value: Int) -> String {
+  String(
+    format: String(localized: "usage_stats.value.times"),
+    value.formatted(.number.grouping(.automatic))
+  )
+}
+
+private func usageStatisticsDayText(_ value: Int) -> String {
+  String(
+    format: String(localized: "usage_stats.value.days"),
+    value.formatted(.number.grouping(.automatic))
+  )
+}
+
+private func usageStatisticsHourText(_ value: Int) -> String {
+  String(format: String(localized: "usage_stats.value.hour"), String(value))
+}
+
+private func usageStatisticsStartText(_ date: Date?) -> String {
+  guard let date else { return String(localized: "usage_stats.start.empty") }
+  return String(
+    format: String(localized: "usage_stats.start.since"),
+    date.formatted(date: .long, time: .omitted)
+  )
+}
+
 private func statisticsCardBackgroundColor(for colorScheme: ColorScheme) -> Color {
-  colorScheme == .dark ? Color(hex: 0x000000) : Color(hex: 0xFEFEFD)
+  if colorScheme == .dark {
+    return statisticsWindowBackgroundColor(for: colorScheme).mixed(with: .white, amount: 0.05)
+  }
+
+  return Color(hex: 0xFEFEFD)
 }
 
 private func statisticsPrimaryTextColor(for colorScheme: ColorScheme) -> Color {

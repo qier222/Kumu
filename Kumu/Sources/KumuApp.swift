@@ -60,8 +60,8 @@ struct KumuApp: App {
     .windowToolbarStyle(.unified)
     .windowResizability(.contentSize)
 
-    Window("使用概览", id: "statistics") {
-      UseageWindow()
+    Window(String(localized: "usage_stats.title"), id: "statistics") {
+      UsageWindow()
         .frame(minWidth: 800, idealWidth: 1024, maxWidth: 1200)
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))

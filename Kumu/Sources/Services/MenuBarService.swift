@@ -308,7 +308,7 @@ final class MenuBarService: NSObject {
     menu.addItem(
       makeItem(title: String(localized: "general.preferences"), action: #selector(openPreferences)))
     menu.addItem(
-      makeItem(title: "使用概览", action: #selector(openStatistics)))
+      makeItem(title: String(localized: "usage_stats.title"), action: #selector(openStatistics)))
 
     // 暂停监控剪贴板（子菜单）
     // let pauseRoot = NSMenuItem(title: String(localized: "menu_bar.pause_monitoring"), action: nil, keyEquivalent: "")
@@ -409,7 +409,7 @@ final class MenuBarService: NSObject {
   }
 
   @objc private func openStatistics() {
-    logger.info("📊 打开使用概览窗口")
+    logger.info("📊 打开使用统计窗口")
     WindowPresenter.showWindow(id: "statistics") {
       openWindow(id: "statistics")
     }
