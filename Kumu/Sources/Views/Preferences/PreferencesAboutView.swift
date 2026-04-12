@@ -6,6 +6,12 @@ struct PreferencesAboutView: View {
   @Default(.playSound) private var playSound: Bool
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
 
+  private var versionText: String {
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    return "\(String(localized: "prefs.version")) \(version) (Build \(build))"
+  }
+
   var body: some View {
     ScrollView {
       VStack(spacing: 0) {
@@ -19,9 +25,7 @@ struct PreferencesAboutView: View {
           .font(.system(size: 24, weight: .bold))
           .foregroundColor(.primary)
 
-        Text(
-          "\(String(localized: "prefs.version")) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")"
-        )
+        Text(versionText)
         .foregroundColor(.secondary)
         .padding(.top, 4)
 
@@ -36,9 +40,6 @@ struct PreferencesAboutView: View {
           }
           Button(String(localized: "general.contact_us")) {
             NSWorkspace.shared.open(Constants.supportEmailURL)
-          }
-          Button(String(localized: "general.check_for_updates")) {
-            // TODO: Check for updates
           }
         }
         .padding(.top, 36)

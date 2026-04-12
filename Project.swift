@@ -27,6 +27,7 @@ let project = Project(
       ],
       settings: .settings(
         base: [
+          "DEVELOPMENT_TEAM[sdk=macosx*]": "J8L5FR7WZ3",
           "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
           "SWIFT_MODULE_NAME": "Kumu",
         ],
@@ -35,6 +36,7 @@ let project = Project(
             name: "Debug",
             settings: [
               "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIconDebug",
+              "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development",
             ],
             xcconfig: "Configs/Debug.xcconfig"
           ),
@@ -42,6 +44,8 @@ let project = Project(
             name: "Release",
             settings: [
               "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+              "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development",
+              "ENABLE_HARDENED_RUNTIME": "YES",
             ],
             xcconfig: "Configs/Release.xcconfig"
           ),
