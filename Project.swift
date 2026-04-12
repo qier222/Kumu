@@ -13,6 +13,8 @@ let project = Project(
         with: [
           // Hide the app in the Dock
           "LSUIElement": true,
+          // Add human-readable copyright information
+          "NSHumanReadableCopyright": "Copyright © 2026 0xTangerine Studio. All rights reserved.",
         ]
       ),
       sources: ["Kumu/Sources/**"],

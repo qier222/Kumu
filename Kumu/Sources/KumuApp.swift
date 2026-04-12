@@ -17,7 +17,8 @@ struct KumuApp: App {
 
     Services.shared = Services(modelContainer: modelContainer, appState: appState)
 
-    logger.info("✅ \(Constants.appName) Application Support Directory: \(Constants.appSupportURL.path)")
+    logger.info(
+      "✅ \(Constants.appName) Application Support Directory: \(Constants.appSupportURL.path)")
   }
 
   var body: some Scene {
@@ -54,6 +55,8 @@ struct KumuApp: App {
     }
     .windowToolbarStyle(.unified)
     .windowResizability(.contentSize)
+    .defaultLaunchBehavior(.suppressed)
+    .restorationBehavior(.disabled)
 
     Window(String(localized: "usage_stats.title"), id: "statistics") {
       UsageWindow()
@@ -64,5 +67,7 @@ struct KumuApp: App {
     .windowToolbarStyle(.unified(showsTitle: false))
     .defaultSize(width: 1024, height: 760)
     .windowResizability(.contentSize)
+    .defaultLaunchBehavior(.suppressed)
+    .restorationBehavior(.disabled)
   }
 }
