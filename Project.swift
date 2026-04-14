@@ -7,7 +7,7 @@ let project = Project(
       name: "Kumu",
       destinations: .macOS,
       product: .app,
-      productName: "${PRODUCT_NAME}",
+      productName: "Kumu",
       bundleId: "${PRODUCT_BUNDLE_IDENTIFIER}",
       infoPlist: .extendingDefault(
         with: [
@@ -22,6 +22,7 @@ let project = Project(
       dependencies: [
         .external(name: "Logging"),
         .external(name: "SwiftSoup"),
+        .external(name: "FaviconFinder"),
         .external(name: "Defaults"),
         .external(name: "KeyboardShortcuts"),
         .external(name: "SwiftUIIntrospect"),

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Logging
+import SwiftSoup
 import WebKit
 
 struct MetadataSpiderWebView {
@@ -48,28 +49,20 @@ struct MetadataSpiderWebView {
     //   try? await Task.sleep(nanoseconds: 1_000_000_000)
     // }
 
+    let document = await extractDocument(webView: webView, baseURL: effectiveURL)
+
     // 调试：抓取页面 HTML
     #if DEBUG
-      let html = await evaluateString(
-        webView, js: "document.documentElement.outerHTML.toString()")
-      if let html = html, !html.isEmpty {
+      if let html = await evaluateString(
+        webView, js: "document.documentElement.outerHTML.toString()"),
+        !html.isEmpty
+      {
         debugSaveHTML(for: effectiveURL, html: html)
       }
     #endif
 
     // 元信息抽取
     let meta = await extractMeta(webView: webView)
-
-    // favicon 兜底：/favicon.ico
-    let faviconURLString: String? = {
-      if let favicon = meta.faviconUrlString, !favicon.isEmpty {
-        return favicon
-      }
-      if let scheme = effectiveURL.scheme, let host = effectiveURL.host {
-        return "\(scheme)://\(host)/favicon.ico"
-      }
-      return nil
-    }()
 
     // 并发下载图片与 favicon
     var imageTask: Task<Data?, Never>?
@@ -78,14 +71,33 @@ struct MetadataSpiderWebView {
       imageTask = Task { await Request.fetchImage(imageUrlString, baseURL: base) }
     }
 
-    var faviconTask: Task<Data?, Never>?
-    if let faviconURLString = faviconURLString {
-      let base = effectiveURL.absoluteString
-      faviconTask = Task { await Request.fetchImage(faviconURLString, baseURL: base) }
+    let faviconTask = Task<Data?, Never> {
+      if let document {
+        return await LinkFaviconFinder.fetchFaviconData(
+          url: effectiveURL,
+          prefetchedHTML: document
+        )
+      }
+
+      let faviconURLString: String? = {
+        if let favicon = meta.faviconUrlString, !favicon.isEmpty {
+          return favicon
+        }
+        if let scheme = effectiveURL.scheme, let host = effectiveURL.host {
+          return "\(scheme)://\(host)/favicon.ico"
+        }
+        return nil
+      }()
+
+      guard let faviconURLString else {
+        return nil
+      }
+
+      return await Request.fetchImage(faviconURLString, baseURL: effectiveURL.absoluteString)
     }
 
     let imageData = await imageTask?.value
-    let faviconData = await faviconTask?.value
+    let faviconData = await faviconTask.value
 
     // 调试：保存 image 和 favicon 文件
     #if DEBUG
@@ -97,7 +109,7 @@ struct MetadataSpiderWebView {
       image: imageData,
       imageUrl: meta.imageUrlString,
       favicon: faviconData,
-      faviconUrl: faviconURLString,
+      faviconUrl: nil,
     )
   }
 
@@ -266,6 +278,18 @@ struct MetadataSpiderWebView {
         continuation.resume(returning: nil)
       }
     }
+  }
+
+  @MainActor
+  private static func extractDocument(webView: WKWebView, baseURL: URL) async -> Document? {
+    guard
+      let html = await evaluateString(webView, js: "document.documentElement.outerHTML.toString()"),
+      !html.isEmpty
+    else {
+      return nil
+    }
+
+    return try? SwiftSoup.parse(html, baseURL.absoluteString)
   }
 
   @MainActor

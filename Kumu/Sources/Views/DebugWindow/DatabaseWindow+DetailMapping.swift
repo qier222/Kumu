@@ -134,6 +134,12 @@ extension DatabaseWindow {
     if let img = record.linkImage {
       items.append(.init(key: "linkImage", value: "<Data \(img.count) bytes>"))
     }
+    if let favicon = record.linkFavicon {
+      items.append(.init(key: "linkFavicon", value: "<Data \(favicon.count) bytes>"))
+    }
+    if let path = record.linkFaviconFilePath {
+      items.append(.init(key: "linkFaviconFilePath", value: path))
+    }
     return items
   }
 

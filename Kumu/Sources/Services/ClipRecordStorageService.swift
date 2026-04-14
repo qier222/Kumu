@@ -170,9 +170,13 @@ actor ClipRecordStorageService {
       guard let item = try fetchRecord(id: id, in: modelContext) else {
         return
       }
+
+      let deletedRecordID = item.id
       try modelContext.transaction {
         modelContext.delete(item)
       }
+
+      LinkFaviconFileStorage.shared.deleteFavicon(for: deletedRecordID)
       logger.info("🗑️ 剪贴板项目已删除")
     } catch {
       logger.error("❌ 删除剪贴板项目失败: \(error)")
@@ -205,12 +209,20 @@ actor ClipRecordStorageService {
         logger.error("❌ 更新链接失败，找不到记录: \(id.uuidString)")
         return false
       }
+
+      let faviconFilePath = saveLinkFavicon(data: metadata.favicon, recordID: id)
       try modelContext.transaction {
         record.type = .link
         record.linkTitle = metadata.title
         record.linkImage = metadata.image
-        record.linkFavicon = metadata.favicon
+        record.linkFavicon = nil
+        record.linkFaviconFilePath = faviconFilePath
       }
+
+      if faviconFilePath == nil {
+        LinkFaviconFileStorage.shared.deleteFavicon(for: id)
+      }
+
       logger.info("✅ 更新链接成功: \(id.uuidString)")
       return true
     } catch {
@@ -259,11 +271,17 @@ actor ClipRecordStorageService {
   func clear() async {
     do {
       let modelContext = ModelContext(modelContainer)
+      let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
+      let deletedRecordIDs = items.map(\.id)
+
       try modelContext.transaction {
-        let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
         for item in items {
           modelContext.delete(item)
         }
+      }
+
+      for recordID in deletedRecordIDs {
+        LinkFaviconFileStorage.shared.deleteFavicon(for: recordID)
       }
     } catch {
       logger.error("❌ 清空剪贴板历史记录失败: \(error)")
@@ -273,15 +291,20 @@ actor ClipRecordStorageService {
   func eraseHistory() async {
     do {
       let modelContext = ModelContext(modelContainer)
+      let descriptor = FetchDescriptor<ClipRecord>(
+        predicate: #Predicate { $0.space == nil }
+      )
+      let items = try modelContext.fetch(descriptor)
+      let deletedRecordIDs = items.map(\.id)
+
       try modelContext.transaction {
-        var descriptor = FetchDescriptor<ClipRecord>(
-          predicate: #Predicate { $0.space == nil }
-        )
-        descriptor.propertiesToFetch = [\ClipRecord.id]
-        let items = try modelContext.fetch(descriptor)
         for item in items {
           modelContext.delete(item)
         }
+      }
+
+      for recordID in deletedRecordIDs {
+        LinkFaviconFileStorage.shared.deleteFavicon(for: recordID)
       }
       logger.info("✅ 剪贴板历史记录已清空")
     } catch {
@@ -378,6 +401,23 @@ actor ClipRecordStorageService {
       return nil
     }
     return thumbnailPngData
+  }
+
+  private func saveLinkFavicon(data: Data?, recordID: UUID) -> String? {
+    guard let data else {
+      return nil
+    }
+
+    guard let image = NSImage(data: data) else {
+      logger.warning("⚠️ favicon 数据无法解码为 NSImage: \(recordID.uuidString)")
+      return nil
+    }
+
+    let savedPath = LinkFaviconFileStorage.shared.saveFavicon(image, for: recordID)
+    if savedPath == nil {
+      logger.warning("⚠️ favicon 本地落盘失败: \(recordID.uuidString)")
+    }
+    return savedPath
   }
 }
 

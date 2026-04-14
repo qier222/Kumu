@@ -13,12 +13,16 @@ struct LinkCardView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(clipRecord.linkTitle ?? url?.displayHostPort ?? "")
-        .font(.system(size: 13, weight: .medium))
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .foregroundColor(.primary)
-        .frame(maxWidth: .infinity, alignment: .leading)
+      HStack(alignment: .center, spacing: 4) {
+        Text(clipRecord.linkTitle ?? url?.displayHostPort ?? "")
+          .font(.system(size: 13, weight: .medium))
+          .lineLimit(1)
+          .truncationMode(.tail)
+          .foregroundColor(.primary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+        faviconView(size: 12)
+      }
 
       Text(url?.displayHostPortWithPath ?? "")
         .font(.system(size: 10, weight: .medium))
@@ -39,7 +43,6 @@ struct LinkCardView: View {
           .interpolation(.high)
           .scaledToFill()
           .frame(width: previewWidth, height: previewHeight)
-          // .background(.white)
           .cornerRadius(cornerRadius)
           .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
@@ -48,21 +51,13 @@ struct LinkCardView: View {
           )
       } else {
         VStack {
-          let favicon = clipRecord.linkFavicon
-          if let favicon = favicon, let nsImage = NSImage(data: favicon) {
-            Image(nsImage: nsImage)
-              .resizable()
-              .scaledToFit()
-              .frame(width: 24, height: 24)
-          } else {
-            Image(systemName: "globe")
-              .font(.system(size: 24))
-              .foregroundColor(Color(red: 0.75, green: 0.75, blue: 0.75))
-          }
+          Image(systemName: "globe")
+            .font(.system(size: 24, weight: .medium))
+            .foregroundStyle(Color(red: 0.75, green: 0.75, blue: 0.75))
         }
         .frame(width: previewWidth, height: previewHeight)
         .background(.white)
-        .cornerRadius(cornerRadius)
+        .clipShape(.rect(cornerRadius: cornerRadius))
       }
     }
     .padding(.horizontal, 10)
@@ -74,9 +69,37 @@ struct LinkCardView: View {
     VStack {
       Spacer()
 
-      let scheme = url?.scheme?.uppercased()
       CardBottomView(
-        clipRecord: clipRecord, title: String(localized: "card.title_link"), extraInfo: scheme)
+        clipRecord: clipRecord,
+        title: String(localized: "card.title_link")
+      )
     }
+  }
+
+  @ViewBuilder
+  private func faviconView(size: CGFloat) -> some View {
+    if let faviconImage {
+      Image(nsImage: faviconImage)
+        .resizable()
+        .interpolation(.high)
+        .scaledToFill()
+        .frame(width: size, height: size)
+        .clipped()
+        .clipShape(.rect(cornerRadius: min(size / 4, 6)))
+    }
+  }
+
+  private var faviconImage: NSImage? {
+    if let path = clipRecord.linkFaviconFilePath,
+      let image = LinkFaviconFileStorage.shared.loadFavicon(path: path)
+    {
+      return image
+    }
+
+    if let favicon = clipRecord.linkFavicon {
+      return NSImage(data: favicon)
+    }
+
+    return nil
   }
 }

@@ -19,22 +19,27 @@ struct MetadataSpider {
   static func getWebpageMetaViaURLSession(url: String) async -> WebpageMetadata? {
     logger.info("🌐 开始获取网页元数据: \(url)")
 
+    guard let pageURL = URL(string: url) else {
+      logger.error("❌ 无法解析链接 URL: \(url)")
+      return nil
+    }
+
     let document = await Request.fetchHTML(url)
 
     guard let document: Document = document else {
       return nil
     }
 
+    var faviconDocument = document
     var title = HTMLUtils.getTitle(document)
     var imageUrl = HTMLUtils.getMetaImage(document)
-    var faviconUrl = HTMLUtils.getFavicon(document)
 
     if TwitterSpiderBoy.isTwitterURL(url) {
       let twitterDocument = await TwitterSpiderBoy.getDocument(url: url)
       if let twitterDocument = twitterDocument {
+        faviconDocument = twitterDocument
         title = HTMLUtils.getTitle(twitterDocument)
         imageUrl = HTMLUtils.getMetaImage(twitterDocument)
-        faviconUrl = HTMLUtils.getFavicon(twitterDocument)
       }
     }
 
@@ -52,10 +57,11 @@ struct MetadataSpider {
       let modifiedImageURL = modifyImageURL(imageUrl)
       image = await Request.fetchImage(modifiedImageURL, baseURL: url)
     }
-    var favicon: Data? = nil
-    if let faviconUrl = faviconUrl {
-      favicon = await Request.fetchImage(faviconUrl, baseURL: url)
-    }
+
+    let favicon = await LinkFaviconFinder.fetchFaviconData(
+      url: pageURL,
+      prefetchedHTML: faviconDocument
+    )
 
     return WebpageMetadata(title: title, image: image, favicon: favicon)
   }
@@ -71,7 +77,7 @@ struct MetadataSpider {
   }
 
   static func modifyImageURL(_ url: String) -> String {
-    var url = BilibiliSpiderBoy.modifyImageURL(url)
+    let url = BilibiliSpiderBoy.modifyImageURL(url)
     return url
   }
 }

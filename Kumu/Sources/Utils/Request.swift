@@ -58,12 +58,14 @@ struct Request {
     }
 
     do {
-      let (data, _) = try await URLSession.shared.data(from: url)
+      let (data, response) = try await URLSession.shared.data(from: url)
       guard let html = String(data: data, encoding: .utf8) else {
         logger.warning("⚠️ Failed to decode HTML as UTF-8 for URL: \(urlString)")
         return nil
       }
-      return try? SwiftSoup.parse(html)
+
+      let baseURL = response.url?.absoluteString ?? urlString
+      return try? SwiftSoup.parse(html, baseURL)
     } catch {
       logger.error("🌐 Failed to fetch HTML: \(error.localizedDescription)")
       return nil

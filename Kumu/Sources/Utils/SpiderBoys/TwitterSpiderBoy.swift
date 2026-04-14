@@ -9,7 +9,7 @@ struct TwitterSpiderBoy {
     let request = makeTwitterLikeRequest(url: effectiveURL)
     guard let data = await Request.fetch(request: request) else { return nil }
     guard let html = decodeHTMLData(data) else { return nil }
-    return try? SwiftSoup.parse(html)
+    return try? SwiftSoup.parse(html, effectiveURL.absoluteString)
   }
 
   static func isTwitterURL(_ url: String) -> Bool {

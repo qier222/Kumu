@@ -42,6 +42,7 @@ final class ClipRecord {
   var linkTitle: String?
   @Attribute(.externalStorage) var linkImage: Data?
   @Attribute(.externalStorage) var linkFavicon: Data?
+  var linkFaviconFilePath: String?
 
   init(
     id: UUID = UUID(),
@@ -66,6 +67,8 @@ final class ClipRecord {
     colorFormat: ColorFormat? = nil,
     linkTitle: String? = nil,
     linkImage: Data? = nil,
+    linkFavicon: Data? = nil,
+    linkFaviconFilePath: String? = nil,
     hiddenInHistory: Bool = false,
   ) {
     self.id = id
@@ -82,6 +85,8 @@ final class ClipRecord {
     self.colorFormat = colorFormat
     self.linkTitle = linkTitle
     self.linkImage = linkImage
+    self.linkFavicon = linkFavicon
+    self.linkFaviconFilePath = linkFaviconFilePath
     self.createdAt = createdAt
     self.sourceApp = sourceApp
     self.sourceAppBundleId = sourceAppBundleId

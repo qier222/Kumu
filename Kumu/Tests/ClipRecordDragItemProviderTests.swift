@@ -57,9 +57,12 @@ final class ClipRecordDragItemProviderTests: XCTestCase {
 
     XCTAssertNotNil(provider)
 
-    let recordID = await provider.flatMap {
-      await ClipRecordInternalDrag.loadRecordID(from: $0)
+    guard let provider else {
+      XCTFail("NSItemProvider 不应为空")
+      return
     }
+
+    let recordID = await ClipRecordInternalDrag.loadRecordID(from: provider)
 
     XCTAssertEqual(recordID, record.id)
   }
