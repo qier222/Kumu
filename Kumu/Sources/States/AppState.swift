@@ -44,6 +44,7 @@ final class AppState {
   // Search
   var searchQuery = ""
   var isSearchExpanded = false
+  var selectedPreferenceTab: PreferenceTab = .general
   func exitSearchMode() {
     searchQuery = ""
     let lostFocusMessage = Notifications.SearchBoxLostFocus()
@@ -52,5 +53,8 @@ final class AppState {
   func enterSearchMode() {
     let requestFocus = Notifications.SearchBoxRequestFocus()
     NotificationCenter.default.post(requestFocus, subject: nil)
+  }
+  func selectPreferenceTab(_ tab: PreferenceTab) {
+    selectedPreferenceTab = tab
   }
 }

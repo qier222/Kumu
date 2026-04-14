@@ -34,17 +34,21 @@ final class ColorSamplerService {
 
     logger.info("🎨 打开屏幕取色器")
     isSampling = true
-    NSApp.activate(ignoringOtherApps: true)
+    let previousFrontmostApplicationProcessIdentifier = NSWorkspace.shared.frontmostApplication?
+      .processIdentifier
 
     let sampler = NSColorSampler()
     colorSampler = sampler
 
     sampler.show { [weak self] color in
-      Task { @MainActor [weak self] in
-        guard let self else { return }
-        self.handlePickedColor(color)
+      MainActor.assumeIsolated { [weak self] in
+        self?.handlePickedColor(color)
       }
     }
+
+    // 启动系统取色后尽快把焦点还给原前台应用，避免已打开的偏好设置窗口抢到最前。
+    restoreFrontmostApplicationIfNeeded(
+      processIdentifier: previousFrontmostApplicationProcessIdentifier)
   }
 
   @MainActor
@@ -85,6 +89,34 @@ final class ColorSamplerService {
           contentType: .color,
           recordID: recordID
         )
+      }
+    }
+  }
+
+  @MainActor
+  private func restoreFrontmostApplicationIfNeeded(processIdentifier: pid_t?) {
+    guard let processIdentifier,
+      processIdentifier != ProcessInfo.processInfo.processIdentifier
+    else {
+      return
+    }
+
+    RunLoop.main.perform { [weak self] in
+      MainActor.assumeIsolated {
+        guard let self, self.isSampling,
+          let application = NSWorkspace.shared.runningApplications.first(where: {
+            $0.processIdentifier == processIdentifier
+          })
+        else {
+          return
+        }
+
+        if #available(macOS 14.0, *) {
+          NSApp.yieldActivation(to: application)
+        }
+
+        application.activate(options: [])
+        self.logger.debug("🎯 已将焦点还给取色前的前台应用")
       }
     }
   }

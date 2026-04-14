@@ -410,21 +410,17 @@ final class MenuBarService: NSObject {
 
   @objc private func openPreferences() {
     logger.info("⚙️ 打开偏好设置")
-    let isPreferencesWindowOpen = NSApp.windows.contains {
-      $0.identifier?.rawValue == "preferences"
-    }
-    if !isPreferencesWindowOpen {
+    WindowPresenter.showWindow(id: "preferences") {
       openWindow(id: "preferences")
-    } else {
-      NSApp.windows.first(where: { $0.identifier?.rawValue == "preferences" })?
-        .makeKeyAndOrderFront(nil)
     }
   }
 
   @objc private func showAbout() {
-    logger.info("ℹ️ 打开关于窗口")
-    NSApp.activate(ignoringOtherApps: true)
-    NSApp.orderFrontStandardAboutPanel(nil)
+    logger.info("ℹ️ 打开偏好设置关于页")
+    Services.shared.appState.selectPreferenceTab(.about)
+    WindowPresenter.showWindow(id: "preferences") {
+      openWindow(id: "preferences")
+    }
   }
 
   @objc private func openStatistics() {

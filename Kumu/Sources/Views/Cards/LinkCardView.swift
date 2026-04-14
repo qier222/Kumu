@@ -14,6 +14,8 @@ struct LinkCardView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .center, spacing: 4) {
+        faviconView(size: 14)
+
         Text(clipRecord.linkTitle ?? url?.displayHostPort ?? "")
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
@@ -21,7 +23,6 @@ struct LinkCardView: View {
           .foregroundColor(.primary)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        faviconView(size: 12)
       }
 
       Text(url?.displayHostPortWithPath ?? "")

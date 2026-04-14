@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct PreferencesWindow: View {
-  @State private var selectedTab: PreferenceTab? = .general
+  @Environment(AppState.self) private var appState
 
   var body: some View {
     NavigationSplitView {
-      List(selection: $selectedTab) {
+      List(selection: selectedTabBinding) {
         Section {
           ForEach(PreferenceTab.allCases, id: \.self) { tab in
             NavigationLink(value: tab) {
@@ -24,12 +24,19 @@ struct PreferencesWindow: View {
       }
       .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
     } detail: {
-      preferenceView(for: selectedTab ?? .general)
+      preferenceView(for: appState.selectedPreferenceTab)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(selectedTab?.title ?? String(localized: "general.preferences"))
+        .navigationTitle(appState.selectedPreferenceTab.title)
     }
     .navigationSplitViewColumnWidth(.infinity)
     .frame(width: 720, height: 600)
+  }
+
+  private var selectedTabBinding: Binding<PreferenceTab?> {
+    Binding(
+      get: { appState.selectedPreferenceTab },
+      set: { appState.selectedPreferenceTab = $0 ?? .general }
+    )
   }
 
   @ViewBuilder

@@ -1,5 +1,4 @@
 import AppKit
-import Logging
 import SwiftUI
 
 public struct MainWindowMenuButton: View {
@@ -27,7 +26,6 @@ public struct MainWindowMenuButton: View {
     let menuItems: [(String, (() -> Void)?)] = [
       (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
       (String(localized: "usage_stats.title"), { openUsageWindow() }),
-      (String(localized: "menu.pick_color"), { openColorSampler() }),
       ("", nil),  // 分隔符
       (
         String(localized: "general.visit_website"),
@@ -44,8 +42,7 @@ public struct MainWindowMenuButton: View {
       (
         String(format: String(localized: "general.about_app"), Constants.appName),
         {
-          NSApp.activate(ignoringOtherApps: true)
-          NSApp.orderFrontStandardAboutPanel(nil)
+          openPreferencesAboutPage()
         }
       ),
       ("", nil),  // 分隔符
@@ -82,9 +79,10 @@ public struct MainWindowMenuButton: View {
     }
   }
 
-  private func openColorSampler() {
-    Task { @MainActor in
-      Services.shared.colorSamplerService.pickColorFromScreen()
+  private func openPreferencesAboutPage() {
+    Services.shared.appState.selectPreferenceTab(.about)
+    WindowPresenter.showWindow(id: "preferences") {
+      openWindow(id: "preferences")
     }
   }
 
