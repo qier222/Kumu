@@ -24,7 +24,7 @@ public struct MainWindowMenuButton: View {
 
     // 创建菜单项
     let menuItems: [(String, (() -> Void)?)] = [
-      (String(localized: "general.preferences"), { openWindow(id: "preferences") }),
+      (String(localized: "general.preferences"), { openPreferencesWindow() }),
       (String(localized: "usage_stats.title"), { openUsageWindow() }),
       ("", nil),  // 分隔符
       (
@@ -79,11 +79,15 @@ public struct MainWindowMenuButton: View {
     }
   }
 
-  private func openPreferencesAboutPage() {
-    Services.shared.appState.selectPreferenceTab(.about)
+  private func openPreferencesWindow() {
     WindowPresenter.showWindow(id: "preferences") {
       openWindow(id: "preferences")
     }
+  }
+
+  private func openPreferencesAboutPage() {
+    Services.shared.appState.selectPreferenceTab(.about)
+    openPreferencesWindow()
   }
 
   @objc private class MenuActionHandler: NSObject {

@@ -22,7 +22,9 @@ public struct MainWindow: View {
         NotificationCenter.default.post(lostFocusMessage, subject: nil)
       }
       .onShortcut("⌘,") {
-        openWindow(id: "preferences")
+        WindowPresenter.showWindow(id: "preferences") {
+          openWindow(id: "preferences")
+        }
         Services.shared.mainWindowManager.hide()
       }
       .onShortcut("Esc") {
