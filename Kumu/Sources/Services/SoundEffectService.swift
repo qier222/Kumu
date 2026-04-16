@@ -18,6 +18,7 @@ final class SoundEffectService {
     }
     copySound = try? AVAudioPlayer(contentsOf: url)
     copySound?.prepareToPlay()
+    copySound?.volume = 0.2
     setupDefaultsObserver()
   }
 
