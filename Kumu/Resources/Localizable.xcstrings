@@ -904,6 +904,23 @@
         }
       }
     },
+    "menu.paste_as_plain_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste as Plain Text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴为纯文本"
+          }
+        }
+      }
+    },
     "menu.pick_color" : {
       "extractionState" : "manual",
       "localizations" : {

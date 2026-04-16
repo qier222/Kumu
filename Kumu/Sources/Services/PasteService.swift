@@ -15,6 +15,41 @@ final class PasteService {
 
   // 统一对外粘贴入口
   func paste(_ record: ClipRecord) {
+    performPaste(record) {
+      self.copyToPasteboard(record)
+    }
+  }
+
+  func pasteAsPlainText(_ record: ClipRecord) {
+    guard let text = plainTextContent(for: record) else {
+      logger.warning("⚠️ 当前卡片不支持纯文本粘贴: \(record.type.rawValue)")
+      return
+    }
+
+    performPaste(record) {
+      self.writeTextToPasteboard(text)
+    }
+  }
+
+  func canPasteAsPlainText(_ record: ClipRecord) -> Bool {
+    plainTextContent(for: record) != nil
+  }
+
+  func plainTextContent(for record: ClipRecord) -> String? {
+    switch record.type {
+    case .text, .richText, .color, .link:
+      return record.text
+    case .files:
+      guard let paths = record.files?.map(\.path), !paths.isEmpty else {
+        return nil
+      }
+      return paths.joined(separator: "\n")
+    case .image:
+      return nil
+    }
+  }
+
+  private func performPaste(_ record: ClipRecord, preparePasteboard: () -> Bool) {
     guard AccessibilityPermissionService.shared.requestAccessibilityPermission() else {
       logger.warning("⚠️ 缺少辅助功能权限，取消粘贴")
       return
@@ -29,7 +64,7 @@ final class PasteService {
     // 聚焦到粘贴目标应用
     mainWindowManager?.focusOnPasteTargetApp()
 
-    guard copyToPasteboard(record) else {
+    guard preparePasteboard() else {
       logger.error("❌ 写入剪贴板失败，取消发送粘贴快捷键")
       mainWindowManager?.restoreKeyWindowAfterPaste()
       return

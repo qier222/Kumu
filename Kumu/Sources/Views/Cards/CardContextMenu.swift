@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CardContextMenu: View {
   let clipRecord: ClipRecord
+  private let pasteService = Services.shared.pasteService
   @Query(
     sort: [
       SortDescriptor(\ClipSpace.sortOrder, order: .forward),
@@ -20,12 +21,13 @@ struct CardContextMenu: View {
       }
       .keyboardShortcut(.return, modifiers: [])
 
-      // Button {
-      //   // TODO: 粘贴为纯文本
-      // } label: {
-      //   Label("粘贴为纯文本", systemImage: "document.on.clipboard")
-      // }
-      // .keyboardShortcut(.return, modifiers: [.shift])
+      Button {
+        pasteService.pasteAsPlainText(clipRecord)
+      } label: {
+        Label(String(localized: "menu.paste_as_plain_text"), systemImage: "text.justify.left")
+      }
+      .keyboardShortcut(.return, modifiers: [.command])
+      .disabled(!pasteService.canPasteAsPlainText(clipRecord))
 
       Button {
         Services.shared.pasteService.copyToPasteboard(clipRecord)

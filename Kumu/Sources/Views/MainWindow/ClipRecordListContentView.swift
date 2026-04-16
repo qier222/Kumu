@@ -93,8 +93,9 @@ private struct ContentView: View {
 
   var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
-
-    ScrollViewReader { proxy in
+    let canPasteSelectedClipRecordAsPlainText =
+      selectedClipRecord.map { Services.shared.pasteService.canPasteAsPlainText($0) } ?? false
+    let content = ScrollViewReader { proxy in
       VStack(spacing: 0) {
         // Top safe area
         HStack {}.frame(width: 1, height: 48)
@@ -171,6 +172,14 @@ private struct ContentView: View {
       }
       .onShortcut("Enter") { pasteSelectedClipRecord() }
       .onShortcut("Delete") { deleteSelectedClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
+    }
+
+    Group {
+      if canPasteSelectedClipRecordAsPlainText {
+        content.onShortcut("⌘Enter") { pasteSelectedClipRecordAsPlainText() }
+      } else {
+        content
+      }
     }
     .onAppear {
       selectClipRecord(records.first)
@@ -278,6 +287,11 @@ private struct ContentView: View {
   private func pasteSelectedClipRecord() {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
     Services.shared.pasteService.paste(selectedClipRecord)
+  }
+
+  private func pasteSelectedClipRecordAsPlainText() {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    Services.shared.pasteService.pasteAsPlainText(selectedClipRecord)
   }
 
   private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
