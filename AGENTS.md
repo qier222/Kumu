@@ -2,6 +2,7 @@
 
 - Prefer `Task` over `DispatchQueue` unless lower-level GCD control is necessary
 - Prefer SwiftUI over AppKit unless AppKit is required for a specific macOS capability
+- In SwiftUI, avoid using `+` to concatenate `Text` or strings for display text. Use string interpolation in a single `Text`, such as `Text("Hello \(name)")`, or compose separate views when styling requires distinct segments.
 - Prefer `struct` over `class` unless reference semantics or object identity is required
 - Prefer `@Observable` over `ObservableObject` for new code, unless compatibility with existing architecture requires otherwise
 - Prefer Swift over Objective-C

@@ -37,7 +37,7 @@ struct SingleVideoFileCardView: View {
     VStack(spacing: 0) {
       Text(filename)
         .font(.system(size: 13, weight: .medium))
-        .lineLimit(1)
+        .lineLimit(2)
         .truncationMode(.tail)
         .foregroundColor(.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,7 +46,7 @@ struct SingleVideoFileCardView: View {
         let nsImage = NSImage(data: thumbnail)
       {
         VideoCoverView(image: nsImage, duration: videoDuration ?? file.videoDuration)
-          .padding(.top, 10)
+          .padding(.top, 8)
       } else {
         Image(systemName: icon)
           .font(.system(size: 56))
@@ -90,23 +90,26 @@ struct SingleVideoFileCardView: View {
 }
 
 private struct VideoCoverView: View {
+  private let coverHeight: CGFloat = 128
+
   let image: NSImage
   let duration: TimeInterval?
 
   var body: some View {
     ZStack {
+      Color.black
+
       Image(nsImage: image)
         .resizable()
-        .scaledToFill()
-        .frame(width: UISizes.CardContentWidth, height: 124)
-        .clipped()
+        .scaledToFit()
+        .frame(width: UISizes.CardContentWidth, height: coverHeight)
 
       VideoDurationBadge(duration: duration)
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
-    .frame(width: UISizes.CardContentWidth, height: 124)
-    .clipShape(.rect(cornerRadius: 12))
+    .frame(width: UISizes.CardContentWidth, height: coverHeight)
+    .clipShape(.rect(cornerRadius: 6))
   }
 }
 
@@ -114,23 +117,19 @@ private struct VideoDurationBadge: View {
   let duration: TimeInterval?
 
   var body: some View {
-    HStack(spacing: 5) {
-      Image(systemName: "video.fill")
-        .font(.system(size: 10, weight: .semibold))
+    HStack(spacing: 2) {
+      Image(systemName: "video")
+        .font(.system(size: 9, weight: .bold))
       Text(VideoDurationFormatter.string(from: duration))
-        .font(.system(size: 10, weight: .semibold))
+        .font(.system(size: 9, weight: .semibold))
         .monospacedDigit()
     }
-    .foregroundStyle(.white.opacity(0.94))
-    .padding(.horizontal, 7)
+    .foregroundStyle(.white)
     .padding(.vertical, 4)
+    .padding(.horizontal, 6)
     .background {
-      Capsule()
-        .fill(.black.opacity(0.54))
-    }
-    .overlay {
-      Capsule()
-        .stroke(.white.opacity(0.16), lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: 99, style: .continuous)
+        .fill(.black.opacity(0.4))
     }
   }
 }
