@@ -154,11 +154,14 @@ struct ColorUtils {
   static func xyzD65ToD50(_ xD65: Double, _ yD65: Double, _ zD65: Double)
     -> (x: Double, y: Double, z: Double)
   {
-    let x = 1.0479298208405488 * xD65 + 0.022946793341019088 * yD65
+    let x =
+      1.0479298208405488 * xD65 + 0.022946793341019088 * yD65
       - 0.05019222954313557 * zD65
-    let y = 0.029627815688159344 * xD65 + 0.990434484573249 * yD65
+    let y =
+      0.029627815688159344 * xD65 + 0.990434484573249 * yD65
       - 0.01707382502938514 * zD65
-    let z = -0.009243058152591178 * xD65 + 0.015055144896577895 * yD65
+    let z =
+      -0.009243058152591178 * xD65 + 0.015055144896577895 * yD65
       + 0.7518742899580008 * zD65
     return (x, y, z)
   }
@@ -350,8 +353,6 @@ struct ColorUtils {
     let trimmed = colorString.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     if trimmed.isEmpty { return nil }
 
-    logger.info("🎨 colorString: \(colorString) trimmed: \(trimmed)")
-
     if trimmed.hasPrefix("#") {
       return "HEX"
     }
@@ -409,7 +410,9 @@ struct ColorUtils {
     )
   }
 
-  private static func formatHex(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatHex(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let red = byteValue(for: components.red)
@@ -424,7 +427,9 @@ struct ColorUtils {
     return String(format: "#%02X%02X%02X%02X", red, green, blue, alpha)
   }
 
-  private static func formatRGB(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatRGB(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let red = byteValue(for: components.red)
@@ -439,7 +444,9 @@ struct ColorUtils {
       "rgba(\(red), \(green), \(blue), \(formattedNumber(components.alpha, fractionDigits: 3)))"
   }
 
-  private static func formatHSL(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatHSL(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let hsl = hslComponents(from: components)
@@ -453,7 +460,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatHWB(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatHWB(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let hsl = hslComponents(from: components)
@@ -469,7 +478,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatCMYK(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatCMYK(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let cmyk = cmykComponents(from: components)
@@ -483,7 +494,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatLab(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatLab(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let lab = labComponents(from: components)
@@ -497,7 +510,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatLCH(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatLCH(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let lch = lchComponents(from: components)
@@ -511,7 +526,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatOKLab(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatOKLab(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let oklab = oklabComponents(from: components)
@@ -525,7 +542,9 @@ struct ColorUtils {
     return "\(base) / \(percentString(components.alpha)))"
   }
 
-  private static func formatOKLCH(_ components: (red: Double, green: Double, blue: Double, alpha: Double))
+  private static func formatOKLCH(
+    _ components: (red: Double, green: Double, blue: Double, alpha: Double)
+  )
     -> String
   {
     let oklch = oklchComponents(from: components)
