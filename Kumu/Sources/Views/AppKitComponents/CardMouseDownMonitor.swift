@@ -1,11 +1,12 @@
 import AppKit
 import SwiftUI
 
-struct RightMouseDownMonitor: NSViewRepresentable {
+struct CardMouseDownMonitor: NSViewRepresentable {
+  let onLeftMouseDown: (Int) -> Void
   let onRightMouseDown: () -> Void
 
   func makeCoordinator() -> Coordinator {
-    Coordinator(onRightMouseDown: onRightMouseDown)
+    Coordinator(onLeftMouseDown: onLeftMouseDown, onRightMouseDown: onRightMouseDown)
   }
 
   func makeNSView(context: Context) -> PassthroughView {
@@ -17,6 +18,7 @@ struct RightMouseDownMonitor: NSViewRepresentable {
 
   func updateNSView(_ nsView: PassthroughView, context: Context) {
     context.coordinator.view = nsView
+    context.coordinator.onLeftMouseDown = onLeftMouseDown
     context.coordinator.onRightMouseDown = onRightMouseDown
     context.coordinator.installMonitorIfNeeded()
   }
@@ -27,19 +29,22 @@ struct RightMouseDownMonitor: NSViewRepresentable {
   }
 }
 
-extension RightMouseDownMonitor {
+extension CardMouseDownMonitor {
   final class Coordinator {
     weak var view: PassthroughView?
+    var onLeftMouseDown: (Int) -> Void
     var onRightMouseDown: () -> Void
     private var monitor: Any?
 
-    init(onRightMouseDown: @escaping () -> Void) {
+    init(onLeftMouseDown: @escaping (Int) -> Void, onRightMouseDown: @escaping () -> Void) {
+      self.onLeftMouseDown = onLeftMouseDown
       self.onRightMouseDown = onRightMouseDown
     }
 
     func installMonitorIfNeeded() {
       guard monitor == nil else { return }
-      monitor = NSEvent.addLocalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
+      monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
+        [weak self] event in
         self?.handle(event)
         return event
       }
@@ -52,6 +57,19 @@ extension RightMouseDownMonitor {
     }
 
     private func handle(_ event: NSEvent) {
+      guard isEventInsideView(event) else { return }
+
+      switch event.type {
+      case .leftMouseDown:
+        onLeftMouseDown(event.clickCount)
+      case .rightMouseDown:
+        onRightMouseDown()
+      default:
+        break
+      }
+    }
+
+    private func isEventInsideView(_ event: NSEvent) -> Bool {
       guard
         let view,
         let window = view.window,
@@ -59,12 +77,11 @@ extension RightMouseDownMonitor {
         !view.isHidden,
         view.superview != nil
       else {
-        return
+        return false
       }
 
       let location = view.convert(event.locationInWindow, from: nil)
-      guard view.bounds.contains(location) else { return }
-      onRightMouseDown()
+      return view.bounds.contains(location)
     }
   }
 

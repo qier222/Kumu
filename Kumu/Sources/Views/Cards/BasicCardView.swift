@@ -48,26 +48,22 @@ struct BasicCardView<Content: View>: View {
         .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
     )
     .background(
-      RightMouseDownMonitor {
-        selectCard()
-      }
+      CardMouseDownMonitor(
+        onLeftMouseDown: { clickCount in
+          selectCard()
+          if clickCount == 2 {
+            paste(clipRecord)
+          }
+        },
+        onRightMouseDown: {
+          selectCard()
+        }
+      )
     )
     .contentShape(RoundedRectangle(cornerRadius: 20))
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)
     }
-    .onTapGesture {
-      selectCard()
-    }
-    .simultaneousGesture(doubleTapGesture)
-  }
-
-  private var doubleTapGesture: some Gesture {
-    TapGesture(count: 2)
-      .onEnded {
-        selectCard()
-        paste(clipRecord)
-      }
   }
 
   private func paste(_ record: ClipRecord) {
