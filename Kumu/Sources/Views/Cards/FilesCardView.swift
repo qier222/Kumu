@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 private let fileIconColor = Color(red: 0.75, green: 0.75, blue: 0.75)
@@ -46,7 +47,7 @@ struct FilesCardView: View {
 
 struct SingleFileCardView: View {
   let file: FileRecord
-  let icon: String
+  let icon: NSImage
   let filename: String
   let fileExtension: String?
   let clipRecord: ClipRecord
@@ -63,7 +64,7 @@ struct SingleFileCardView: View {
       ext = "directory"
     }
 
-    self.icon = FileIconProvider.icon(for: ext)
+    self.icon = FileIconProvider.finderIcon(forPath: file.path, size: 64)
     self.filename = FileUtils.filename(of: url)
 
     fileExtension = ext.isEmpty ? nil : ext.uppercased()
@@ -78,10 +79,11 @@ struct SingleFileCardView: View {
     let pathTextLine2 = String(file.path[splitIndex...])
 
     VStack(spacing: 0) {
-      Image(systemName: icon)
-        .font(.system(size: 56))
+      Image(nsImage: icon)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 64, height: 64)
         .padding(.top, 20)
-        .foregroundColor(fileIconColor)
       Text(filename)
         .font(.system(size: 13, weight: .medium))
         .lineLimit(1)
@@ -137,14 +139,13 @@ struct MultipleFilesCardView: View {
         ForEach(files) { file in
           let filename = String(file.path.split(separator: "/").last ?? "")
           let ext = String(filename.split(separator: ".").last ?? "")
-          let icon = FileIconProvider.icon(for: file.isDirectory ? "directory" : ext)
+          let icon = FileIconProvider.finderIcon(forPath: file.path, size: 24)
 
-          HStack(spacing: 5) {
-            VStack {
-              Image(systemName: icon)
-                .font(.system(size: 16))
-                .foregroundColor(fileIconColor)
-            }.frame(width: 24, height: 24)
+          HStack(alignment: .center, spacing: 5) {
+            Image(nsImage: icon)
+              .resizable()
+              .scaledToFit()
+              .frame(width: 24, height: 24)
 
             VStack(alignment: .leading, spacing: 0) {
               Text(filename)
@@ -156,6 +157,8 @@ struct MultipleFilesCardView: View {
                 .font(.system(size: 9, weight: .medium))
                 .foregroundColor(.secondary)
             }
+
+            Spacer(minLength: 0)
           }
         }
       }

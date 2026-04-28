@@ -1,6 +1,8 @@
 import AppKit
 
 struct FileIconProvider {
+  private static var finderIconCache: [String: NSImage] = [:]
+
   // 扩展名集合 -> SF Symbol 名
   private static let mapping: [Set<String>: String] = [
     // 图片
@@ -53,5 +55,19 @@ struct FileIconProvider {
     }
 
     return fallbackSymbol
+  }
+
+  static func finderIcon(forPath path: String, size: CGFloat) -> NSImage {
+    let fileURL = FileUtils.normalizedFileURL(fromPath: path)
+    let cacheKey = "\(fileURL.path)#\(Int(size))"
+
+    if let cachedIcon = finderIconCache[cacheKey] {
+      return cachedIcon
+    }
+
+    let icon = NSWorkspace.shared.icon(forFile: fileURL.path)
+    icon.size = NSSize(width: size, height: size)
+    finderIconCache[cacheKey] = icon
+    return icon
   }
 }
