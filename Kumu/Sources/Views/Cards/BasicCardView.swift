@@ -47,6 +47,11 @@ struct BasicCardView<Content: View>: View {
       RoundedRectangle(cornerRadius: 20)
         .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)
     )
+    .background(
+      RightMouseDownMonitor {
+        selectCard()
+      }
+    )
     .contentShape(RoundedRectangle(cornerRadius: 20))
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)
