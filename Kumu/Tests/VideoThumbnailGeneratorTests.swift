@@ -59,4 +59,45 @@ final class VideoThumbnailGeneratorTests: XCTestCase {
       XCTAssertFalse(VideoThumbnailGenerator.canGenerateThumbnail(for: url))
     }
   }
+
+  func testFFmpegDurationOutputParsesPositiveFiniteSeconds() {
+    let output = Data(
+      """
+      Input #0, matroska,webm, from '/tmp/example.webm':
+        Duration: 01:02:03.456, start: 0.000000, bitrate: 6 kb/s
+      """.utf8
+    )
+
+    XCTAssertEqual(FFmpegToolRunner.duration(fromFFmpegOutput: output), 3723.456)
+  }
+
+  func testFFmpegDurationOutputRejectsInvalidSeconds() {
+    let outputs = [
+      Data("Duration: N/A, start: 0.000000, bitrate: N/A".utf8),
+      Data("Duration: 00:00:00.000, start: 0.000000, bitrate: N/A".utf8),
+      Data("no duration here".utf8),
+    ]
+
+    for output in outputs {
+      XCTAssertNil(FFmpegToolRunner.duration(fromFFmpegOutput: output))
+    }
+  }
+
+  func testFFmpegProgressOutputParsesLastPositiveTimestamp() {
+    let output = Data(
+      """
+      frame=    1 fps=0.0 q=-1.0 size=N/A time=00:00:00.125 bitrate=N/A speed=10x
+      frame=   50 fps=0.0 q=-1.0 Lsize=N/A time=00:00:02.500 bitrate=N/A speed=25x
+      out_time=00:00:03.750000
+      """.utf8
+    )
+
+    XCTAssertEqual(FFmpegToolRunner.duration(fromFFmpegProgressOutput: output), 3.75)
+  }
+
+  func testFFmpegProgressOutputRejectsMissingTimestamp() {
+    let output = Data("Duration: N/A, start: 0.000000, bitrate: N/A".utf8)
+
+    XCTAssertNil(FFmpegToolRunner.duration(fromFFmpegProgressOutput: output))
+  }
 }

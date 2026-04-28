@@ -71,3 +71,5 @@ DerivedManual/
 Tuist/.build
 
 build/
+.build/
+ffbuild

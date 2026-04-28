@@ -69,8 +69,12 @@ struct SingleVideoFileCardView: View {
         return
       }
 
-      videoThumbnail = message.thumbnail
-      videoDuration = message.duration
+      if let thumbnail = message.thumbnail {
+        videoThumbnail = thumbnail
+      }
+      if let duration = message.duration {
+        videoDuration = duration
+      }
     }
 
     VStack {

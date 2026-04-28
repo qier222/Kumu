@@ -70,7 +70,7 @@ public enum Notifications {
   public struct VideoThumbnailUpdated: Message {
     public let recordID: UUID
     public let fileID: UUID
-    public let thumbnail: Data
+    public let thumbnail: Data?
     public let duration: TimeInterval?
 
     public static var name: Notification.Name { Notification.Name("VideoThumbnailUpdated") }
@@ -79,12 +79,12 @@ public enum Notifications {
       guard
         let userInfo = notification.userInfo,
         let recordID = userInfo["recordID"] as? UUID,
-        let fileID = userInfo["fileID"] as? UUID,
-        let thumbnail = userInfo["thumbnail"] as? Data
+        let fileID = userInfo["fileID"] as? UUID
       else {
         return nil
       }
 
+      let thumbnail = userInfo["thumbnail"] as? Data
       return VideoThumbnailUpdated(
         recordID: recordID,
         fileID: fileID,
@@ -97,8 +97,10 @@ public enum Notifications {
       var userInfo: [String: Any] = [
         "recordID": message.recordID,
         "fileID": message.fileID,
-        "thumbnail": message.thumbnail,
       ]
+      if let thumbnail = message.thumbnail {
+        userInfo["thumbnail"] = thumbnail
+      }
       if let duration = message.duration {
         userInfo["duration"] = duration
       }

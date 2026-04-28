@@ -13,7 +13,7 @@ enum VideoThumbnailGeneratorError: Error {
 
 enum VideoThumbnailGenerator {
   struct Result: Sendable {
-    let data: Data
+    let data: Data?
     let duration: TimeInterval?
   }
 
@@ -37,11 +37,14 @@ enum VideoThumbnailGenerator {
   private static let quickLookFallbackVideoFileExtensions: Set<String> = [
     "webm",
     "mkv",
+    "flv",
     "ogv",
   ]
 
-  private static let supportedVideoFileTypeIdentifiers = Set(AVURLAsset.audiovisualTypes().map(\.rawValue))
-    .intersection(videoFileTypeExtensions.keys)
+  private static let supportedVideoFileTypeIdentifiers = Set(
+    AVURLAsset.audiovisualTypes().map(\.rawValue)
+  )
+  .intersection(videoFileTypeExtensions.keys)
 
   private static let supportedVideoFileExtensions: Set<String> = {
     videoFileTypeExtensions.reduce(into: Set<String>()) { extensions, fileType in
@@ -64,7 +67,7 @@ enum VideoThumbnailGenerator {
       || quickLookFallbackVideoFileExtensions.contains(ext)
   }
 
-  static func makeThumbnail(for url: URL) async throws -> Result {
+  static func makeThumbnail(for url: URL) async -> Result {
     let asset = AVURLAsset(url: url)
     let duration = await videoDuration(for: url, asset: asset)
 
@@ -76,11 +79,26 @@ enum VideoThumbnailGenerator {
       return Result(data: quickLookData, duration: duration)
     }
 
-    return Result(data: try await makeFirstFrameThumbnailData(for: asset), duration: duration)
+    if let ffmpegData = FFmpegToolRunner.makeFrameThumbnailData(
+      for: url,
+      maximumSize: thumbnailMaximumSize
+    ) {
+      return Result(data: ffmpegData, duration: duration)
+    }
+
+    if let firstFrameData = try? await makeFirstFrameThumbnailData(for: asset) {
+      return Result(data: firstFrameData, duration: duration)
+    }
+
+    return Result(data: nil, duration: duration)
   }
 
   static func makeThumbnailData(for url: URL) async throws -> Data {
-    try await makeThumbnail(for: url).data
+    guard let data = await makeThumbnail(for: url).data else {
+      throw VideoThumbnailGeneratorError.unableToGenerateImage
+    }
+
+    return data
   }
 
   private static func videoDuration(for url: URL, asset: AVURLAsset) async -> TimeInterval? {
@@ -89,6 +107,10 @@ enum VideoThumbnailGenerator {
       if seconds.isFinite, seconds > 0 {
         return seconds
       }
+    }
+
+    if let duration = FFmpegToolRunner.videoDuration(for: url) {
+      return duration
     }
 
     return metadataDuration(for: url)
@@ -114,7 +136,8 @@ enum VideoThumbnailGenerator {
     let commonMetadata = (try? await asset.load(.commonMetadata)) ?? []
     let metadata = (try? await asset.load(.metadata)) ?? []
 
-    for item in commonMetadata + metadata where item.commonKey == .commonKeyArtwork
+    for item in commonMetadata + metadata
+    where item.commonKey == .commonKeyArtwork
       || item.identifier == .commonIdentifierArtwork
     {
       if let data = try? await item.load(.dataValue),
@@ -136,7 +159,8 @@ enum VideoThumbnailGenerator {
         representationTypes: .thumbnail
       )
 
-      QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, error in
+      QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
+        representation, error in
         if let error {
           continuation.resume(throwing: error)
           return

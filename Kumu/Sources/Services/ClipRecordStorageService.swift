@@ -387,17 +387,17 @@ actor ClipRecordStorageService {
 
       let startTime = Date()
       self.logger.info("🎬 开始提取视频封面: \(url.lastPathComponent)")
-      let thumbnailResult = try? await VideoThumbnailGenerator.makeThumbnail(for: url)
+      let thumbnailResult = await VideoThumbnailGenerator.makeThumbnail(for: url)
       let elapsedSeconds = Date().timeIntervalSince(startTime)
       let formattedElapsedSeconds = String(format: "%.3f", elapsedSeconds)
-      let result = thumbnailResult == nil ? "失败" : "成功"
+      let result = thumbnailResult.data == nil && thumbnailResult.duration == nil ? "失败" : "成功"
       self.logger.info("🎬 结束提取视频封面: \(url.lastPathComponent)，结果: \(result)，耗时: \(formattedElapsedSeconds) 秒")
 
       await self.applyVideoThumbnail(
         recordId: recordId,
         fileID: file.id,
-        thumbnail: thumbnailResult?.data,
-        duration: thumbnailResult?.duration
+        thumbnail: thumbnailResult.data,
+        duration: thumbnailResult.duration
       )
     }
   }
@@ -428,7 +428,7 @@ actor ClipRecordStorageService {
     thumbnail: Data?,
     duration: TimeInterval? = nil
   ) async {
-    guard let thumbnail else {
+    guard thumbnail != nil || duration != nil else {
       return
     }
 
@@ -441,8 +441,12 @@ actor ClipRecordStorageService {
         guard let files = record.files else { return }
         for file in files {
           if file.id == fileID {
-            file.videoThumbnail = thumbnail
-            file.videoDuration = duration
+            if let thumbnail {
+              file.videoThumbnail = thumbnail
+            }
+            if let duration {
+              file.videoDuration = duration
+            }
           }
         }
       }
