@@ -2,9 +2,7 @@ import AVFoundation
 import CoreGraphics
 import CoreServices
 import Foundation
-import ImageIO
 import QuickLookThumbnailing
-import UniformTypeIdentifiers
 
 enum VideoThumbnailGeneratorError: Error {
   case unableToGenerateImage
@@ -17,7 +15,9 @@ enum VideoThumbnailGenerator {
     let duration: TimeInterval?
   }
 
-  private static let thumbnailMaximumSize = CGSize(width: 360, height: 220)
+  private static var thumbnailMaximumSize: CGSize {
+    ThumbnailDataFactory.videoCoverMaximumSize
+  }
 
   private static let videoFileTypeExtensions: [String: Set<String>] = [
     "com.apple.quicktime-movie": ["mov", "qt"],
@@ -83,7 +83,10 @@ enum VideoThumbnailGenerator {
       for: url,
       maximumSize: thumbnailMaximumSize
     ) {
-      return Result(data: ffmpegData, duration: duration)
+      return Result(
+        data: ThumbnailDataFactory.videoCoverData(from: ffmpegData) ?? ffmpegData,
+        duration: duration
+      )
     }
 
     if let firstFrameData = try? await makeFirstFrameThumbnailData(for: asset) {
@@ -141,9 +144,9 @@ enum VideoThumbnailGenerator {
       || item.identifier == .commonIdentifierArtwork
     {
       if let data = try? await item.load(.dataValue),
-        let pngData = pngDataFittingThumbnailSize(from: data)
+        let thumbnailData = ThumbnailDataFactory.videoCoverData(from: data)
       {
-        return pngData
+        return thumbnailData
       }
     }
 
@@ -168,13 +171,13 @@ enum VideoThumbnailGenerator {
 
         guard
           let image = representation?.cgImage,
-          let pngData = pngDataFittingThumbnailSize(from: image)
+          let thumbnailData = ThumbnailDataFactory.videoCoverData(from: image)
         else {
           continuation.resume(throwing: VideoThumbnailGeneratorError.unableToGenerateImage)
           return
         }
 
-        continuation.resume(returning: pngData)
+        continuation.resume(returning: thumbnailData)
       }
     }
   }
@@ -185,11 +188,11 @@ enum VideoThumbnailGenerator {
     generator.maximumSize = thumbnailMaximumSize
 
     let image = try await makeCGImage(with: generator, times: await frameCandidateTimes(for: asset))
-    guard let pngData = pngDataFittingThumbnailSize(from: image) else {
+    guard let thumbnailData = ThumbnailDataFactory.videoCoverData(from: image) else {
       throw VideoThumbnailGeneratorError.unableToEncodeImage
     }
 
-    return pngData
+    return thumbnailData
   }
 
   private static func frameCandidateTimes(for asset: AVURLAsset) async -> [CMTime] {
@@ -243,88 +246,4 @@ enum VideoThumbnailGenerator {
     }
   }
 
-  private static func pngDataFittingThumbnailSize(from data: Data) -> Data? {
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
-      return nil
-    }
-
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: Int(
-        max(thumbnailMaximumSize.width, thumbnailMaximumSize.height)
-      ),
-    ]
-
-    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-      return nil
-    }
-
-    return pngDataFittingThumbnailSize(from: image)
-  }
-
-  private static func pngDataFittingThumbnailSize(from image: CGImage) -> Data? {
-    guard let fittedImage = imageFittingThumbnailSize(image) else {
-      return nil
-    }
-
-    return pngData(from: fittedImage)
-  }
-
-  private static func imageFittingThumbnailSize(_ image: CGImage) -> CGImage? {
-    let width = CGFloat(image.width)
-    let height = CGFloat(image.height)
-    guard width > 0, height > 0 else {
-      return nil
-    }
-
-    let scale = min(thumbnailMaximumSize.width / width, thumbnailMaximumSize.height / height, 1)
-    guard scale < 1 else {
-      return image
-    }
-
-    let targetWidth = max(Int((width * scale).rounded()), 1)
-    let targetHeight = max(Int((height * scale).rounded()), 1)
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
-
-    guard
-      let context = CGContext(
-        data: nil,
-        width: targetWidth,
-        height: targetHeight,
-        bitsPerComponent: 8,
-        bytesPerRow: 0,
-        space: colorSpace,
-        bitmapInfo: bitmapInfo
-      )
-    else {
-      return nil
-    }
-
-    context.interpolationQuality = .high
-    context.draw(image, in: CGRect(x: 0, y: 0, width: targetWidth, height: targetHeight))
-    return context.makeImage()
-  }
-
-  private static func pngData(from image: CGImage) -> Data? {
-    let data = NSMutableData()
-    guard
-      let destination = CGImageDestinationCreateWithData(
-        data,
-        UTType.png.identifier as CFString,
-        1,
-        nil
-      )
-    else {
-      return nil
-    }
-
-    CGImageDestinationAddImage(destination, image, nil)
-    guard CGImageDestinationFinalize(destination) else {
-      return nil
-    }
-
-    return data as Data
-  }
 }

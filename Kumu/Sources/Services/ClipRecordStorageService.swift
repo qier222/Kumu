@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import Logging
 import SwiftData
 
@@ -91,11 +92,15 @@ actor ClipRecordStorageService {
     }
 
     let id = UUID()
-    let imageThumbnail = generateThumbnailData(from: image)
+    let imageThumbnail =
+      generateThumbnailData(from: imageInput) ?? generateThumbnailData(from: image)
 
-    var imageFilePath: String?
-    if case .imageData = imageInput {
+    let imageFilePath: String?
+    switch imageInput {
+    case .imageData:
       imageFilePath = ImageFileStorage.shared.saveImage(image, id: id)
+    case .filePath(let sourceFilePath):
+      imageFilePath = sourceFilePath
     }
     logger.info("🖼️ 图片文件路径: \(imageFilePath ?? "nil")")
 
@@ -108,6 +113,7 @@ actor ClipRecordStorageService {
       imageHeight: Int(image.size.height),
       imageWidth: Int(image.size.width),
       imageFilePath: imageFilePath,
+      imageFormat: imageInput.imageFormat,
     )
 
     do {
@@ -472,30 +478,42 @@ actor ClipRecordStorageService {
   }
 
   private func generateThumbnailData(from: NSImage) -> Data? {
-    let thumbnailHeight: CGFloat = 200
-    let imageThumbnail: NSImage
-    if from.size.width > thumbnailHeight {
-      imageThumbnail = from.resized(.height(thumbnailHeight))
-    } else {
-      imageThumbnail = from
-    }
-    guard imageThumbnail.tiffRepresentation != nil else {
-      logger.error("❌ 缩略图无法生成 tiff 数据")
+    var rect = CGRect(origin: .zero, size: from.size)
+    guard let image = from.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+      let data = ThumbnailDataFactory.imageCardData(from: image)
+    else {
+      logger.error("❌ 缩略图无法生成图片卡片数据")
       return nil
     }
 
-    var thumbnailPngData: Data?
-    if let thumbnailTiffData = imageThumbnail.tiffRepresentation,
-      let thumbnailRep = NSBitmapImageRep(data: thumbnailTiffData),
-      let pngData = thumbnailRep.representation(using: .png, properties: [:])
-    {
-      thumbnailPngData = pngData
+    return data
+  }
+
+  private func generateThumbnailData(from imageInput: ImageInput) -> Data? {
+    switch imageInput {
+    case .imageData(let imageData):
+      guard let source = CGImageSourceCreateWithData(imageData as CFData, nil) else {
+        logger.error("❌ 图片数据无法创建 ImageIO 数据源")
+        return nil
+      }
+      return generateThumbnailData(from: source)
+    case .filePath(let imageFilePath):
+      let imageURL = URL(fileURLWithPath: imageFilePath)
+      guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil) else {
+        logger.error("❌ 图片文件无法创建 ImageIO 数据源: \(imageFilePath)")
+        return nil
+      }
+      return generateThumbnailData(from: source)
     }
-    guard let thumbnailPngData = thumbnailPngData else {
-      logger.error("❌ 缩略图无法转换为 png 数据")
+  }
+
+  private func generateThumbnailData(from source: CGImageSource) -> Data? {
+    guard let data = ThumbnailDataFactory.imageCardData(from: source) else {
+      logger.error("❌ ImageIO 无法生成图片卡片缩略图")
       return nil
     }
-    return thumbnailPngData
+
+    return data
   }
 
   private func saveLinkFavicon(data: Data?, recordID: UUID) -> String? {
@@ -524,6 +542,15 @@ struct ClipRecordSource: Sendable {
 enum ImageInput: Sendable {
   case imageData(Data)
   case filePath(String)
+
+  var imageFormat: ImageFormat? {
+    switch self {
+    case .imageData:
+      return nil
+    case .filePath(let imageFilePath):
+      return ImageFormat(fileExtension: URL(fileURLWithPath: imageFilePath).pathExtension)
+    }
+  }
 }
 
 struct LinkMetadataUpdate: Sendable {

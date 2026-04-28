@@ -60,6 +60,7 @@ final class ClipRecord {
     imageHeight: Int? = nil,
     imageWidth: Int? = nil,
     imageFilePath: String? = nil,
+    imageFormat: ImageFormat? = nil,
     files: [FileRecord]? = nil,
     richText: String? = nil,
     richTextFormat: RichTextFormat? = nil,
@@ -78,6 +79,7 @@ final class ClipRecord {
     self.imageHeight = imageHeight
     self.imageWidth = imageWidth
     self.imageFilePath = imageFilePath
+    self.imageFormat = imageFormat
     self.files = files
     self.richText = richText
     self.richTextFormat = richTextFormat
@@ -137,4 +139,8 @@ enum ImageFormat: String, Codable, Sendable {
   case bmp
   case tiff
   case tif
+
+  init?(fileExtension: String) {
+    self.init(rawValue: fileExtension.lowercased())
+  }
 }

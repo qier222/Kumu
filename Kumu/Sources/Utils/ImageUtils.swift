@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 enum ImageDimension {
   case width(CGFloat)
@@ -7,6 +8,10 @@ enum ImageDimension {
 }
 
 struct ImageUtils {
+  private static let fallbackImageFileExtensions: Set<String> = [
+    "jpg", "jpeg", "png", "gif", "heic", "heif", "bmp", "webp", "tiff", "tif", "avif",
+  ]
+
   static func resized(image: NSImage, target: ImageDimension) -> NSImage {
     let originalSize = image.size
     var newSize = CGSize.zero
@@ -40,7 +45,19 @@ struct ImageUtils {
   }
 
   static func isImageFileExtension(_ ext: String) -> Bool {
-    return ["jpg", "jpeg", "png", "gif", "bmp", "tiff", "webp"].contains(ext)
+    let normalizedExtension = ext
+      .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+      .lowercased()
+
+    guard !normalizedExtension.isEmpty else {
+      return false
+    }
+
+    if let type = UTType(filenameExtension: normalizedExtension), type.conforms(to: .image) {
+      return true
+    }
+
+    return fallbackImageFileExtensions.contains(normalizedExtension)
   }
 }
 

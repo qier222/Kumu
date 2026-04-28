@@ -465,18 +465,10 @@ final class PasteboardMonitor {
   }
 
   private func resizeOGImage(_ imageData: Data?) -> Data? {
-    guard let imageData = imageData else {
+    guard let imageData else {
       return nil
     }
 
-    let image = NSImage(data: imageData)
-
-    guard let image = image else {
-      return nil
-    }
-
-    let resizedImage = image.resized(
-      .maxSize(CGSize(width: UISizes.CardContentWidth * 2, height: 132 * 2)))
-    return resizedImage.tiffRepresentation
+    return ThumbnailDataFactory.linkPreviewData(from: imageData)
   }
 }
