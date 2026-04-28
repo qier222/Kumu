@@ -25,13 +25,11 @@ struct PreferenceSelectorRow<Value: Hashable>: View {
 
       Spacer()
 
-      Picker("", selection: $selection) {
+      Picker(title, selection: $selection) {
         ForEach(options, id: \.self) { value in
           Text(displayName(value)).tag(value)
         }
       }
-      .pickerStyle(.menu)
-      .labelsHidden()
     }
     .frame(height: 36)
   }

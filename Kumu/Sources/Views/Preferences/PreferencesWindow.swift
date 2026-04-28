@@ -8,28 +8,21 @@ struct PreferencesWindow: View {
       List(selection: selectedTabBinding) {
         Section {
           ForEach(PreferenceTab.allCases, id: \.self) { tab in
-            NavigationLink(value: tab) {
-              Label {
-                Text(tab.title)
-              } icon: {
-                Image(systemName: tab.icon)
-                  .resizable()
-                  .frame(width: 16, height: 16)
-              }
-              .foregroundColor(.primary)
-            }
-            .tag(tab)
+            PreferencesSidebarRow(tab: tab)
+              .tag(tab)
           }
         }
       }
-      .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
+      .listStyle(.sidebar)
+      .navigationSplitViewColumnWidth(200)
     } detail: {
       preferenceView(for: appState.selectedPreferenceTab)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(appState.selectedPreferenceTab.title)
     }
     .navigationSplitViewColumnWidth(.infinity)
-    .frame(width: 720, height: 600)
+    .toolbar(removing: .sidebarToggle)
+    .frame(width: 660, height: 490)
   }
 
   private var selectedTabBinding: Binding<PreferenceTab?> {
@@ -76,13 +69,47 @@ enum PreferenceTab: String, CaseIterable, Hashable {
   var icon: String {
     switch self {
     case .general:
-      return "gearshape"
+      return "gearshape.fill"
     case .ignoreRules:
-      return "slash.circle"
+      return "slash.circle.fill"
     case .shortcuts:
-      return "command.square"
+      return "command.circle.fill"
     case .about:
-      return "info.circle"
+      return "info.circle.fill"
+    }
+  }
+
+  var color: Color {
+    switch self {
+    case .general:
+      return .gray
+    case .ignoreRules:
+      return .orange
+    case .shortcuts:
+      return .indigo
+    case .about:
+      return .green
+    }
+  }
+}
+
+private struct PreferencesSidebarRow: View {
+  let tab: PreferenceTab
+
+  var body: some View {
+    Label {
+      Text(tab.title)
+        .font(.system(size: 13))
+        .padding(.leading, 2)
+    } icon: {
+      ZStack {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+          .fill(tab.color.gradient)
+          .frame(width: 24, height: 24)
+        Image(systemName: tab.icon)
+          .font(.system(size: 12, weight: .medium))
+          .foregroundStyle(.white)
+      }
     }
   }
 }
