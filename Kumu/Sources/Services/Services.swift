@@ -17,6 +17,7 @@ final class Services {
   let clipSpaceStorageService: ClipSpaceStorageService
   let usageStatsStorageService: UsageStatsStorageService
   let menuBarService: MenuBarService
+  let dockIconVisibilityService: DockIconVisibilityService
   let colorSamplerService: ColorSamplerService
   let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
@@ -36,6 +37,7 @@ final class Services {
     self.pasteService = PasteService()
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()
+    self.dockIconVisibilityService = DockIconVisibilityService()
     self.colorSamplerService = ColorSamplerService(
       clipRecordStorageService: clipRecordStorageService,
       usageStatsStorageService: usageStatsStorageService,

@@ -24,6 +24,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // 设置菜单栏图标
     Services.shared.menuBarService.setup()
 
+    // 根据普通窗口打开状态切换 Dock 图标
+    Services.shared.dockIconVisibilityService.start()
+
     // 启动剪贴板监控
     Services.shared.pasteboardMonitor.startMonitoring()
 
@@ -36,6 +39,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     Services.shared.pasteboardMonitor.stopMonitoring()
     Services.shared.globalShortcutsService.unregister()
     Services.shared.mainWindowClickOutsideMonitor.stop()
+    Services.shared.dockIconVisibilityService.stop()
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

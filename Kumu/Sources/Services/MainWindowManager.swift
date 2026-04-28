@@ -179,6 +179,7 @@ final class MainWindowManager {
     window.makeKeyAndOrderFront(nil)
 
     isMainWindowVisible = true
+    Services.shared.dockIconVisibilityService.refreshSoon()
     if !wasVisible {
       Task {
         await usageStatsStorageService?.recordWindowOpen()
@@ -290,6 +291,7 @@ final class MainWindowManager {
         guard let self = self else { return }
         self.isMainWindowVisible = false
         self.window?.orderOut(nil)
+        Services.shared.dockIconVisibilityService.refreshSoon()
         self.logger.debug("🙈 已隐藏主面板")
       }
       layer.add(group, forKey: "hideGroup")
@@ -297,6 +299,7 @@ final class MainWindowManager {
     } else {
       isMainWindowVisible = false
       window.orderOut(nil)
+      Services.shared.dockIconVisibilityService.refreshSoon()
       logger.debug("🙈 已隐藏主面板")
     }
   }
