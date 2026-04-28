@@ -9,8 +9,9 @@ struct PreferencesAboutView: View {
 
   private var versionText: String {
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    // build 对应 CFBundleVersion，即构建版本号。
     let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-    return "\(L10n.shared["prefs.version"]) \(version) (Build \(build))"
+    return "Version \(version) (\(build))"
   }
 
   var body: some View {

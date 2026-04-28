@@ -15,7 +15,10 @@ struct PreferencesGeneralView: View {
                 Picker(l10n["language"], selection: $l10n.language) {
                     Text(l10n["system_language"]).tag("system")
                     Text("English").tag("en")
-                    Text("中文").tag("zh")
+                    Text("Deutsch").tag("de")
+                    Text("日本語").tag("ja")
+                    Text("한국어").tag("ko")
+                    Text("简体中文").tag("zh")
                 }
 
                 LaunchAtLogin.Toggle(l10n["prefs.open_at_login"])

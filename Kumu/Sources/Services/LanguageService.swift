@@ -7,6 +7,9 @@ final class LanguageService {
   enum Language: String, CaseIterable, Identifiable {
     case system = "system"
     case english = "en"
+    case german = "de"
+    case japanese = "ja"
+    case korean = "ko"
     case chinese = "zh"
 
     var id: String { rawValue }
@@ -17,8 +20,14 @@ final class LanguageService {
         return L10n.shared["system_language"]
       case .english:
         return "English"
+      case .german:
+        return "Deutsch"
+      case .japanese:
+        return "日本語"
+      case .korean:
+        return "한국어"
       case .chinese:
-        return "中文"
+        return "简体中文"
       }
     }
   }
