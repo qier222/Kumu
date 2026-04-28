@@ -3,6 +3,12 @@ import Logging
 import SwiftData
 
 actor ClipRecordStorageService {
+  private struct FileMetadataInput: Sendable {
+    let id: UUID
+    let path: String
+    let isDirectory: Bool
+  }
+
   private let modelContainer: ModelContainer
   private let logger = Logger(label: Constants.loggerLabel("clip-record-storage-service"))
 
@@ -140,9 +146,18 @@ actor ClipRecordStorageService {
       )
     }
 
+    let recordType: ClipRecordType =
+      fileRecords.count == 1
+      && !fileRecords[0].isDirectory
+      && VideoThumbnailGenerator.canGenerateThumbnail(
+        for: FileUtils.normalizedFileURL(fromPath: fileRecords[0].path)
+      )
+      ? .video
+      : .files
+
     let record = ClipRecord(
       id: UUID(),
-      type: .files,
+      type: recordType,
       sourceApp: source.name,
       sourceAppBundleId: source.bundleId,
       files: fileRecords
@@ -159,8 +174,11 @@ actor ClipRecordStorageService {
       return nil
     }
 
-    let inputs = fileRecords.map { (id: $0.id, path: $0.path) }
+    let inputs = fileRecords.map {
+      FileMetadataInput(id: $0.id, path: $0.path, isDirectory: $0.isDirectory)
+    }
     updateFileSize(recordId: record.id, files: inputs)
+    updateVideoThumbnails(recordId: record.id, files: inputs)
     return record.id
   }
 
@@ -312,7 +330,7 @@ actor ClipRecordStorageService {
     }
   }
 
-  private func updateFileSize(recordId: UUID, files: [(id: UUID, path: String)]) {
+  private func updateFileSize(recordId: UUID, files: [FileMetadataInput]) {
     Task.detached { [weak self] in
       guard let self = self else { return }
 
@@ -349,6 +367,41 @@ actor ClipRecordStorageService {
     }
   }
 
+  private func updateVideoThumbnails(recordId: UUID, files: [FileMetadataInput]) {
+    guard let file = files.first, files.count == 1, !file.isDirectory else {
+      return
+    }
+
+    let videoURL = FileUtils.normalizedFileURL(fromPath: file.path)
+    guard VideoThumbnailGenerator.canGenerateThumbnail(for: videoURL) else {
+      return
+    }
+
+    Task.detached(priority: .utility) { [weak self] in
+      guard let self = self else { return }
+      let url = FileUtils.normalizedFileURL(fromPath: file.path)
+      guard FileUtils.fileExists(at: url) else {
+        await self.applyVideoThumbnail(recordId: recordId, fileID: file.id, thumbnail: nil)
+        return
+      }
+
+      let startTime = Date()
+      self.logger.info("🎬 开始提取视频封面: \(url.lastPathComponent)")
+      let thumbnailResult = try? await VideoThumbnailGenerator.makeThumbnail(for: url)
+      let elapsedSeconds = Date().timeIntervalSince(startTime)
+      let formattedElapsedSeconds = String(format: "%.3f", elapsedSeconds)
+      let result = thumbnailResult == nil ? "失败" : "成功"
+      self.logger.info("🎬 结束提取视频封面: \(url.lastPathComponent)，结果: \(result)，耗时: \(formattedElapsedSeconds) 秒")
+
+      await self.applyVideoThumbnail(
+        recordId: recordId,
+        fileID: file.id,
+        thumbnail: thumbnailResult?.data,
+        duration: thumbnailResult?.duration
+      )
+    }
+  }
+
   private func applyFileSizes(recordId: UUID, sizesById: [UUID: Int64]) async {
     do {
       let modelContext = ModelContext(modelContainer)
@@ -366,6 +419,44 @@ actor ClipRecordStorageService {
       logger.info("✅ 已更新文件大小（\(sizesById.count) 个）")
     } catch {
       logger.error("❌ 更新文件大小失败: \(error)")
+    }
+  }
+
+  private func applyVideoThumbnail(
+    recordId: UUID,
+    fileID: UUID,
+    thumbnail: Data?,
+    duration: TimeInterval? = nil
+  ) async {
+    guard let thumbnail else {
+      return
+    }
+
+    do {
+      let modelContext = ModelContext(modelContainer)
+      guard let record = try fetchRecord(id: recordId, in: modelContext) else {
+        return
+      }
+      try modelContext.transaction {
+        guard let files = record.files else { return }
+        for file in files {
+          if file.id == fileID {
+            file.videoThumbnail = thumbnail
+            file.videoDuration = duration
+          }
+        }
+      }
+      await MainActor.run {
+        let message = Notifications.VideoThumbnailUpdated(
+          recordID: recordId,
+          fileID: fileID,
+          thumbnail: thumbnail,
+          duration: duration
+        )
+        NotificationCenter.default.post(message, subject: nil)
+      }
+    } catch {
+      logger.error("❌ 更新视频封面失败: \(error)")
     }
   }
 

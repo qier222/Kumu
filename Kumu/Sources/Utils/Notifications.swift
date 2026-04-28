@@ -67,6 +67,50 @@ public enum Notifications {
     }
   }
 
+  public struct VideoThumbnailUpdated: Message {
+    public let recordID: UUID
+    public let fileID: UUID
+    public let thumbnail: Data
+    public let duration: TimeInterval?
+
+    public static var name: Notification.Name { Notification.Name("VideoThumbnailUpdated") }
+
+    public static func makeMessage(_ notification: Notification) -> Self? {
+      guard
+        let userInfo = notification.userInfo,
+        let recordID = userInfo["recordID"] as? UUID,
+        let fileID = userInfo["fileID"] as? UUID,
+        let thumbnail = userInfo["thumbnail"] as? Data
+      else {
+        return nil
+      }
+
+      return VideoThumbnailUpdated(
+        recordID: recordID,
+        fileID: fileID,
+        thumbnail: thumbnail,
+        duration: userInfo["duration"] as? TimeInterval
+      )
+    }
+
+    public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      var userInfo: [String: Any] = [
+        "recordID": message.recordID,
+        "fileID": message.fileID,
+        "thumbnail": message.thumbnail,
+      ]
+      if let duration = message.duration {
+        userInfo["duration"] = duration
+      }
+
+      return Notification(
+        name: name,
+        object: object,
+        userInfo: userInfo
+      )
+    }
+  }
+
   // 切换到下一个空间
   public struct SelectNextSpace: Message {
     public static var name: Notification.Name { Notification.Name("SelectNextSpace") }

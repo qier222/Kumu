@@ -243,6 +243,7 @@ public struct UsageWindow: View {
     case .text: return String(localized: "card.title_text")
     case .image: return String(localized: "card.title_image")
     case .files: return String(localized: "card.title_files")
+    case .video: return String(localized: "card.title_video")
     case .richText: return String(localized: "card.title_text")
     case .color: return String(localized: "card.title_color")
     case .link: return String(localized: "card.title_link")
@@ -255,7 +256,7 @@ public struct UsageWindow: View {
     var countsByType = Dictionary(uniqueKeysWithValues: items.map { ($0.contentType, $0.count) })
     countsByType[.text] = (countsByType[.text] ?? 0) + (countsByType[.richText] ?? 0)
     countsByType[.richText] = nil
-    let orderedTypes: [ClipRecordType] = [.text, .image, .files, .color, .link]
+    let orderedTypes: [ClipRecordType] = [.text, .image, .video, .files, .color, .link]
 
     return orderedTypes.map { type in
       UsageContentTypeStat(contentType: type, count: countsByType[type] ?? 0)

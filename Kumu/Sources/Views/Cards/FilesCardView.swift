@@ -23,7 +23,7 @@ struct FilesCardView: View {
 
     filesCount = clipRecord.files?.count ?? 0
 
-    // Calculate title
+    // 计算文件标题
     if filesCount == 1 {
       let url = FileUtils.normalizedFileURL(fromPath: clipRecord.files![0].path)
       let ext = FileUtils.fileExtension(of: url)
@@ -52,7 +52,8 @@ struct SingleFileCardView: View {
   let clipRecord: ClipRecord
 
   init(clipRecord: ClipRecord) {
-    self.file = clipRecord.files![0]
+    let file = clipRecord.files![0]
+    self.file = file
     self.clipRecord = clipRecord
 
     let url = FileUtils.normalizedFileURL(fromPath: file.path)
@@ -69,7 +70,7 @@ struct SingleFileCardView: View {
   }
 
   var body: some View {
-    // Split the path into two lines
+    // 将路径拆成两行，保留尾部便于识别文件位置
     let splitIndex =
       file.path.index(file.path.endIndex, offsetBy: -36, limitedBy: file.path.startIndex)
       ?? file.path.startIndex

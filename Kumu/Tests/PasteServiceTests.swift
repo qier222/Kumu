@@ -45,6 +45,18 @@ final class PasteServiceTests: XCTestCase {
     XCTAssertTrue(sut.canPasteAsPlainText(record))
   }
 
+  func testVideoRecordUsesFilePathAsPlainText() {
+    let record = ClipRecord(
+      type: .video,
+      files: [
+        FileRecord(path: "/tmp/movie.mp4")
+      ]
+    )
+
+    XCTAssertEqual(sut.plainTextContent(for: record), "/tmp/movie.mp4")
+    XCTAssertTrue(sut.canPasteAsPlainText(record))
+  }
+
   func testImageRecordDoesNotSupportPlainTextPaste() {
     let record = ClipRecord(type: .image)
 

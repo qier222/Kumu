@@ -23,7 +23,7 @@ enum ClipRecordDragItemProvider {
         return FileManager.default.fileExists(atPath: filePath)
       }
       return record.imageThumbnail != nil
-    case .files:
+    case .files, .video:
       return !(record.files ?? []).isEmpty
     }
   }
@@ -39,7 +39,7 @@ enum ClipRecordDragItemProvider {
       makeRichTextProvider(for: record)
     case .image:
       makeImageProvider(for: record)
-    case .files:
+    case .files, .video:
       makeFilesProvider(files: record.files ?? [])
     }
 

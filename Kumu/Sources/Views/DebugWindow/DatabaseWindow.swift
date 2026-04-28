@@ -239,6 +239,8 @@ public struct DatabaseWindow: View {
     case .files:
       let count = item.files?.count ?? 0
       return "文件 \(count) 个"
+    case .video:
+      return "视频"
     case .richText:
       return item.richText ?? "-"
     case .color:

@@ -366,6 +366,8 @@ private struct CardView: View {
         LinkCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .richText {
         TextCardView(clipRecord: clipRecord)
+      } else if clipRecord.type == .video {
+        SingleVideoFileCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .files {
         FilesCardView(clipRecord: clipRecord)
       } else {

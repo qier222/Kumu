@@ -346,6 +346,12 @@ final class PasteboardMonitor {
       return true
     }
 
+    let isSingleVideoFile =
+      fileCount == 1
+      && ((try? existingFiles[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true)
+      && VideoThumbnailGenerator.canGenerateThumbnail(for: existingFiles[0])
+    let contentType: ClipRecordType = isSingleVideoFile ? .video : .files
+
     logger.info("💼 检测到 \(fileCount) 个文件")
     playCopySoundIfNeeded(for: snapshot)
     guard let recordID = await clipRecordStorageService?.addFiles(source: snapshot.source, files: existingFiles)
@@ -354,7 +360,7 @@ final class PasteboardMonitor {
     }
     await usageStatsStorageService?.recordCopy(
       source: snapshot.source,
-      contentType: .files,
+      contentType: contentType,
       recordID: recordID
     )
     return true

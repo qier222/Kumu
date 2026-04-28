@@ -39,7 +39,7 @@ final class PasteService {
     switch record.type {
     case .text, .richText, .color, .link:
       return record.text
-    case .files:
+    case .files, .video:
       guard let paths = record.files?.map(\.path), !paths.isEmpty else {
         return nil
       }
@@ -110,7 +110,7 @@ final class PasteService {
         logger.error("❌ 找不到图片数据，无法粘贴")
         return false
       }
-    case .files:
+    case .files, .video:
       if let paths = record.files?.map(\.path), !paths.isEmpty {
         didCopy = writeFilesToPasteboard(paths)
       } else {

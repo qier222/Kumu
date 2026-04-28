@@ -103,6 +103,7 @@ enum ClipRecordType: String, Codable, Hashable, Sendable {
   case text
   case image
   case files
+  case video
   case richText
   case color
   case link
