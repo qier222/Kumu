@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct VerticalBottomBar: View {
   @Environment(AppState.self) private var appState
+  @ObservedObject private var l10n = L10n.shared
   @Query(
     sort: [
       SortDescriptor(\ClipSpace.sortOrder, order: .forward),
@@ -88,7 +89,7 @@ public struct VerticalBottomBar: View {
         if isCreateSpacePanelVisible {
           VStack(spacing: 8) {
             HStack {
-              TextField("Space 名称", text: $newSpaceName)
+              TextField(L10n.shared["general.space_name"], text: $newSpaceName)
                 .textFieldStyle(.plain)
                 .focused($isTextFieldFocused)
                 .font(.system(size: 13, weight: .semibold))
@@ -111,7 +112,7 @@ public struct VerticalBottomBar: View {
             HStack {
               Spacer()
 
-              Button("取消") {
+              Button(L10n.shared["general.cancel"]) {
                 withAnimation(.easeInOut(duration: 0.2)) {
                   isCreateSpacePanelVisible = false
                 }
@@ -120,7 +121,7 @@ public struct VerticalBottomBar: View {
               .foregroundColor(.secondary)
               .font(.system(size: 12, weight: .medium))
 
-              Button("创建") {
+              Button(L10n.shared["general.create"]) {
                 createNewSpace()
               }
               .buttonStyle(.borderedProminent)

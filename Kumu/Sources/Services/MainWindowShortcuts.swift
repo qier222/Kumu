@@ -38,7 +38,7 @@ extension MainWindowManager {
     let prevSpace =
       hiddenMenu.items.first(where: { $0.action == #selector(selectPreviousSpaceFromMenu) })
       ?? NSMenuItem(
-        title: String(localized: "menu.previous_space", defaultValue: "Previous Space"),
+        title: L10n.shared["menu.previous_space"],
         action: #selector(selectPreviousSpaceFromMenu),
         keyEquivalent: ""
       )
@@ -51,7 +51,7 @@ extension MainWindowManager {
     let nextSpace =
       hiddenMenu.items.first(where: { $0.action == #selector(selectNextSpaceFromMenu) })
       ?? NSMenuItem(
-        title: String(localized: "menu.next_space", defaultValue: "Next Space"),
+        title: L10n.shared["menu.next_space"],
         action: #selector(selectNextSpaceFromMenu),
         keyEquivalent: ""
       )

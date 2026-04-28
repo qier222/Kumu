@@ -5,6 +5,7 @@ private let statisticsCardCornerRadius: CGFloat = 18
 
 public struct UsageWindow: View {
   @Environment(\.colorScheme) private var colorScheme
+  @ObservedObject private var l10n = L10n.shared
   @State private var summary: UsageStatsSummary?
   @State private var isLoading = false
   @State private var errorMessage: String?
@@ -52,7 +53,7 @@ public struct UsageWindow: View {
 
   private var header: some View {
     HStack {
-      Text(String(localized: "usage_stats.title"))
+      Text(L10n.shared["usage_stats.title"])
         .font(.system(size: 46, weight: .bold))
         .foregroundStyle(statisticsPrimaryTextColor(for: colorScheme))
         .padding(.vertical, 10)
@@ -62,10 +63,10 @@ public struct UsageWindow: View {
   }
 
   private var loadingCard: some View {
-    StatsCard(title: String(localized: "usage_stats.loading.title")) {
+    StatsCard(title: L10n.shared["usage_stats.loading.title"]) {
       HStack(spacing: 10) {
         ProgressView()
-        Text(String(localized: "usage_stats.loading.message"))
+        Text(L10n.shared["usage_stats.loading.message"])
           .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,7 +74,7 @@ public struct UsageWindow: View {
   }
 
   private func errorCard(_ message: String) -> some View {
-    StatsCard(title: String(localized: "usage_stats.error.title")) {
+    StatsCard(title: L10n.shared["usage_stats.error.title"]) {
       Text(message)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
@@ -82,8 +83,8 @@ public struct UsageWindow: View {
   }
 
   private var emptyCard: some View {
-    StatsCard(title: String(localized: "usage_stats.empty.title")) {
-      Text(String(localized: "usage_stats.empty.message"))
+    StatsCard(title: L10n.shared["usage_stats.empty.title"]) {
+      Text(L10n.shared["usage_stats.empty.message"])
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,12 +96,12 @@ public struct UsageWindow: View {
       HStack(spacing: contentSpacing) {
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.total_copies"),
+          title: L10n.shared["usage_stats.metric.total_copies"],
           value: formatCount(summary.copyCount)
         )
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.total_pastes"),
+          title: L10n.shared["usage_stats.metric.total_pastes"],
           value: formatCount(summary.pasteCount)
         )
       }
@@ -109,12 +110,12 @@ public struct UsageWindow: View {
       HStack(spacing: contentSpacing) {
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.app_activations"),
+          title: L10n.shared["usage_stats.metric.app_activations"],
           value: formatCount(summary.windowOpenCount)
         )
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.active_days"),
+          title: L10n.shared["usage_stats.metric.active_days"],
           value: formatDays(summary.activeDaysCount)
         )
       }
@@ -123,12 +124,12 @@ public struct UsageWindow: View {
       HStack(spacing: contentSpacing) {
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.total_searches"),
+          title: L10n.shared["usage_stats.metric.total_searches"],
           value: formatCount(summary.searchCount)
         )
         MetricCard(
           colorScheme: colorScheme,
-          title: String(localized: "usage_stats.metric.busiest_day"),
+          title: L10n.shared["usage_stats.metric.busiest_day"],
           value: formatPeakDay(summary.peakActivityDay))
       }
       .frame(maxHeight: .infinity)
@@ -145,7 +146,7 @@ public struct UsageWindow: View {
         overviewGrid(summary)
           .frame(width: leftWidth, height: topSectionHeight, alignment: .topLeading)
 
-        StatsCard(title: String(localized: "usage_stats.section.copy_type_distribution")) {
+        StatsCard(title: L10n.shared["usage_stats.section.copy_type_distribution"]) {
           CopyTypeDistributionPieCard(
             items: completeCopyTypeDistribution(from: summary.copyTypeDistribution),
             colorScheme: colorScheme,
@@ -160,12 +161,12 @@ public struct UsageWindow: View {
 
   private func rankingGrid(_ summary: UsageStatsSummary) -> some View {
     HStack(alignment: .top, spacing: contentSpacing) {
-      StatsCard(title: String(localized: "usage_stats.section.top_copy_sources")) {
+      StatsCard(title: L10n.shared["usage_stats.section.top_copy_sources"]) {
         AppTopChart(items: summary.copySourceAppsTop10, colorScheme: colorScheme)
       }
       .frame(maxWidth: .infinity, alignment: .top)
 
-      StatsCard(title: String(localized: "usage_stats.section.top_paste_targets")) {
+      StatsCard(title: L10n.shared["usage_stats.section.top_paste_targets"]) {
         AppTopChart(items: summary.pasteTargetAppsTop10, colorScheme: colorScheme)
       }
       .frame(maxWidth: .infinity, alignment: .top)
@@ -173,7 +174,7 @@ public struct UsageWindow: View {
   }
 
   private func hourlyCard(_ summary: UsageStatsSummary) -> some View {
-    StatsCard(title: String(localized: "usage_stats.section.activity_by_hour")) {
+    StatsCard(title: L10n.shared["usage_stats.section.activity_by_hour"]) {
       HourlyActivityChart(items: summary.hourlyActivity, colorScheme: colorScheme)
     }
   }
@@ -209,7 +210,7 @@ public struct UsageWindow: View {
     } catch {
       await MainActor.run {
         errorMessage = String(
-          format: String(localized: "usage_stats.error.read_failed"),
+          format: L10n.shared["usage_stats.error.read_failed"],
           error.localizedDescription
         )
         isLoading = false
@@ -230,7 +231,7 @@ public struct UsageWindow: View {
   }
 
   private func formatPeakDay(_ peakDay: UsagePeakDay?) -> String {
-    guard let peakDay else { return String(localized: "usage_stats.value.placeholder") }
+    guard let peakDay else { return L10n.shared["usage_stats.value.placeholder"] }
     return peakDay.dayKey
   }
 
@@ -240,13 +241,13 @@ public struct UsageWindow: View {
 
   private func displayContentType(_ type: ClipRecordType) -> String {
     switch type {
-    case .text: return String(localized: "card.title_text")
-    case .image: return String(localized: "card.title_image")
-    case .files: return String(localized: "card.title_files")
-    case .video: return String(localized: "card.title_video")
-    case .richText: return String(localized: "card.title_text")
-    case .color: return String(localized: "card.title_color")
-    case .link: return String(localized: "card.title_link")
+    case .text: return L10n.shared["card.title_text"]
+    case .image: return L10n.shared["card.title_image"]
+    case .files: return L10n.shared["card.title_files"]
+    case .video: return L10n.shared["card.title_video"]
+    case .richText: return L10n.shared["card.title_text"]
+    case .color: return L10n.shared["card.title_color"]
+    case .link: return L10n.shared["card.title_link"]
     }
   }
 
@@ -416,7 +417,7 @@ private struct AppTopChart: View {
 
   var body: some View {
     if items.isEmpty {
-      Text(String(localized: "usage_stats.no_data"))
+      Text(L10n.shared["usage_stats.no_data"])
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -504,7 +505,7 @@ private struct HourlyActivityChart: View {
     let maxCount = max(items.map(\.count).max() ?? 0, 1)
 
     if items.isEmpty {
-      Text(String(localized: "usage_stats.no_data"))
+      Text(L10n.shared["usage_stats.no_data"])
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(statisticsSecondaryTextColor(for: colorScheme))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -542,26 +543,26 @@ private func statisticsWindowBackgroundColor(for colorScheme: ColorScheme) -> Co
 
 private func usageStatisticsCountText(_ value: Int) -> String {
   String(
-    format: String(localized: "usage_stats.value.times"),
+    format: L10n.shared["usage_stats.value.times"],
     value.formatted(.number.grouping(.automatic))
   )
 }
 
 private func usageStatisticsDayText(_ value: Int) -> String {
   String(
-    format: String(localized: "usage_stats.value.days"),
+    format: L10n.shared["usage_stats.value.days"],
     value.formatted(.number.grouping(.automatic))
   )
 }
 
 private func usageStatisticsHourText(_ value: Int) -> String {
-  String(format: String(localized: "usage_stats.value.hour"), String(value))
+  String(format: L10n.shared["usage_stats.value.hour"], String(value))
 }
 
 private func usageStatisticsStartText(_ date: Date?) -> String {
-  guard let date else { return String(localized: "usage_stats.start.empty") }
+  guard let date else { return L10n.shared["usage_stats.start.empty"] }
   return String(
-    format: String(localized: "usage_stats.start.since"),
+    format: L10n.shared["usage_stats.start.since"],
     date.formatted(date: .long, time: .omitted)
   )
 }

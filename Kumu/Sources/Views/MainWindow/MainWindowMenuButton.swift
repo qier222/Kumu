@@ -4,6 +4,7 @@ import SwiftUI
 public struct MainWindowMenuButton: View {
 
   @Environment(\.openWindow) private var openWindow
+  @ObservedObject private var l10n = L10n.shared
 
   public var body: some View {
     Button(action: showMenu) {
@@ -24,29 +25,29 @@ public struct MainWindowMenuButton: View {
 
     // 创建菜单项
     let menuItems: [(String, (() -> Void)?)] = [
-      (String(localized: "general.preferences"), { openPreferencesWindow() }),
-      (String(localized: "usage_stats.title"), { openUsageWindow() }),
+      (L10n.shared["general.preferences"], { openPreferencesWindow() }),
+      (L10n.shared["usage_stats.title"], { openUsageWindow() }),
       ("", nil),  // 分隔符
       (
-        String(localized: "general.visit_website"),
+        L10n.shared["general.visit_website"],
         {
           NSWorkspace.shared.open(Constants.websiteURL)
         }
       ),
       (
-        String(localized: "general.send_feedback"),
+        L10n.shared["general.send_feedback"],
         {
           NSWorkspace.shared.open(Constants.supportEmailURL)
         }
       ),
       (
-        String(format: String(localized: "general.about_app"), Constants.appName),
+        String(format: L10n.shared["general.about_app"], Constants.appName),
         {
           openPreferencesAboutPage()
         }
       ),
       ("", nil),  // 分隔符
-      (String(format: String(localized: "menu.quit_app"), Constants.appName), { NSApp.terminate(nil) }),
+      (String(format: L10n.shared["menu.quit_app"], Constants.appName), { NSApp.terminate(nil) }),
     ]
 
     // 添加菜单项

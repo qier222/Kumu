@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct SingleVideoFileCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   let file: FileRecord
   let icon: String
@@ -11,7 +12,7 @@ struct SingleVideoFileCardView: View {
   @State private var videoDuration: TimeInterval?
 
   private var title: String {
-    let videoTitle = String(localized: "card.title_video")
+    let videoTitle = L10n.shared["card.title_video"]
     guard let fileExtension else {
       return videoTitle
     }

@@ -3,6 +3,7 @@ import LaunchAtLogin
 import SwiftUI
 
 struct PreferencesGeneralView: View {
+    @ObservedObject private var l10n = L10n.shared
     @Default(.showInMenuBar) private var showInMenuBar: Bool
     @Default(.playSound) private var playSound: Bool
     @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
@@ -11,13 +12,19 @@ struct PreferencesGeneralView: View {
     var body: some View {
         Form {
             Section {
-                LaunchAtLogin.Toggle(String(localized: "prefs.open_at_login"))
+                Picker(l10n["language"], selection: $l10n.language) {
+                    Text(l10n["system_language"]).tag("system")
+                    Text("English").tag("en")
+                    Text("中文").tag("zh")
+                }
 
-                Toggle(String(localized: "prefs.show_in_menu_bar"), isOn: $showInMenuBar)
+                LaunchAtLogin.Toggle(l10n["prefs.open_at_login"])
 
-                Toggle(String(localized: "prefs.sound_effects"), isOn: $playSound)
+                Toggle(l10n["prefs.show_in_menu_bar"], isOn: $showInMenuBar)
 
-                Picker("屏幕取色保存格式", selection: $screenColorOutputFormat) {
+                Toggle(l10n["prefs.sound_effects"], isOn: $playSound)
+
+                Picker(l10n["prefs.color_picker_output_format"], selection: $screenColorOutputFormat) {
                     ForEach(ColorFormat.allCases, id: \.self) { format in
                         Text(format.displayName).tag(format)
                     }

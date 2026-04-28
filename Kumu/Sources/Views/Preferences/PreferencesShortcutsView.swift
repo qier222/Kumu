@@ -2,25 +2,27 @@ import KeyboardShortcuts
 import SwiftUI
 
 struct PreferencesShortcutsView: View {
+    @ObservedObject private var l10n = L10n.shared
+
     var body: some View {
         Form {
             Section {
                 CustomShortcutRow(
                     title: String(
-                        format: String(localized: "prefs.shortcut_activate_app"), Constants.appName
+                        format: L10n.shared["prefs.shortcut_activate_app"], Constants.appName
                     ),
                     shortcut: .activateApp
                 )
                 CustomShortcutRow(
-                    title: "屏幕取色",
+                    title: L10n.shared["menu.pick_color"],
                     shortcut: .pickColorFromScreen
                 )
                 CustomShortcutRow(
-                    title: String(localized: "prefs.shortcut_next_space"),
+                    title: L10n.shared["prefs.shortcut_next_space"],
                     shortcut: .selectNextSpace
                 )
                 CustomShortcutRow(
-                    title: String(localized: "prefs.shortcut_previous_space"),
+                    title: L10n.shared["prefs.shortcut_previous_space"],
                     shortcut: .selectPreviousSpace
                 )
 
@@ -33,7 +35,7 @@ struct PreferencesShortcutsView: View {
                             KeyboardShortcuts.reset(item)
                         }
                     } label: {
-                        Text(String(localized: "prefs.shortcuts_reset_all"))
+                        Text(L10n.shared["prefs.shortcuts_reset_all"])
                     }
                     .buttonStyle(.bordered)
                 }

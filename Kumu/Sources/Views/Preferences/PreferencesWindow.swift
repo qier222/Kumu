@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PreferencesWindow: View {
   @Environment(AppState.self) private var appState
+  @ObservedObject private var l10n = L10n.shared
 
   var body: some View {
     NavigationSplitView {
@@ -56,13 +57,13 @@ enum PreferenceTab: String, CaseIterable, Hashable {
   var title: String {
     switch self {
     case .general:
-      return String(localized: "prefs.general")
+      return L10n.shared["prefs.general"]
     case .ignoreRules:
-      return String(localized: "prefs.ignore_rules")
+      return L10n.shared["prefs.ignore_rules"]
     case .shortcuts:
-      return String(localized: "prefs.shortcuts")
+      return L10n.shared["prefs.shortcuts"]
     case .about:
-      return String(format: String(localized: "general.about_app"), Constants.appName)
+      return String(format: L10n.shared["general.about_app"], Constants.appName)
     }
   }
 
@@ -94,6 +95,7 @@ enum PreferenceTab: String, CaseIterable, Hashable {
 }
 
 private struct PreferencesSidebarRow: View {
+  @ObservedObject private var l10n = L10n.shared
   let tab: PreferenceTab
 
   var body: some View {

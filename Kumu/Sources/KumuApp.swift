@@ -7,6 +7,7 @@ import SwiftUI
 struct KumuApp: App {
   private let logger = Logger(label: Constants.loggerLabel("app"))
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+  @ObservedObject private var l10n = L10n.shared
   @State var appState = AppState()
   let modelContainer: ModelContainer
 
@@ -48,7 +49,7 @@ struct KumuApp: App {
       }
     #endif
 
-    Window("偏好设置", id: "preferences") {
+    Window(l10n["general.preferences"], id: "preferences") {
       PreferencesWindow()
         .environment(appState)
         .environment(\.modelContext, ModelContext(modelContainer))
@@ -58,7 +59,7 @@ struct KumuApp: App {
     .defaultLaunchBehavior(.suppressed)
     .restorationBehavior(.disabled)
 
-    Window(String(localized: "usage_stats.title"), id: "statistics") {
+    Window(l10n["usage_stats.title"], id: "statistics") {
       UsageWindow()
         .frame(minWidth: 800, idealWidth: 1024, maxWidth: 1200)
         .environment(appState)

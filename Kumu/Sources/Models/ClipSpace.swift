@@ -31,7 +31,7 @@ enum IconType: String, Codable, Sendable {
 
 let historyClipSpace = ClipSpace(
   id: UUID(uuidString: "0faeb5fb-7c0f-41f3-977b-f53c08972099")!,
-  name: String(localized: "general.history_space_name"),
+  name: L10n.shared["general.history_space_name"],
   icon: "clock.arrow.trianglehead.counterclockwise.rotate.90", iconType: .symbol,
   createdAt: .distantPast
 )

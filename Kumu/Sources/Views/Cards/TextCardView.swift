@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TextCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
 
   private var displayText: String {
@@ -31,9 +32,9 @@ struct TextCardView: View {
       edge: .bottom,
       content: {
         let extraInfo = String(
-          format: String(localized: "card.info_characters"), clipRecord.textCount ?? 0)
+          format: L10n.shared["card.info_characters"], clipRecord.textCount ?? 0)
         CardBottomView(
-          clipRecord: clipRecord, title: String(localized: "card.title_text"), extraInfo: extraInfo)
+          clipRecord: clipRecord, title: L10n.shared["card.title_text"], extraInfo: extraInfo)
       }
     )
   }

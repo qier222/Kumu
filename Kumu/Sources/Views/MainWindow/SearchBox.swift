@@ -7,6 +7,7 @@ public struct SearchBox: View {
   }
 
   @Environment(AppState.self) private var appState
+  @ObservedObject private var l10n = L10n.shared
   @FocusState private var isFocused: Bool
   @State private var hovering = false
   @State private var observationTokens: [NotificationObserverToken] = []
@@ -24,7 +25,7 @@ public struct SearchBox: View {
       if appState.isSearchExpanded {
         // TextField
         TextField(
-          String(localized: "general.search"),
+          L10n.shared["general.search"],
           text: Binding(
             get: { appState.searchQuery },
             set: { appState.searchQuery = $0 }

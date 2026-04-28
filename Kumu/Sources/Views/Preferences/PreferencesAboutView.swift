@@ -2,6 +2,7 @@ import Defaults
 import SwiftUI
 
 struct PreferencesAboutView: View {
+  @ObservedObject private var l10n = L10n.shared
   @Default(.showInMenuBar) private var showInMenuBar: Bool
   @Default(.playSound) private var playSound: Bool
   @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
@@ -9,7 +10,7 @@ struct PreferencesAboutView: View {
   private var versionText: String {
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-    return "\(String(localized: "prefs.version")) \(version) (Build \(build))"
+    return "\(L10n.shared["prefs.version"]) \(version) (Build \(build))"
   }
 
   var body: some View {
@@ -35,10 +36,10 @@ struct PreferencesAboutView: View {
           .padding(.top, 4)
 
         HStack {
-          Button(String(localized: "general.visit_website")) {
+          Button(L10n.shared["general.visit_website"]) {
             NSWorkspace.shared.open(Constants.websiteURL)
           }
-          Button(String(localized: "general.contact_us")) {
+          Button(L10n.shared["general.contact_us"]) {
             NSWorkspace.shared.open(Constants.supportEmailURL)
           }
         }

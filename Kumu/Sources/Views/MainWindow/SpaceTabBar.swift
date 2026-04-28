@@ -25,6 +25,7 @@ private enum SpaceTabBarMetrics {
 public struct SpaceTabBar: View {
   // 当前视图使用的 SwiftData 上下文
   @Environment(\.modelContext) private var modelContext
+  @ObservedObject private var l10n = L10n.shared
   // 按持久化顺序读取的自定义 Space 列表
   @Query(
     sort: [
@@ -845,6 +846,7 @@ private struct SpaceTabItem: View {
 }
 
 private struct SpaceNameView: View {
+  @ObservedObject private var l10n = L10n.shared
   // 当前显示或编辑的 Space
   let space: ClipSpace
   // 当前名称输入框是否处于编辑态
@@ -860,7 +862,7 @@ private struct SpaceNameView: View {
     HStack(spacing: 2) {
       Group {
         if isEditing {
-          TextField(String(localized: "general.name"), text: $newName)
+          TextField(L10n.shared["general.name"], text: $newName)
             .textFieldStyle(.plain)
             .focused($isTextFieldFocused)
             .font(.system(size: 12, weight: .medium))
@@ -997,6 +999,7 @@ private struct SpaceIconView: View {
 }
 
 private struct SpaceTabItemContextMenu: View {
+  @ObservedObject private var l10n = L10n.shared
   // 当前右键菜单对应的 Space
   let space: ClipSpace
   // 请求开始重命名的动作
@@ -1009,7 +1012,7 @@ private struct SpaceTabItemContextMenu: View {
   var body: some View {
     Group {
       if space.id == historyClipSpace.id {
-        Button(String(localized: "menu.erase_history")) {
+        Button(L10n.shared["menu.erase_history"]) {
           // TODO: 清空剪贴板历史记录前需要用户确认
           Task {
             await Services.shared.clipRecordStorageService.eraseHistory()
@@ -1017,8 +1020,8 @@ private struct SpaceTabItemContextMenu: View {
         }
       } else {
         Divider()
-        Button(String(localized: "menu.rename")) { onRename() }
-        Button(String(localized: "menu.change_emoji")) { onChooseEmoji() }
+        Button(L10n.shared["menu.rename"]) { onRename() }
+        Button(L10n.shared["menu.change_emoji"]) { onChooseEmoji() }
         Divider()
         Button(role: .destructive) {
           // 准备删除的 Space ID
@@ -1030,7 +1033,7 @@ private struct SpaceTabItemContextMenu: View {
             appState.selectClipSpace(historyClipSpace)
           }
         } label: {
-          Text(String(localized: "menu.delete"))
+          Text(L10n.shared["menu.delete"])
         }
       }
     }

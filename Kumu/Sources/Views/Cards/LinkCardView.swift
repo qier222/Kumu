@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LinkCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   private let url: URL?
 
@@ -72,7 +73,7 @@ struct LinkCardView: View {
 
       CardBottomView(
         clipRecord: clipRecord,
-        title: String(localized: "card.title_link")
+        title: L10n.shared["card.title_link"]
       )
     }
   }

@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct CardContextMenu: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   private let pasteService = Services.shared.pasteService
   @Query(
@@ -17,14 +18,14 @@ struct CardContextMenu: View {
       Button {
         Services.shared.pasteService.paste(clipRecord)
       } label: {
-        Label(String(localized: "menu.paste"), systemImage: "document.on.clipboard")
+        Label(L10n.shared["menu.paste"], systemImage: "document.on.clipboard")
       }
       .keyboardShortcut(.return, modifiers: [])
 
       Button {
         pasteService.pasteAsPlainText(clipRecord)
       } label: {
-        Label(String(localized: "menu.paste_as_plain_text"), systemImage: "text.justify.left")
+        Label(L10n.shared["menu.paste_as_plain_text"], systemImage: "text.justify.left")
       }
       .keyboardShortcut(.return, modifiers: [.command])
       .disabled(!pasteService.canPasteAsPlainText(clipRecord))
@@ -32,7 +33,7 @@ struct CardContextMenu: View {
       Button {
         Services.shared.pasteService.copyToPasteboard(clipRecord)
       } label: {
-        Label(String(localized: "menu.copy"), systemImage: "document.on.document")
+        Label(L10n.shared["menu.copy"], systemImage: "document.on.document")
       }
 
       // Button {
@@ -50,7 +51,7 @@ struct CardContextMenu: View {
           await Services.shared.clipRecordStorageService.deleteRecord(id: recordID)
         }
       } label: {
-        Label(String(localized: "menu.delete"), systemImage: "trash")
+        Label(L10n.shared["menu.delete"], systemImage: "trash")
       }
       .keyboardShortcut(.delete, modifiers: [])
 
@@ -89,10 +90,10 @@ struct CardContextMenu: View {
             )
           }
         } label: {
-          Label(String(localized: "menu.new_space"), systemImage: "plus")
+          Label(L10n.shared["menu.new_space"], systemImage: "plus")
         }
       } label: {
-        Label(String(localized: "menu.add_to_space"), systemImage: "circle.hexagonpath")
+        Label(L10n.shared["menu.add_to_space"], systemImage: "circle.hexagonpath")
       }
 
       // 实用工具以及针对不同卡片的操作

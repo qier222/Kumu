@@ -4,24 +4,25 @@ import Logging
 import SwiftUI
 
 struct PreferencesIgnoreRulesView: View {
+    @ObservedObject private var l10n = L10n.shared
     private let logger = Logger(label: Constants.loggerLabel("preferences-ignore-rules-view"))
     @Default(.saveRemoteClipboardContent) private var saveRemoteClipboardContent: Bool
 
     var body: some View {
         Form {
-            Section(String(localized: "prefs.remote_clipboard")) {
-                Text(String(localized: "prefs.remote_clipboard_desc"))
+            Section(L10n.shared["prefs.remote_clipboard"]) {
+                Text(L10n.shared["prefs.remote_clipboard_desc"])
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 Toggle(
-                    String(localized: "prefs.save_remote_clipboard_content"),
+                    L10n.shared["prefs.save_remote_clipboard_content"],
                     isOn: $saveRemoteClipboardContent
                 )
             }
 
       Section {
-        Text(String(localized: "prefs.ignore_apps_desc"))
+        Text(L10n.shared["prefs.ignore_apps_desc"])
           .font(.caption)
           .foregroundStyle(.secondary)
 
@@ -29,7 +30,7 @@ struct PreferencesIgnoreRulesView: View {
           IgnoreAppRow(app: app)
         }
       } header: {
-        Text(String(localized: "prefs.ignore_apps"))
+        Text(L10n.shared["prefs.ignore_apps"])
       } footer: {
         HStack {
           Spacer()
@@ -37,7 +38,7 @@ struct PreferencesIgnoreRulesView: View {
                     Button {
                         selectApp()
                     } label: {
-                        Text(String(localized: "prefs.add_app"))
+                        Text(L10n.shared["prefs.add_app"])
                     }
                     .buttonStyle(.bordered)
                 }
@@ -52,8 +53,8 @@ struct PreferencesIgnoreRulesView: View {
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.application]
-        panel.title = String(localized: "prefs.select_ignore_app")
-        panel.message = String(localized: "prefs.select_ignore_app_desc")
+        panel.title = L10n.shared["prefs.select_ignore_app"]
+        panel.message = L10n.shared["prefs.select_ignore_app_desc"]
 
         panel.begin { response in
             if response == .OK, let url = panel.url {

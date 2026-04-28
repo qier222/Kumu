@@ -311,13 +311,13 @@ final class MenuBarService: NSObject {
 
     menu.addItem(
       makeItem(
-        title: "打开 \(Constants.appName)",
+        title: String(format: L10n.shared["menu.open_app"], Constants.appName),
         action: #selector(openMainWindowFromMenu),
         shortcut: .activateApp
       ))
     menu.addItem(
       makeItem(
-        title: String(localized: "menu.pick_color"),
+        title: L10n.shared["menu.pick_color"],
         action: #selector(pickColorFromScreen),
         shortcut: .pickColorFromScreen
       ))
@@ -325,12 +325,12 @@ final class MenuBarService: NSObject {
 
     // 设置
     menu.addItem(
-      makeItem(title: String(localized: "general.preferences"), action: #selector(openPreferences)))
+      makeItem(title: L10n.shared["general.preferences"], action: #selector(openPreferences)))
     menu.addItem(
-      makeItem(title: String(localized: "usage_stats.title"), action: #selector(openStatistics)))
+      makeItem(title: L10n.shared["usage_stats.title"], action: #selector(openStatistics)))
 
     // 暂停监控剪贴板（子菜单）
-    // let pauseRoot = NSMenuItem(title: String(localized: "menu_bar.pause_monitoring"), action: nil, keyEquivalent: "")
+    // let pauseRoot = NSMenuItem(title: L10n.shared["menu_bar.pause_monitoring"], action: nil, keyEquivalent: "")
     // pauseRoot.submenu = buildPauseSubmenu()
     // menu.addItem(pauseRoot)
 
@@ -339,16 +339,16 @@ final class MenuBarService: NSObject {
 
     // 访问官网
     menu.addItem(
-      makeItem(title: String(localized: "general.visit_website"), action: #selector(openWebsite)))
+      makeItem(title: L10n.shared["general.visit_website"], action: #selector(openWebsite)))
 
     // 反馈问题
     menu.addItem(
-      makeItem(title: String(localized: "general.send_feedback"), action: #selector(openFeedback)))
+      makeItem(title: L10n.shared["general.send_feedback"], action: #selector(openFeedback)))
 
     // 关于
     menu.addItem(
       makeItem(
-        title: String(format: String(localized: "general.about_app"), Constants.appName),
+        title: String(format: L10n.shared["general.about_app"], Constants.appName),
         action: #selector(showAbout)))
 
     // 分隔符
@@ -357,7 +357,7 @@ final class MenuBarService: NSObject {
     // 退出
     menu.addItem(
       makeItem(
-        title: String(format: String(localized: "menu.quit_app"), Constants.appName),
+        title: String(format: L10n.shared["menu.quit_app"], Constants.appName),
         action: #selector(quitApp)))
 
     return menu
@@ -368,18 +368,18 @@ final class MenuBarService: NSObject {
 
     submenu.addItem(
       makeItem(
-        title: String(localized: "menu_bar.pause_indefinitely"),
+        title: L10n.shared["menu_bar.pause_indefinitely"],
         action: #selector(pauseIndefinitely)))
     submenu.addItem(
-      makeItem(title: String(localized: "menu_bar.pause_15_minutes"), action: #selector(pause15m)))
+      makeItem(title: L10n.shared["menu_bar.pause_15_minutes"], action: #selector(pause15m)))
     submenu.addItem(
-      makeItem(title: String(localized: "menu_bar.pause_30_minutes"), action: #selector(pause30m)))
+      makeItem(title: L10n.shared["menu_bar.pause_30_minutes"], action: #selector(pause30m)))
     submenu.addItem(
-      makeItem(title: String(localized: "menu_bar.pause_1_hour"), action: #selector(pause1h)))
+      makeItem(title: L10n.shared["menu_bar.pause_1_hour"], action: #selector(pause1h)))
     submenu.addItem(
-      makeItem(title: String(localized: "menu_bar.pause_3_hours"), action: #selector(pause3h)))
+      makeItem(title: L10n.shared["menu_bar.pause_3_hours"], action: #selector(pause3h)))
     submenu.addItem(
-      makeItem(title: String(localized: "menu_bar.pause_8_hours"), action: #selector(pause8h)))
+      makeItem(title: L10n.shared["menu_bar.pause_8_hours"], action: #selector(pause8h)))
 
     return submenu
   }
@@ -483,7 +483,7 @@ final class MenuBarService: NSObject {
 }
 
 private struct LaunchPopoverView: View {
-  static let message = String(localized: "menu_bar.launch_ready")
+  static let message = L10n.shared["menu_bar.launch_ready"]
   static let fontSize: CGFloat = 13
   static let appKitFontWeight: NSFont.Weight = .medium
   static let swiftUIFontWeight: Font.Weight = .medium

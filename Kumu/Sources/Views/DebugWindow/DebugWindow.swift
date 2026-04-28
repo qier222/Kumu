@@ -12,6 +12,7 @@ public struct DebugWindow: View {
   @State private var accessibilityStatus: Bool?
   @State private var frontmostApplicationDescription: String = Self.makeFrontmostApplicationDescription()
   @State private var languageService: LanguageService = Services.shared.languageService
+  @ObservedObject private var l10n = L10n.shared
   private let logger = Logger(label: Constants.loggerLabel("debug-window"))
 
   public init() {
@@ -61,7 +62,7 @@ public struct DebugWindow: View {
           Button("打开数据库") {
             openWindow(id: "database")
           }
-          Button(String(localized: "usage_stats.open")) {
+          Button(L10n.shared["usage_stats.open"]) {
             WindowPresenter.showWindow(id: "statistics") {
               openWindow(id: "statistics")
             }

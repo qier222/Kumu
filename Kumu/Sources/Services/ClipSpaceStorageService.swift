@@ -21,7 +21,7 @@ actor ClipSpaceStorageService {
 
     var internalName = name
     if name.isEmpty {
-      internalName = String(localized: "general.untitled")
+      internalName = L10n.shared["general.untitled"]
     }
 
     do {

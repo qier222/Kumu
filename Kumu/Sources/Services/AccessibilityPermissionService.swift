@@ -33,17 +33,17 @@ final class AccessibilityPermissionService {
 
     let alert = NSAlert()
     alert.messageText = String(
-      format: String(localized: "accessibility.permission.title"),
+      format: L10n.shared["accessibility.permission.title"],
       Constants.appName
     )
     alert.informativeText =
       String(
-        format: String(localized: "accessibility.permission.message"),
+        format: L10n.shared["accessibility.permission.message"],
         Constants.appName
       )
     alert.alertStyle = .warning
-    alert.addButton(withTitle: String(localized: "accessibility.permission.grant"))
-    alert.addButton(withTitle: String(localized: "general.cancel", defaultValue: "Cancel"))
+    alert.addButton(withTitle: L10n.shared["accessibility.permission.grant"])
+    alert.addButton(withTitle: L10n.shared["general.cancel"])
 
     // 设置弹窗图标
     if let appIcon = NSApp.applicationIconImage {

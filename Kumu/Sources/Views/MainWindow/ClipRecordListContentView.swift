@@ -10,6 +10,7 @@ private enum ScrollAnchor {
 
 struct ClipRecordListContentView: View {
   @Environment(AppState.self) private var appState
+  @ObservedObject private var l10n = L10n.shared
 
   var body: some View {
     ContentView(
@@ -25,6 +26,7 @@ struct ClipRecordListContentView: View {
 }
 
 private struct ContentView: View {
+  @ObservedObject private var l10n = L10n.shared
   let selectedClipSpace: ClipSpace
   let searchQuery: String
   let selectedClipRecord: ClipRecord?
@@ -104,8 +106,8 @@ private struct ContentView: View {
         if records.isEmpty {
           let text =
             searchQuery.isEmpty
-            ? String(format: String(localized: "card_list.space_is_empty"), selectedClipSpace.name)
-            : String(localized: "card_list.no_results_found")
+            ? String(format: L10n.shared["card_list.space_is_empty"], selectedClipSpace.name)
+            : L10n.shared["card_list.no_results_found"]
           Text(text)
             .foregroundColor(.secondary)
             .font(.largeTitle)
@@ -123,7 +125,7 @@ private struct ContentView: View {
             Button(action: {
               scrollToTop(proxy)
             }) {
-              Text(String(localized: "card_list.back_to_top"))
+              Text(L10n.shared["card_list.back_to_top"])
                 .foregroundStyle(.secondary)
                 .font(.system(size: 13, weight: .medium))
             }

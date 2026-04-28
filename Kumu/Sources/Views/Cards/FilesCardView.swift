@@ -8,13 +8,14 @@ private enum FilesCardLocalization {
   /// 使用数字占位符构造多文件标题，避免格式化参数类型不匹配导致崩溃。
   static func multipleFilesTitle(count: Int) -> String {
     String.localizedStringWithFormat(
-      String(localized: "card.title_files_with_count"),
+      L10n.shared["card.title_files_with_count"],
       Int64(count)
     )
   }
 }
 
 struct FilesCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   private let title: String?
   private let filesCount: Int
@@ -36,7 +37,7 @@ struct FilesCardView: View {
 
   var body: some View {
     if filesCount == 0 {
-      Text("No files")
+      Text(L10n.shared["card.no_files"])
     } else if filesCount == 1 {
       SingleFileCardView(clipRecord: clipRecord)
     } else {
@@ -46,6 +47,7 @@ struct FilesCardView: View {
 }
 
 struct SingleFileCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let file: FileRecord
   let icon: NSImage
   let filename: String
@@ -110,13 +112,13 @@ struct SingleFileCardView: View {
 
       let fileTitle =
         fileExtension != nil
-        ? String(format: String(localized: "card.title_file_with_format"), fileExtension!)
-        : String(localized: "card.title_file")
+        ? String(format: L10n.shared["card.title_file_with_format"], fileExtension!)
+        : L10n.shared["card.title_file"]
 
       CardBottomView(
         clipRecord: clipRecord,
         title: file.isDirectory
-          ? String(localized: "card.title_folder")
+          ? L10n.shared["card.title_folder"]
           : fileTitle,
         extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
       )
@@ -125,6 +127,7 @@ struct SingleFileCardView: View {
 }
 
 struct MultipleFilesCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   let files: [FileRecord]
 

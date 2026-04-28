@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct ImageCardView: View {
+  @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
   private let format: String?
 
@@ -37,7 +38,7 @@ struct ImageCardView: View {
           .fill(Color.gray.opacity(0.3))
           .frame(width: area.width, height: area.height)
           .overlay(
-            Text("图片加载失败")
+            Text(L10n.shared["card.image_load_failed"])
               .foregroundColor(.gray)
               .font(.caption)
           )
@@ -49,8 +50,8 @@ struct ImageCardView: View {
 
       let title =
         format != nil
-        ? String(format: String(localized: "card.title_image_with_format"), format!)
-        : String(localized: "card.title_image")
+        ? String(format: L10n.shared["card.title_image_with_format"], format!)
+        : L10n.shared["card.title_image"]
 
       CardBottomView(
         clipRecord: clipRecord,
