@@ -53,15 +53,23 @@ private struct ContentView: View {
 
     // Query records by search query
     if !searchQuery.isEmpty {
-      _records = Query(
-        filter: #Predicate<ClipRecord> { record in
-          (record.text?.localizedStandardContains(searchQuery) == true)
-            || (record.linkTitle?.localizedStandardContains(searchQuery) == true)
-            || (record.sourceApp?.localizedStandardContains(searchQuery) == true)
-        },
-        sort: \ClipRecord.lastPasteAt,
-        order: .reverse
-      )
+      if selectedClipSpace.id == historyClipSpace.id {
+        _records = Query(
+          filter: #Predicate<ClipRecord> { record in
+            (record.hiddenInHistory ?? false) == false
+          },
+          sort: \ClipRecord.lastPasteAt,
+          order: .reverse
+        )
+      } else {
+        _records = Query(
+          filter: #Predicate<ClipRecord> { record in
+            record.space?.id == spaceId
+          },
+          sort: \ClipRecord.lastPasteAt,
+          order: .reverse
+        )
+      }
       return
     }
 
@@ -93,8 +101,21 @@ private struct ContentView: View {
     }
   }
 
+  private var displayedRecords: [ClipRecord] {
+    guard !searchQuery.isEmpty else {
+      return records
+    }
+
+    return records.filter { record in
+      record.text?.localizedStandardContains(searchQuery) == true
+        || record.linkTitle?.localizedStandardContains(searchQuery) == true
+        || record.sourceApp?.localizedStandardContains(searchQuery) == true
+    }
+  }
+
   var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
+    let records = displayedRecords
     let canPasteSelectedClipRecordAsPlainText =
       selectedClipRecord.map { Services.shared.pasteService.canPasteAsPlainText($0) } ?? false
     let content = ScrollViewReader { proxy in
@@ -206,6 +227,7 @@ private struct ContentView: View {
 
   private func selectPreviousClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let previousIndex = currentIndex - 1
     if previousIndex < 0 {
@@ -220,6 +242,7 @@ private struct ContentView: View {
 
   private func selectNextClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) -> Bool {
     guard let selectedClipRecord = appState.selectedClipRecord else { return false }
+    let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let nextIndex = currentIndex + 1
     if nextIndex >= records.count {
@@ -235,6 +258,7 @@ private struct ContentView: View {
 
   private func selectPreviousLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
     let previousIndex = currentIndex - columns
@@ -250,6 +274,7 @@ private struct ContentView: View {
 
   private func selectNextLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
 
     // 计算列数与行位置
@@ -299,12 +324,14 @@ private struct ContentView: View {
   private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
     let recordID = selectedClipRecord.id
+    let deleteMode: ClipRecordDeleteMode =
+      selectedClipSpace.id == historyClipSpace.id ? .history : .permanent
     let hasNext = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal)
     if !hasNext {
       selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
     }
     Task {
-      await Services.shared.clipRecordStorageService.deleteRecord(id: recordID)
+      await Services.shared.clipRecordStorageService.deleteRecord(id: recordID, mode: deleteMode)
     }
   }
 
@@ -324,6 +351,7 @@ private struct ContentView: View {
   }
 
   private func scrollToRecordIfNeeded(targetIndex: Int, proxy: ScrollViewProxy, columns: Int) {
+    let records = displayedRecords
     guard records.indices.contains(targetIndex) else { return }
     if scrollToBoundaryIfNeeded(targetIndex: targetIndex, proxy: proxy, columns: columns) {
       return
@@ -338,6 +366,7 @@ private struct ContentView: View {
   private func scrollToBoundaryIfNeeded(
     targetIndex: Int, proxy: ScrollViewProxy, columns: Int
   ) -> Bool {
+    let records = displayedRecords
     guard records.indices.contains(targetIndex) else { return false }
 
     if targetIndex < columns {

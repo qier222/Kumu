@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CardContextMenu: View {
   @ObservedObject private var l10n = L10n.shared
+  @Environment(AppState.self) private var appState
   let clipRecord: ClipRecord
   private let pasteService = Services.shared.pasteService
   @Query(
@@ -47,8 +48,13 @@ struct CardContextMenu: View {
       // 增删查改
       Button(role: .destructive) {
         let recordID = clipRecord.id
+        let deleteMode: ClipRecordDeleteMode =
+          appState.selectedClipSpace.id == historyClipSpace.id ? .history : .permanent
         Task {
-          await Services.shared.clipRecordStorageService.deleteRecord(id: recordID)
+          await Services.shared.clipRecordStorageService.deleteRecord(
+            id: recordID,
+            mode: deleteMode
+          )
         }
       } label: {
         Label(L10n.shared["menu.delete"], systemImage: "trash")

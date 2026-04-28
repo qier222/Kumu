@@ -189,9 +189,21 @@ actor ClipRecordStorageService {
   }
 
   func deleteRecord(id: UUID) async {
+    await deleteRecord(id: id, mode: .permanent)
+  }
+
+  func deleteRecord(id: UUID, mode: ClipRecordDeleteMode) async {
     do {
       let modelContext = ModelContext(modelContainer)
       guard let item = try fetchRecord(id: id, in: modelContext) else {
+        return
+      }
+
+      if mode == .history, item.space != nil {
+        try modelContext.transaction {
+          item.hiddenInHistory = true
+        }
+        logger.info("🗑️ 剪贴板项目已从历史记录隐藏")
         return
       }
 
@@ -315,15 +327,18 @@ actor ClipRecordStorageService {
   func eraseHistory() async {
     do {
       let modelContext = ModelContext(modelContainer)
-      let descriptor = FetchDescriptor<ClipRecord>(
-        predicate: #Predicate { $0.space == nil }
-      )
-      let items = try modelContext.fetch(descriptor)
-      let deletedRecordIDs = items.map(\.id)
+      let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
+      let deletedRecordIDs = items.compactMap { item in
+        item.space == nil ? item.id : nil
+      }
 
       try modelContext.transaction {
         for item in items {
-          modelContext.delete(item)
+          if item.space == nil {
+            modelContext.delete(item)
+          } else {
+            item.hiddenInHistory = true
+          }
         }
       }
 
@@ -557,4 +572,9 @@ struct LinkMetadataUpdate: Sendable {
   let title: String?
   let image: Data?
   let favicon: Data?
+}
+
+enum ClipRecordDeleteMode: Sendable {
+  case permanent
+  case history
 }
