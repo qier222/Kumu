@@ -42,6 +42,9 @@ struct PreferencesAboutView: View {
           Button(L10n.shared["general.contact_us"]) {
             NSWorkspace.shared.open(Constants.supportEmailURL)
           }
+          Button(L10n.shared["general.privacy_policy"]) {
+            NSWorkspace.shared.open(Constants.privacyPolicyURL)
+          }
         }
         .padding(.top, 36)
       }

@@ -7,6 +7,7 @@ struct Constants {
   static let websiteURL = URL(string: "https://kumu.0xtangerine.com")!
   static let supportEmail = "support@kumu.0xtangerine.com"
   static let supportEmailURL = URL(string: "mailto:\(supportEmail)")!
+  static let privacyPolicyURL = URL(string: "https://kumu.0xtangerine.com/privacy-policy")!
 
   static func loggerLabel(_ suffix: String) -> String {
     "\(bundleIdentifier).\(suffix)"
