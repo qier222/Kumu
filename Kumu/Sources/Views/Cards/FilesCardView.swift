@@ -51,6 +51,7 @@ struct SingleFileCardView: View {
   let file: FileRecord
   let icon: NSImage
   let filename: String
+  let pathPrefix: String
   let fileExtension: String?
   let clipRecord: ClipRecord
 
@@ -66,44 +67,35 @@ struct SingleFileCardView: View {
       ext = "directory"
     }
 
-    self.icon = FileIconProvider.finderIcon(forPath: file.path, size: 64)
+    self.icon = FileIconProvider.finderIcon(forPath: file.path, size: 72)
     self.filename = FileUtils.filename(of: url)
+    self.pathPrefix = SingleFileCardView.pathPrefix(for: url)
 
     fileExtension = ext.isEmpty ? nil : ext.uppercased()
   }
 
-  var body: some View {
-    // 将路径拆成两行，保留尾部便于识别文件位置
-    let splitIndex =
-      file.path.index(file.path.endIndex, offsetBy: -36, limitedBy: file.path.startIndex)
-      ?? file.path.startIndex
-    let pathTextLine1 = String(file.path[..<splitIndex])
-    let pathTextLine2 = String(file.path[splitIndex...])
+  private static func pathPrefix(for url: URL) -> String {
+    let directoryPath = url.deletingLastPathComponent().path
+    return directoryPath == "/" ? "/" : "\(directoryPath)/"
+  }
 
+  var body: some View {
     VStack(spacing: 0) {
+
+      FilePathTitleView(
+        pathPrefix: pathPrefix,
+        filename: filename,
+        width: UISizes.CardContentWidth,
+        lineLimit: 3
+      )
+      .padding(.top, 10)
+
       Image(nsImage: icon)
         .resizable()
         .scaledToFit()
-        .frame(width: 64, height: 64)
-        .padding(.top, 20)
-      Text(filename)
-        .font(.system(size: 13, weight: .medium))
-        .lineLimit(1)
-        .truncationMode(.middle)
-        .foregroundColor(.primary)
-        .padding(.top, 18)
-        .padding(.horizontal, 8)
-      VStack {
-        Text(pathTextLine1)
-          .lineLimit(1)
-          .truncationMode(.head)
-        Text(pathTextLine2)
-          .lineLimit(1)
-      }
-      .font(.system(size: 10, weight: .medium))
-      .foregroundColor(.secondary)
-      .padding(.top, 4)
-      .padding(.horizontal, 16)
+        .frame(width: 72, height: 72)
+        .padding(.top, 24)
+
       Spacer()
     }.frame(maxWidth: .infinity)
 
