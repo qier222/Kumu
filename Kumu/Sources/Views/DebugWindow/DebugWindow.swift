@@ -14,6 +14,9 @@ public struct DebugWindow: View {
   @State private var languageService: LanguageService = Services.shared.languageService
   @ObservedObject private var l10n = L10n.shared
   private let logger = Logger(label: Constants.loggerLabel("debug-window"))
+  private let actionColumns = [
+    GridItem(.adaptive(minimum: 180, maximum: 240), spacing: 10, alignment: .leading)
+  ]
 
   public init() {
     logger.info("🔒 检查辅助功能权限 \(AXIsProcessTrusted())")
@@ -21,95 +24,162 @@ public struct DebugWindow: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      VStack(spacing: 8) {
-        HStack {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        statusSection
+
+        Divider()
+
+        actionSection
+
+        Divider()
+
+        languageSection
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(minWidth: 620, minHeight: 320)
+    .task {
+      await monitorFrontmostApplication()
+    }
+  }
+
+  private var statusSection: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .center, spacing: 16) {
+        HStack(spacing: 8) {
           Circle()
-            .fill(accessibilityStatus == nil ? .gray : accessibilityStatus! ? .green : .red)
+            .fill(accessibilityIndicatorColor)
             .frame(width: 8, height: 8)
-          Text("辅助功能权限")
+
+          Text(accessibilityStatusText)
             .font(.caption)
-            .foregroundColor(.secondary)
+            .foregroundStyle(.secondary)
         }
+        .help("辅助功能权限")
 
         Text("项目数: \(items.count)")
           .font(.caption)
-          .foregroundColor(.secondary)
-
-        Text("当前前台应用: \(frontmostApplicationDescription)")
-          .font(.caption)
-          .foregroundColor(.secondary)
+          .foregroundStyle(.secondary)
       }
 
-      Divider()
-
-      VStack(alignment: .leading, spacing: 8) {
-        HStack {
-          Button("打开偏好设置") {
-            let isPreferencesWindowOpen = NSApp.windows.contains {
-              $0.identifier?.rawValue == "preferences"
-            }
-            if !isPreferencesWindowOpen {
-              openWindow(id: "preferences")
-            } else {
-              NSApp.windows.first(where: { $0.identifier?.rawValue == "preferences" })?
-                .makeKeyAndOrderFront(nil)
-            }
-          }
-          Button("打开Playground") {
-            openWindow(id: "playground")
-          }
-          Button("打开数据库") {
-            openWindow(id: "database")
-          }
-          Button(L10n.shared["usage_stats.open"]) {
-            WindowPresenter.showWindow(id: "statistics") {
-              openWindow(id: "statistics")
-            }
-          }
-          Button("查看 UserDefaults") {
-            openWindow(id: "userdefaults")
-          }
-          Button("检查辅助功能权限") {
-            accessibilityStatus = AccessibilityPermissionService.shared
-              .checkAccessibilityPermission()
-          }
-          Button("清空剪贴板历史记录") {
-            Task {
-              await Services.shared.clipRecordStorageService.clear()
-            }
-          }
-          Button("清空 UserDefaults") {
-            Defaults.removeAll()
-          }
-        }
-        .buttonStyle(.borderedProminent)
-
-        // 语言切换区域
-        HStack {
-          Text("语言设置")
-            .font(.caption)
-            .foregroundColor(.secondary)
-
-          Picker("语言", selection: $languageService.currentLanguage) {
-            ForEach(LanguageService.Language.allCases) { language in
-              Text(language.displayName).tag(language)
-            }
-          }
-          .pickerStyle(.segmented)
-          .frame(width: 200)
-
-          Spacer()
-        }
-        .padding(.top, 8)
-      }
-
-      Spacer()
+      DebugInfoRow(title: "当前前台应用", value: frontmostApplicationDescription)
+      DebugInfoRow(title: "应用数据目录", value: Constants.appSupportURL.path)
     }
-    .padding(16)
-    .frame(minWidth: 420, minHeight: 220)
-    .task {
-      await monitorFrontmostApplication()
+  }
+
+  private var actionSection: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text("调试操作")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+
+      LazyVGrid(columns: actionColumns, alignment: .leading, spacing: 10) {
+        DebugActionButton(title: "打开偏好设置", systemImage: "gearshape") {
+          showPreferencesWindow()
+        }
+
+        DebugActionButton(title: "打开 Playground", systemImage: "hammer") {
+          openWindow(id: "playground")
+        }
+
+        DebugActionButton(title: "打开数据库", systemImage: "cylinder.split.1x2") {
+          openWindow(id: "database")
+        }
+
+        DebugActionButton(title: l10n["usage_stats.open"], systemImage: "chart.bar.xaxis") {
+          WindowPresenter.showWindow(id: "statistics") {
+            openWindow(id: "statistics")
+          }
+        }
+
+        DebugActionButton(title: "查看 UserDefaults", systemImage: "list.bullet.rectangle") {
+          openWindow(id: "userdefaults")
+        }
+
+        DebugActionButton(title: "打开应用数据目录", systemImage: "folder") {
+          openAppDataDirectory()
+        }
+
+        DebugActionButton(title: "检查辅助功能权限", systemImage: "checkmark.shield") {
+          accessibilityStatus = AccessibilityPermissionService.shared
+            .checkAccessibilityPermission()
+        }
+
+        DebugActionButton(title: "清空剪贴板历史记录", systemImage: "trash") {
+          Task {
+            await Services.shared.clipRecordStorageService.clear()
+          }
+        }
+
+        DebugActionButton(title: "清空 UserDefaults", systemImage: "trash.slash") {
+          Defaults.removeAll()
+        }
+      }
+      .buttonStyle(.bordered)
+    }
+  }
+
+  private var languageSection: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text("语言设置")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(width: 84, alignment: .leading)
+
+      Picker("语言", selection: $languageService.currentLanguage) {
+        ForEach(LanguageService.Language.allCases) { language in
+          Text(language.displayName).tag(language)
+        }
+      }
+      .pickerStyle(.segmented)
+      .frame(minWidth: 260, idealWidth: 320)
+
+      Spacer(minLength: 0)
+    }
+  }
+
+  private var accessibilityIndicatorColor: Color {
+    guard let accessibilityStatus else { return .gray }
+    return accessibilityStatus ? .green : .red
+  }
+
+  private var accessibilityStatusText: String {
+    switch accessibilityStatus {
+    case .some(true):
+      return "辅助功能权限已启用"
+    case .some(false):
+      return "辅助功能权限未启用"
+    case .none:
+      return "辅助功能权限未知"
+    }
+  }
+
+  private func showPreferencesWindow() {
+    let isPreferencesWindowOpen = NSApp.windows.contains {
+      $0.identifier?.rawValue == "preferences"
+    }
+
+    if !isPreferencesWindowOpen {
+      openWindow(id: "preferences")
+      return
+    }
+
+    NSApp.windows.first(where: { $0.identifier?.rawValue == "preferences" })?
+      .makeKeyAndOrderFront(nil)
+  }
+
+  private func openAppDataDirectory() {
+    do {
+      try FileManager.default.createDirectory(
+        at: Constants.appSupportURL,
+        withIntermediateDirectories: true
+      )
+      NSWorkspace.shared.open(Constants.appSupportURL)
+      logger.info("📂 打开应用数据目录: \(Constants.appSupportURL.path)")
+    } catch {
+      logger.error("❌ 打开应用数据目录失败: \(error.localizedDescription)")
     }
   }
 
@@ -131,5 +201,44 @@ public struct DebugWindow: View {
     let name = app.localizedName ?? "未知"
     let bundleId = app.bundleIdentifier ?? "无 Bundle ID"
     return "\(name) (\(bundleId))"
+  }
+}
+
+private struct DebugInfoRow: View {
+  let title: String
+  let value: String
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Text(title)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(width: 84, alignment: .leading)
+
+      Text(value)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(2)
+        .truncationMode(.middle)
+        .textSelection(.enabled)
+        .help(value)
+    }
+  }
+}
+
+private struct DebugActionButton: View {
+  let title: String
+  let systemImage: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Label(title, systemImage: systemImage)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+    }
+    .frame(maxWidth: .infinity)
+    .help(title)
   }
 }
