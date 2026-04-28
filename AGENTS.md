@@ -5,7 +5,7 @@
 - Prefer `struct` over `class` unless reference semantics or object identity is required
 - Prefer `@Observable` over `ObservableObject` for new code, unless compatibility with existing architecture requires otherwise
 - Prefer Swift over Objective-C
-- Use `./scripts/buildDebug.sh` to build the app
+- Use `bash ./scripts/buildDebug.sh` to build the app
 - When using SwiftData, prefer batching related writes in a transaction instead of calling `save()` repeatedly
 - Use `Logger` instead of `print`. Logger labels must consistently start with `kumu.`
 - Use `tuist generate --no-open` to generate the Xcode project without opening it automatically
