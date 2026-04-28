@@ -32,7 +32,6 @@ let project = Project(
         base: [
           "CODE_SIGN_ENTITLEMENTS": "Kumu/Kumu.entitlements",
           "DEVELOPMENT_TEAM[sdk=macosx*]": "J8L5FR7WZ3",
-          "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
           "SWIFT_MODULE_NAME": "Kumu",
         ],
         configurations: [
