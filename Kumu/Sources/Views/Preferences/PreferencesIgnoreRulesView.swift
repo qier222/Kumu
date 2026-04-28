@@ -13,27 +13,35 @@ struct PreferencesIgnoreRulesView: View {
 
   var body: some View {
     Form {
-      Section(L10n.shared["prefs.remote_clipboard"]) {
-        Text(L10n.shared["prefs.remote_clipboard_desc"])
-          .font(.caption)
-          .foregroundStyle(.secondary)
-
+      Section {
         Toggle(
           L10n.shared["prefs.save_remote_clipboard_content"],
           isOn: $saveRemoteClipboardContent
         )
+      } header: {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(L10n.shared["prefs.remote_clipboard"])
+
+          Text(L10n.shared["prefs.remote_clipboard_desc"])
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textCase(nil)
+        }
       }
 
       Section {
-        Text(L10n.shared["prefs.ignore_apps_desc"])
-          .font(.caption)
-          .foregroundStyle(.secondary)
-
         ForEach(ignoreAppsService.ignoreApps, id: \.bundleId) { app in
           IgnoreAppRow(app: app)
         }
       } header: {
-        Text(L10n.shared["prefs.ignore_apps"])
+        VStack(alignment: .leading, spacing: 4) {
+          Text(L10n.shared["prefs.ignore_apps"])
+
+          Text(L10n.shared["prefs.ignore_apps_desc"])
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textCase(nil)
+        }
       } footer: {
         HStack {
           Spacer()
@@ -123,6 +131,5 @@ private struct IgnoreAppRow: View {
       }
       .buttonStyle(.plain)
     }
-    .padding(.vertical, 4)
   }
 }
