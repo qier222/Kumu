@@ -27,6 +27,7 @@ struct CardContextMenu: View {
       } label: {
         Label(L10n.shared["menu.paste_as"], systemImage: "wand.and.sparkles")
       }
+      .keyboardShortcut(.return, modifiers: [.command])
       .disabled(!ClipRecordActionResolver.hasActions(for: clipRecord))
 
       Button {
