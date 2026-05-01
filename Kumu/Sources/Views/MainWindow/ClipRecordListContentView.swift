@@ -136,9 +136,19 @@ private struct ContentView: View {
         }
 
         if isHorizontal {
-          HorizontalList(records: records)
+          HorizontalList(
+            records: records,
+            onDelete: { record in
+              deleteClipRecord(record, proxy: proxy, isHorizontal: isHorizontal)
+            }
+          )
         } else {
-          VerticalList(records: records)
+          VerticalList(
+            records: records,
+            onDelete: { record in
+              deleteClipRecord(record, proxy: proxy, isHorizontal: isHorizontal)
+            }
+          )
         }
 
         if records.count >= 15 {
@@ -194,7 +204,10 @@ private struct ContentView: View {
         selectPreviousLineClipRecord(proxy: proxy, isHorizontal: isHorizontal)
       }
       .onShortcut("Enter") { pasteSelectedClipRecord() }
-      .onShortcut("Delete") { deleteSelectedClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
+      .onShortcut("Delete") {
+        guard let selectedClipRecord = appState.selectedClipRecord else { return }
+        deleteClipRecord(selectedClipRecord, proxy: proxy, isHorizontal: isHorizontal)
+      }
     }
 
     Group {
@@ -321,18 +334,51 @@ private struct ContentView: View {
     Services.shared.actionsPanelManager.show(for: selectedClipRecord)
   }
 
-  private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
-    guard let selectedClipRecord = appState.selectedClipRecord else { return }
-    let recordID = selectedClipRecord.id
+  private func deleteClipRecord(
+    _ clipRecord: ClipRecord,
+    proxy: ScrollViewProxy,
+    isHorizontal: Bool
+  ) {
+    let records = displayedRecords
+    let recordID = clipRecord.id
     let deleteMode: ClipRecordDeleteMode =
       selectedClipSpace.id == historyClipSpace.id ? .history : .permanent
-    let hasNext = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal)
-    if !hasNext {
-      selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
-    }
+    updateSelectionAfterDeletingRecord(
+      id: recordID,
+      in: records,
+      proxy: proxy,
+      isHorizontal: isHorizontal
+    )
     Task {
       await Services.shared.clipRecordStorageService.deleteRecord(id: recordID, mode: deleteMode)
     }
+  }
+
+  private func updateSelectionAfterDeletingRecord(
+    id recordID: UUID,
+    in records: [ClipRecord],
+    proxy: ScrollViewProxy,
+    isHorizontal: Bool
+  ) {
+    guard let currentIndex = records.firstIndex(where: { $0.id == recordID }) else {
+      return
+    }
+
+    let targetIndex: Int?
+    if currentIndex < records.count - 1 {
+      targetIndex = currentIndex + 1
+    } else {
+      targetIndex = currentIndex > 0 ? currentIndex - 1 : nil
+    }
+
+    guard let targetIndex else {
+      appState.selectClipRecord(nil)
+      return
+    }
+
+    appState.selectClipRecord(records[targetIndex])
+    handleCrossRowScrollIfNeeded(
+      from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
   }
 
   // MARK: - Cross-row scroll helpers
@@ -386,9 +432,10 @@ private struct ContentView: View {
 
 private struct CardView: View {
   let clipRecord: ClipRecord
+  let onDelete: (ClipRecord) -> Void
 
   var body: some View {
-    BasicCardView(clipRecord: clipRecord) {
+    BasicCardView(clipRecord: clipRecord, onDelete: onDelete) {
       if clipRecord.type == .image {
         ImageCardView(clipRecord: clipRecord)
       } else if clipRecord.type == .color {
@@ -410,6 +457,7 @@ private struct CardView: View {
 
 private struct HorizontalList: View {
   let records: [ClipRecord]
+  let onDelete: (ClipRecord) -> Void
 
   var body: some View {
     let columns = Array(
@@ -423,7 +471,7 @@ private struct HorizontalList: View {
 
     LazyVGrid(columns: columns, alignment: .leading, spacing: UISizes.CardMargin) {
       ForEach(records, id: \.id) { record in
-        CardView(clipRecord: record)
+        CardView(clipRecord: record, onDelete: onDelete)
       }
     }
     .padding(.horizontal, UISizes.CardMargin)
@@ -433,11 +481,12 @@ private struct HorizontalList: View {
 
 private struct VerticalList: View {
   let records: [ClipRecord]
+  let onDelete: (ClipRecord) -> Void
 
   var body: some View {
     LazyVStack(spacing: UISizes.CardMargin) {
       ForEach(records, id: \.id) { record in
-        CardView(clipRecord: record)
+        CardView(clipRecord: record, onDelete: onDelete)
       }
     }
     .padding(.horizontal, UISizes.CardMargin)

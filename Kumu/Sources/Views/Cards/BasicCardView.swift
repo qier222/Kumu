@@ -3,13 +3,19 @@ import Logging
 
 struct BasicCardView<Content: View>: View {
   let clipRecord: ClipRecord
+  let onDelete: (ClipRecord) -> Void
   let content: Content
   private let logger = Logger(label: Constants.loggerLabel("basic-card-view"))
   @Environment(\.colorScheme) private var colorScheme
   @Environment(AppState.self) private var appState
 
-  init(clipRecord: ClipRecord, @ViewBuilder content: () -> Content) {
+  init(
+    clipRecord: ClipRecord,
+    onDelete: @escaping (ClipRecord) -> Void,
+    @ViewBuilder content: () -> Content
+  ) {
     self.clipRecord = clipRecord
+    self.onDelete = onDelete
     self.content = content()
   }
 
@@ -62,7 +68,9 @@ struct BasicCardView<Content: View>: View {
     )
     .contentShape(RoundedRectangle(cornerRadius: 20))
     .contextMenu {
-      CardContextMenu(clipRecord: clipRecord)
+      CardContextMenu(clipRecord: clipRecord) {
+        onDelete(clipRecord)
+      }
     }
     .popover(
       isPresented: actionsPopoverBinding,
