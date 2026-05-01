@@ -1,67 +1,45 @@
 import AppKit
-import Logging
 import SwiftUI
 
 struct ColorUtils {
-  private static let logger = Logger(label: Constants.loggerLabel("color-utils"))
   static func stringToColor(_ colorString: String) -> Color? {
-    let hexColor = hexStringToColor(colorString)
-    if hexColor != nil {
-      logger.info("🎨 colorString is hex: \(colorString)")
+    if let hexColor = hexStringToColor(colorString) {
       return hexColor
     }
 
-    let rgbColor = rgbStringToColor(colorString)
-    if rgbColor != nil {
-      logger.info("🎨 colorString is rgb: \(colorString)")
+    if let rgbColor = rgbStringToColor(colorString) {
       return rgbColor
     }
 
-    let uiColor = appleColorStringToColor(colorString)
-    if uiColor != nil {
-      logger.info("🎨 colorString is apple: \(colorString)")
+    if let uiColor = appleColorStringToColor(colorString) {
       return uiColor
     }
 
-    let hslColor = hslStringToColor(colorString)
-    if hslColor != nil {
-      logger.info("🎨 colorString is hsl: \(colorString)")
+    if let hslColor = hslStringToColor(colorString) {
       return hslColor
     }
 
-    let hwbColor = hwbStringToColor(colorString)
-    if hwbColor != nil {
-      logger.info("🎨 colorString is hwb: \(colorString)")
+    if let hwbColor = hwbStringToColor(colorString) {
       return hwbColor
     }
 
-    let lchColor = lchStringToColor(colorString)
-    if lchColor != nil {
-      logger.info("🎨 colorString is lch: \(colorString)")
+    if let lchColor = lchStringToColor(colorString) {
       return lchColor
     }
 
-    let labColor = labStringToColor(colorString)
-    if labColor != nil {
-      logger.info("🎨 colorString is lab: \(colorString)")
+    if let labColor = labStringToColor(colorString) {
       return labColor
     }
 
-    let oklabColor = oklabStringToColor(colorString)
-    if oklabColor != nil {
-      logger.info("🎨 colorString is oklab: \(colorString)")
+    if let oklabColor = oklabStringToColor(colorString) {
       return oklabColor
     }
 
-    let oklchColor = oklchStringToColor(colorString)
-    if oklchColor != nil {
-      logger.info("🎨 colorString is oklch: \(colorString)")
+    if let oklchColor = oklchStringToColor(colorString) {
       return oklchColor
     }
 
-    let cmykColor = cmykStringToColor(colorString)
-    if cmykColor != nil {
-      logger.info("🎨 colorString is cmyk: \(colorString)")
+    if let cmykColor = cmykStringToColor(colorString) {
       return cmykColor
     }
 

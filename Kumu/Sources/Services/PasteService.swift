@@ -31,6 +31,12 @@ final class PasteService {
     }
   }
 
+  func pasteText(_ text: String, from record: ClipRecord) {
+    performPaste(record) {
+      self.writeTextToPasteboard(text)
+    }
+  }
+
   func canPasteAsPlainText(_ record: ClipRecord) -> Bool {
     plainTextContent(for: record) != nil
   }
@@ -328,6 +334,7 @@ final class PasteService {
     logger.info("✅ 粘贴键盘事件已发送")
     return
   }
+
   @MainActor
   private func waitForTargetAppToActivate(_ targetApp: NSRunningApplication?) async {
     guard let targetApp = targetApp else {

@@ -6,12 +6,17 @@ import SwiftUI
 struct KeyboardShortcutListener: ViewModifier {
   let shortcuts: [KeyboardShortcut]
 
+  @Environment(AppState.self) private var appState
   @State private var monitor: Any?
 
   func body(content: Content) -> some View {
     content
       .onAppear {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+          guard appState.actionsPopoverClipRecordID == nil else {
+            return event
+          }
+
           // 输入框聚焦时跳过
           if let responder = NSApp.keyWindow?.firstResponder,
             responder.conforms(to: NSTextInputClient.self)
@@ -39,6 +44,7 @@ struct KeyboardShortcutListener: ViewModifier {
 // MARK: - Keyboard Shortcut Model
 
 struct KeyboardShortcut {
+  let combo: String
   let key: String
   let modifiers: NSEvent.ModifierFlags
   let action: () -> Void
@@ -154,7 +160,7 @@ private struct ShortcutModifier: ViewModifier {
 
     key = key.trimmingCharacters(in: .whitespaces)
 
-    return KeyboardShortcut(key: key, modifiers: modifiers, action: action)
+    return KeyboardShortcut(combo: combo, key: key, modifiers: modifiers, action: action)
   }
 }
 

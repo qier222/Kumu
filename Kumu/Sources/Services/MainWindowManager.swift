@@ -229,12 +229,16 @@ final class MainWindowManager {
     logger.debug("👁️ 已显示主面板")
   }
 
-  func hide(animated: Bool = true) {
+  func hide(animated: Bool = true, hidesActionsPopover: Bool = true) {
     stopClipRecordDragMonitoring()
 
     guard let window = self.window else {
       logger.warning("⚠️ 主面板未初始化，无法隐藏")
       return
+    }
+
+    if hidesActionsPopover {
+      Services.shared.actionsPanelManager.hide()
     }
 
     let mainWindowHiddenMessage = Notifications.MainWindowHidden()

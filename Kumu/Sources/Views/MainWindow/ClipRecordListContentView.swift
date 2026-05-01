@@ -116,8 +116,8 @@ private struct ContentView: View {
   var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
     let records = displayedRecords
-    let canPasteSelectedClipRecordAsPlainText =
-      selectedClipRecord.map { Services.shared.pasteService.canPasteAsPlainText($0) } ?? false
+    let canOpenSelectedClipRecordActions =
+      selectedClipRecord.map { ClipRecordActionResolver.hasActions(for: $0) } ?? false
     let content = ScrollViewReader { proxy in
       VStack(spacing: 0) {
         // Top safe area
@@ -198,8 +198,8 @@ private struct ContentView: View {
     }
 
     Group {
-      if canPasteSelectedClipRecordAsPlainText {
-        content.onShortcut("⌘Enter") { pasteSelectedClipRecordAsPlainText() }
+      if canOpenSelectedClipRecordActions {
+        content.onShortcut("⌘Enter") { openActionsForSelectedClipRecord() }
       } else {
         content
       }
@@ -316,9 +316,9 @@ private struct ContentView: View {
     Services.shared.pasteService.paste(selectedClipRecord)
   }
 
-  private func pasteSelectedClipRecordAsPlainText() {
+  private func openActionsForSelectedClipRecord() {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
-    Services.shared.pasteService.pasteAsPlainText(selectedClipRecord)
+    Services.shared.actionsPanelManager.show(for: selectedClipRecord)
   }
 
   private func deleteSelectedClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {

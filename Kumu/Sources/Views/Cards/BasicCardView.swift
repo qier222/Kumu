@@ -64,6 +64,53 @@ struct BasicCardView<Content: View>: View {
     .contextMenu {
       CardContextMenu(clipRecord: clipRecord)
     }
+    .popover(
+      isPresented: actionsPopoverBinding,
+      attachmentAnchor: .rect(.bounds),
+      arrowEdge: .top
+    ) {
+      ActionsPanelView(
+        clipRecord: clipRecord,
+        onClose: {
+          appState.hideActionsPopover()
+        },
+        onPaste: { action in
+          appState.hideActionsPopover()
+          Services.shared.pasteService.pasteText(action.output, from: clipRecord)
+        },
+        onSaveAndPaste: { action in
+          appState.hideActionsPopover()
+          Task { @MainActor in
+            _ = await Services.shared.clipRecordStorageService.addColor(
+              source: ClipRecordSource(
+                name: Constants.appName,
+                bundleId: Constants.bundleIdentifier
+              ),
+              text: action.output,
+              color: action.output,
+              colorFormat: action.colorFormat
+            )
+            Services.shared.pasteService.pasteText(action.output, from: clipRecord)
+          }
+        }
+      )
+      .environment(appState)
+    }
+  }
+
+  private var actionsPopoverBinding: Binding<Bool> {
+    Binding(
+      get: {
+        appState.actionsPopoverClipRecordID == clipRecord.id
+      },
+      set: { isPresented in
+        if isPresented {
+          appState.showActionsPopover(for: clipRecord)
+        } else if appState.actionsPopoverClipRecordID == clipRecord.id {
+          appState.hideActionsPopover()
+        }
+      }
+    )
   }
 
   private func paste(_ record: ClipRecord) {

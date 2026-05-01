@@ -5,7 +5,6 @@ struct CardContextMenu: View {
   @ObservedObject private var l10n = L10n.shared
   @Environment(AppState.self) private var appState
   let clipRecord: ClipRecord
-  private let pasteService = Services.shared.pasteService
   @Query(
     sort: [
       SortDescriptor(\ClipSpace.sortOrder, order: .forward),
@@ -24,12 +23,11 @@ struct CardContextMenu: View {
       .keyboardShortcut(.return, modifiers: [])
 
       Button {
-        pasteService.pasteAsPlainText(clipRecord)
+        Services.shared.actionsPanelManager.show(for: clipRecord)
       } label: {
-        Label(L10n.shared["menu.paste_as_plain_text"], systemImage: "text.justify.left")
+        Label(L10n.shared["menu.paste_as"], systemImage: "wand.and.sparkles")
       }
-      .keyboardShortcut(.return, modifiers: [.command])
-      .disabled(!pasteService.canPasteAsPlainText(clipRecord))
+      .disabled(!ClipRecordActionResolver.hasActions(for: clipRecord))
 
       Button {
         Services.shared.pasteService.copyToPasteboard(clipRecord)

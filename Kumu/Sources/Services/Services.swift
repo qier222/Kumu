@@ -21,6 +21,7 @@ final class Services {
   let colorSamplerService: ColorSamplerService
   let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
+  let actionsPanelManager: ActionsPanelManager
 
   init(modelContainer: ModelContainer, appState: AppState) {
     logger.info("🔧 初始化服务容器")
@@ -34,6 +35,7 @@ final class Services {
     self.usageStatsStorageService = UsageStatsStorageService(modelContainer: modelContainer)
     self.pasteboardMonitor = PasteboardMonitor()
     self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
+    self.actionsPanelManager = ActionsPanelManager(modelContext: modelContext, appState: appState)
     self.pasteService = PasteService()
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()

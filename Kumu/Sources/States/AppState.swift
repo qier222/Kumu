@@ -1,20 +1,19 @@
 import AppKit
 import KeyboardShortcuts
-import Logging
 import SwiftData
 import SwiftUI
 
 @Observable
 final class AppState {
-  private let logger = Logger(label: Constants.loggerLabel("app-state"))
-
   // ClipRecord
   var selectedClipRecord: ClipRecord?
-  var draggingClipRecordID: UUID?
-  var draggingClipRecordStartedAt: Date?
   func selectClipRecord(_ record: ClipRecord?) {
     selectedClipRecord = record
   }
+
+  // Dragging
+  var draggingClipRecordID: UUID?
+  var draggingClipRecordStartedAt: Date?
   func beginDraggingClipRecord(id: UUID, startedAt: Date = .now) {
     draggingClipRecordID = id
     draggingClipRecordStartedAt = startedAt
@@ -32,6 +31,16 @@ final class AppState {
   func clearDraggingClipRecord() {
     draggingClipRecordID = nil
     draggingClipRecordStartedAt = nil
+  }
+
+  // Actions Popover
+  var actionsPopoverClipRecordID: UUID?
+  func showActionsPopover(for record: ClipRecord) {
+    selectedClipRecord = record
+    actionsPopoverClipRecordID = record.id
+  }
+  func hideActionsPopover() {
+    actionsPopoverClipRecordID = nil
   }
 
   // Space

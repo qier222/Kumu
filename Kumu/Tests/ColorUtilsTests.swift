@@ -122,6 +122,44 @@ final class ColorUtilsTests: XCTestCase {
     )
   }
 
+  // MARK: - ClipRecordActionResolver
+
+  func test_clipRecordActionResolver_createsRGBAActionForHexColor() {
+    let record = ClipRecord(type: .color, text: "#FF0000", color: "#FF0000", colorFormat: .hex)
+
+    let action = ClipRecordActionResolver.actions(for: record)
+      .first { $0.id == "color.rgba" }
+
+    XCTAssertEqual(action?.output, "rgba(255, 0, 0, 1)")
+    XCTAssertEqual(action?.colorFormat, .rgb)
+  }
+
+  func test_clipRecordActionResolver_filtersColorActions() {
+    let record = ClipRecord(type: .color, text: "#336699", color: "#336699", colorFormat: .hex)
+
+    let actions = ClipRecordActionResolver.filteredActions(for: record, query: "rgba color")
+
+    XCTAssertEqual(actions.first?.id, "color.rgba")
+  }
+
+  func test_clipRecordActionResolver_prefersExactRGBAction() {
+    let record = ClipRecord(type: .color, text: "#336699", color: "#336699", colorFormat: .hex)
+
+    let actions = ClipRecordActionResolver.filteredActions(for: record, query: "rgb")
+
+    XCTAssertEqual(actions.first?.id, "color.rgb")
+    XCTAssertEqual(actions.first?.colorFormat, .rgb)
+  }
+
+  func test_clipRecordActionResolver_assignsTargetColorFormat() {
+    let record = ClipRecord(type: .color, text: "#336699", color: "#336699", colorFormat: .hex)
+
+    let hslAction = ClipRecordActionResolver.actions(for: record)
+      .first { $0.id == "color.hsl" }
+
+    XCTAssertEqual(hslAction?.colorFormat, .hsl)
+  }
+
   // MARK: - appleColorStringToColor
 
   func test_appleColorStringToColor_supportsWhiteRGBHSBAndPositional() {
