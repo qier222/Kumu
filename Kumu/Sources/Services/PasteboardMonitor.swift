@@ -194,9 +194,11 @@ final class PasteboardMonitor {
       return nil
     }
 
-    // 获取来源应用
+    // 通用剪贴板没有可靠的本机来源应用，使用稳定的内部来源以展示专用图标。
     let source =
-      getSourceApplication(pasteboard) ?? ClipRecordSource(name: "Unknown", bundleId: "Unknown")
+      isRemoteClipboard
+      ? .universalClipboard
+      : getSourceApplication(pasteboard) ?? ClipRecordSource(name: "Unknown", bundleId: "Unknown")
     logger.info("📱 来源应用: \(source.name) (\(source.bundleId))")
 
     // 通用剪贴板内容没有可靠的本机来源应用信息，因此不参与应用过滤

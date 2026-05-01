@@ -552,6 +552,11 @@ actor ClipRecordStorageService {
 struct ClipRecordSource: Sendable {
   let name: String
   let bundleId: String
+
+  static let universalClipboard = ClipRecordSource(
+    name: Constants.universalClipboardSourceName,
+    bundleId: Constants.universalClipboardBundleIdentifier
+  )
 }
 
 enum ImageInput: Sendable {

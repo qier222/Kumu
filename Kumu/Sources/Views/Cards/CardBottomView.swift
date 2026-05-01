@@ -20,8 +20,9 @@ struct CardBottomView: View {
       {
         Image(nsImage: icon)
           .resizable()
+          .interpolation(.high)
+          .antialiased(true)
           .frame(width: 36, height: 36)
-          .cornerRadius(8)
         // .shadow(
         //   color: Color.black.opacity(0.12),
         //   radius: 4,
