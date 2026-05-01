@@ -33,6 +33,10 @@ struct ActionsPanelView: View {
     return actions[selectedIndex]
   }
 
+  private var canSubmitSelectedAction: Bool {
+    selectedAction?.isOutputValid == true
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       searchBar
@@ -143,7 +147,7 @@ struct ActionsPanelView: View {
       ActionFooterButton(
         title: l10n["actions.footer.save_and_paste"],
         keys: ["⌘", "↵"],
-        isEnabled: selectedAction != nil,
+        isEnabled: canSubmitSelectedAction,
         action: saveAndPasteSelectedAction
       )
 
@@ -153,7 +157,7 @@ struct ActionsPanelView: View {
       ActionFooterButton(
         title: l10n["actions.footer.paste"],
         keys: ["↵"],
-        isEnabled: selectedAction != nil,
+        isEnabled: canSubmitSelectedAction,
         action: pasteSelectedAction
       )
     }
@@ -223,7 +227,7 @@ struct ActionsPanelView: View {
   }
 
   private func submitSelectedAction(saveAndPaste: Bool) {
-    guard !hasSubmittedAction, let selectedAction else {
+    guard !hasSubmittedAction, let selectedAction, selectedAction.isOutputValid else {
       return
     }
 
@@ -272,19 +276,19 @@ private struct ActionPreviewPane: View {
   @ObservedObject private var l10n = L10n.shared
 
   var body: some View {
-    ColorPreviewCard(
+    TextPreviewCard(
       title: l10n["actions.result"],
       text: action?.output ?? "",
-      color: action.flatMap { ColorUtils.stringToColor($0.output) }
+      errorText: action?.outputError
     )
     .padding(16)
   }
 }
 
-private struct ColorPreviewCard: View {
+private struct TextPreviewCard: View {
   let title: String
   let text: String
-  let color: Color?
+  let errorText: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -293,21 +297,20 @@ private struct ColorPreviewCard: View {
         .foregroundStyle(.primary.opacity(0.78))
         .textCase(.uppercase)
 
-      RoundedRectangle(cornerRadius: 12, style: .continuous)
-        .fill(color ?? Color.secondary.opacity(0.18))
-        .overlay(
-          RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .stroke(.white.opacity(0.16), lineWidth: 1)
-        )
-        .frame(height: 132)
-
-      Text(text)
-        .font(.system(size: 13, weight: .medium, design: .monospaced))
-        .foregroundStyle(.primary.opacity(0.92))
-        .lineLimit(4)
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-        .padding(12)
+      ScrollView(.vertical) {
+        Text(errorText ?? text)
+          .font(.system(size: 13, weight: .medium, design: .monospaced))
+          .foregroundStyle(errorText == nil ? Color.primary.opacity(0.92) : Color.red.opacity(0.86))
+          .textSelection(.enabled)
+          .frame(maxWidth: .infinity, alignment: .topLeading)
+          .padding(12)
+      }
+      .background(Color.secondary.opacity(0.12))
+      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+          .stroke(.white.opacity(0.12), lineWidth: 1)
+      )
 
       Spacer(minLength: 0)
     }

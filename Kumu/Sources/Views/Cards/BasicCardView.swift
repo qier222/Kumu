@@ -83,21 +83,40 @@ struct BasicCardView<Content: View>: View {
           appState.hideActionsPopover()
         },
         onPaste: { action in
+          guard action.isOutputValid else {
+            return
+          }
+
           appState.hideActionsPopover()
           Services.shared.pasteService.pasteText(action.output, from: clipRecord)
         },
         onSaveAndPaste: { action in
+          guard action.isOutputValid else {
+            return
+          }
+
           appState.hideActionsPopover()
           Task { @MainActor in
-            _ = await Services.shared.clipRecordStorageService.addColor(
-              source: ClipRecordSource(
-                name: Constants.appName,
-                bundleId: Constants.bundleIdentifier
-              ),
-              text: action.output,
-              color: action.output,
-              colorFormat: action.colorFormat
+            let source = ClipRecordSource(
+              name: Constants.appName,
+              bundleId: Constants.bundleIdentifier
             )
+            switch action.outputType {
+            case .color:
+              _ = await Services.shared.clipRecordStorageService.addColor(
+                source: source,
+                text: action.output,
+                color: action.output,
+                colorFormat: action.colorFormat ?? .hex
+              )
+            case .text:
+              _ = await Services.shared.clipRecordStorageService.addText(
+                source: source,
+                text: action.output
+              )
+            case .image, .files, .video, .richText, .link:
+              break
+            }
             Services.shared.pasteService.pasteText(action.output, from: clipRecord)
           }
         }

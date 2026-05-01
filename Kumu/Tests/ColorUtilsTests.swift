@@ -131,7 +131,79 @@ final class ColorUtilsTests: XCTestCase {
       .first { $0.id == "color.rgba" }
 
     XCTAssertEqual(action?.output, "rgba(255, 0, 0, 1)")
+    XCTAssertEqual(action?.outputType, .color)
     XCTAssertEqual(action?.colorFormat, .rgb)
+  }
+
+  func test_clipRecordActionResolver_createsTextActionsForTextRecord() {
+    let record = ClipRecord(type: .text, text: "Hello Kumu")
+
+    let actions = ClipRecordActionResolver.actions(for: record)
+
+    XCTAssertEqual(actions.first { $0.id == "text.uppercase" }?.output, "HELLO KUMU")
+    XCTAssertEqual(actions.first { $0.id == "text.lowercase" }?.output, "hello kumu")
+    XCTAssertEqual(actions.first { $0.id == "text.base64_encode" }?.output, "SGVsbG8gS3VtdQ==")
+    XCTAssertNotNil(actions.first { $0.id == "text.base64_decode" })
+    XCTAssertEqual(actions.first { $0.id == "text.uppercase" }?.outputType, .text)
+  }
+
+  func test_clipRecordActionResolver_keepsNoopTextActions() {
+    let record = ClipRecord(type: .text, text: "HELLO")
+
+    let actions = ClipRecordActionResolver.actions(for: record)
+
+    XCTAssertEqual(actions.first { $0.id == "text.uppercase" }?.output, "HELLO")
+  }
+
+  func test_clipRecordActionResolver_marksInvalidTextActions() {
+    let record = ClipRecord(type: .text, text: "Hello Kumu")
+
+    let action = ClipRecordActionResolver.actions(for: record)
+      .first { $0.id == "text.base64_decode" }
+
+    XCTAssertEqual(action?.isOutputValid, false)
+    XCTAssertEqual(action?.output, "")
+    XCTAssertEqual(action?.outputError, "Invalid Base64 text")
+  }
+
+  func test_clipRecordActionResolver_createsCaseStyleTextActions() {
+    let record = ClipRecord(type: .text, text: "hello Kumu-example_text")
+
+    let actions = ClipRecordActionResolver.actions(for: record)
+
+    XCTAssertEqual(actions.first { $0.id == "text.sentence_case" }?.output, "Hello kumu-example_text")
+    XCTAssertEqual(actions.first { $0.id == "text.camel_case" }?.output, "helloKumuExampleText")
+    XCTAssertEqual(actions.first { $0.id == "text.pascal_case" }?.output, "HelloKumuExampleText")
+    XCTAssertEqual(actions.first { $0.id == "text.snake_case" }?.output, "hello_kumu_example_text")
+    XCTAssertEqual(actions.first { $0.id == "text.kebab_case" }?.output, "hello-kumu-example-text")
+    XCTAssertEqual(actions.first { $0.id == "text.constant_case" }?.output, "HELLO_KUMU_EXAMPLE_TEXT")
+  }
+
+  func test_clipRecordActionResolver_decodesTextActionsWhenValid() {
+    let record = ClipRecord(type: .text, text: "SGVsbG8gS3VtdQ==")
+
+    let action = ClipRecordActionResolver.actions(for: record)
+      .first { $0.id == "text.base64_decode" }
+
+    XCTAssertEqual(action?.isOutputValid, true)
+    XCTAssertEqual(action?.output, "Hello Kumu")
+  }
+
+  func test_clipRecordActionResolver_filtersTextActions() {
+    let record = ClipRecord(type: .text, text: "Hello Kumu")
+
+    let actions = ClipRecordActionResolver.filteredActions(for: record, query: "base64")
+
+    XCTAssertEqual(actions.first?.id, "text.base64_encode")
+  }
+
+  func test_clipRecordActionResolver_encodesURLComponentText() {
+    let record = ClipRecord(type: .text, text: "name=Kumu & mode=debug")
+
+    let action = ClipRecordActionResolver.actions(for: record)
+      .first { $0.id == "text.url_encode" }
+
+    XCTAssertEqual(action?.output, "name%3DKumu%20%26%20mode%3Ddebug")
   }
 
   func test_clipRecordActionResolver_filtersColorActions() {
