@@ -5,6 +5,9 @@ import SwiftUI
 
 @Observable
 final class AppState {
+  static let clipRecordDragFallbackMaxAge: TimeInterval = 10
+  static let clipRecordDragCleanupDelay: Duration = .seconds(11)
+
   // ClipRecord
   var selectedClipRecord: ClipRecord?
   func selectClipRecord(_ record: ClipRecord?) {

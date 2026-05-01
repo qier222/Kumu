@@ -10,7 +10,8 @@ private enum SpaceTabBarMetrics {
   static let slotHitHeight: CGFloat = 36  // slot 命中区域的最小高度
   static let reorderAnimationDuration = 0.12  // Space 重排动画时长
   static let showsDebugSlotOverlay = false  // 是否显示调试用的 slot overlay
-  static let clipRecordDragFallbackMaxAge: TimeInterval = 5  // 应用内拖拽兜底 ID 的有效窗口
+  // 应用内拖拽兜底 ID 的有效窗口
+  static let clipRecordDragFallbackMaxAge = AppState.clipRecordDragFallbackMaxAge
   static let clipRecordDropTypes: [UTType] = [
     ClipRecordInternalDrag.recordType,
     .plainText,

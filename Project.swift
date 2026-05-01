@@ -11,9 +11,17 @@ let project = Project(
       bundleId: "${PRODUCT_BUNDLE_IDENTIFIER}",
       infoPlist: .extendingDefault(
         with: [
-          // Hide the app in the Dock
+          // 隐藏 Dock 图标
           "LSUIElement": true,
-          // Add human-readable copyright information
+          // 声明卡片内部拖拽类型，避免系统 drop 过程中丢失自定义载荷
+          "UTExportedTypeDeclarations": [
+            [
+              "UTTypeConformsTo": ["public.data"],
+              "UTTypeDescription": "Kumu Clip Record ID",
+              "UTTypeIdentifier": "$(PRODUCT_BUNDLE_IDENTIFIER).clip-record-id",
+            ],
+          ],
+          // 版权信息
           "NSHumanReadableCopyright": "Copyright © 2026 0xTangerine Studio. All rights reserved.",
         ]
       ),

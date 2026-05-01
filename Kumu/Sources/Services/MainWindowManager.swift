@@ -395,7 +395,8 @@ final class MainWindowManager {
     clipRecordDragMonitorTimer = nil
     let draggingClipRecordID = appState.draggingClipRecordID
     Task { @MainActor in
-      try? await Task.sleep(for: .milliseconds(800))
+      // drop 可能晚于面板隐藏到达，清理要晚于 Space 兜底窗口。
+      try? await Task.sleep(for: AppState.clipRecordDragCleanupDelay)
       guard appState.draggingClipRecordID == draggingClipRecordID else { return }
       appState.clearDraggingClipRecord()
     }
