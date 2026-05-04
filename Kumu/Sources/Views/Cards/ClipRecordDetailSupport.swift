@@ -176,16 +176,18 @@ enum ClipRecordDetailFooterFormatter {
     ]
   }
 
-  static func imageInfo(for record: ClipRecord) -> [String] {
+  static func imageInfo(for record: ClipRecord) -> [[String]] {
     let format = imageFormat(for: record) ?? L10n.shared["card.title_image"]
     let resolution = resolution(width: record.imageWidth, height: record.imageHeight)
 
     guard let url = ClipRecordDetailImageSource.originalFileURL(for: record) else {
-      return [format, resolution]
+      return [[format, resolution]]
     }
 
-    let sizeText = imageFileSizeText(for: url)
-    return [url.path, sizeText, resolution]
+    return [
+      [format, resolution],
+      [url.path],
+    ]
   }
 
   static func videoInfo(
@@ -232,14 +234,6 @@ enum ClipRecordDetailFooterFormatter {
       ?? L10n.shared["card.detail.format"]
 
     return rawColor.isEmpty ? [format] : [format, rawColor]
-  }
-
-  private static func imageFileSizeText(for url: URL) -> String {
-    if let bytes = try? FileUtils.fileSizeBytes(at: url) {
-      return DataSizeUtils.formatBytesToReadableSize(bytes)
-    }
-
-    return L10n.shared["card.detail.unknown"]
   }
 
   private static func resolution(width: Int?, height: Int?) -> String {

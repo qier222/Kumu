@@ -12,6 +12,7 @@ struct ClipRecordDetailSpaceMenu: View {
 
   let clipRecord: ClipRecord
   @State private var menuAnchorView: NSView?
+  @State private var isHovered = false
 
   var body: some View {
     Button(action: showMenu) {
@@ -29,12 +30,15 @@ struct ClipRecordDetailSpaceMenu: View {
           .foregroundStyle(.tertiary)
       }
       .foregroundStyle(.primary)
-      .padding(.leading, 2)
-      .padding(.trailing, 1)
+      .padding(.horizontal, 8)
       .padding(.vertical, 4)
-      .frame(maxWidth: 180, alignment: .trailing)
+      .background {
+        Capsule()
+          .fill(isHovered ? Color.secondary.opacity(0.12) : Color.clear)
+      }
     }
     .buttonStyle(.plain)
+    .onHover { isHovered = $0 }
     .background {
       ClipRecordDetailSpaceMenuAnchorView { view in
         menuAnchorView = view

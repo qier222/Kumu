@@ -82,7 +82,7 @@ private struct ClipRecordImageDetailPopoverView: View {
   var body: some View {
     ClipRecordDetailPopoverLayout(
       clipRecord: clipRecord,
-      footerItems: ClipRecordDetailFooterFormatter.imageInfo(for: clipRecord),
+      footerRows: ClipRecordDetailFooterFormatter.imageInfo(for: clipRecord),
       action: ClipRecordDetailAction.make(for: clipRecord)
     ) {
       ClipRecordDetailImageContent(clipRecord: clipRecord)

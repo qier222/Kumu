@@ -14,7 +14,7 @@ struct ClipRecordDetailPopoverLayout<Content: View>: View {
   @Environment(AppState.self) private var appState
 
   private let clipRecord: ClipRecord
-  private let footerItems: [String]
+  private let footerRows: [[String]]
   private let action: ClipRecordDetailAction?
   private let content: Content
 
@@ -25,7 +25,19 @@ struct ClipRecordDetailPopoverLayout<Content: View>: View {
     @ViewBuilder content: () -> Content
   ) {
     self.clipRecord = clipRecord
-    self.footerItems = footerItems
+    self.footerRows = [footerItems]
+    self.action = action
+    self.content = content()
+  }
+
+  init(
+    clipRecord: ClipRecord,
+    footerRows: [[String]],
+    action: ClipRecordDetailAction? = nil,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.clipRecord = clipRecord
+    self.footerRows = footerRows
     self.action = action
     self.content = content()
   }
@@ -45,7 +57,7 @@ struct ClipRecordDetailPopoverLayout<Content: View>: View {
         .padding(.horizontal, ClipRecordDetailMetrics.chromePadding)
         .padding(.top, 2)
 
-      ClipRecordDetailFooter(items: footerItems, action: action)
+      ClipRecordDetailFooter(rows: footerRows, action: action)
     }
     .frame(width: ClipRecordDetailMetrics.width, height: ClipRecordDetailMetrics.height)
     .background(.regularMaterial)
@@ -77,12 +89,12 @@ private struct ClipRecordDetailHeader: View {
 }
 
 private struct ClipRecordDetailFooter: View {
-  let items: [String]
+  let rows: [[String]]
   let action: ClipRecordDetailAction?
 
   var body: some View {
     HStack(alignment: .bottom, spacing: 12) {
-      ClipRecordDetailFooterInfoView(items: items)
+      ClipRecordDetailFooterInfoView(rows: rows)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let action {
@@ -199,10 +211,10 @@ private struct ClipRecordDetailActionButton: View {
       action.perform()
     } label: {
       Text(action.title)
-        .font(.system(size: 11, weight: .semibold))
+        .font(.system(size: 10, weight: .semibold))
         .lineLimit(1)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .foregroundStyle(.primary)
         .background(isHovered ? Color.secondary.opacity(0.12) : Color.clear)
         .clipShape(Capsule())
@@ -217,7 +229,7 @@ private struct ClipRecordDetailActionButton: View {
 }
 
 private struct ClipRecordDetailFooterInfoView: View {
-  let items: [String]
+  let rows: [[String]]
 
   var body: some View {
     Text(attributedText)
@@ -225,12 +237,25 @@ private struct ClipRecordDetailFooterInfoView: View {
       .textSelection(.enabled)
       .lineLimit(nil)
       .fixedSize(horizontal: false, vertical: true)
+      .multilineTextAlignment(.leading)
   }
 
   private var attributedText: AttributedString {
     var result = AttributedString()
 
-    for item in items.filter({ !$0.isEmpty }).enumerated() {
+    for row in rows.map({ $0.filter { !$0.isEmpty } }).filter({ !$0.isEmpty }).enumerated() {
+      if row.offset > 0 {
+        result.append(AttributedString("\n"))
+      }
+
+      append(row: row.element, to: &result)
+    }
+
+    return result
+  }
+
+  private func append(row: [String], to result: inout AttributedString) {
+    for item in row.enumerated() {
       if item.offset > 0 {
         var separator = AttributedString("  •  ")
         separator.foregroundColor = Color.secondary.opacity(0.55)
@@ -241,7 +266,5 @@ private struct ClipRecordDetailFooterInfoView: View {
       itemText.foregroundColor = Color.secondary
       result.append(itemText)
     }
-
-    return result
   }
 }
