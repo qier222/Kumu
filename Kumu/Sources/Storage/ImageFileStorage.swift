@@ -1,9 +1,11 @@
 import AppKit
 import ImageIO
+import Logging
 import UniformTypeIdentifiers
 
 struct ImageFileStorage {
   static let shared = ImageFileStorage()
+  private let logger = Logger(label: "kumu.image-file-storage")
 
   private let storageDir: URL = {
     let folder = Constants.appSupportURL.appendingPathComponent("PasteboardImages")
@@ -17,8 +19,14 @@ struct ImageFileStorage {
 
     do {
       try data.write(to: url, options: .atomic)
+      logger.info(
+        "🖼️ 原始图片数据已保存: recordID=\(id.uuidString), path=\(url.path), bytes=\(data.count), format=\(fileExtension)"
+      )
       return url.path
     } catch {
+      logger.error(
+        "❌ 原始图片数据保存失败: recordID=\(id.uuidString), path=\(url.path), bytes=\(data.count), error=\(error)"
+      )
       return nil
     }
   }
@@ -29,10 +37,22 @@ struct ImageFileStorage {
       let bitmap = NSBitmapImageRep(data: tiffData),
       let pngData = bitmap.representation(using: .png, properties: [:])
     else {
+      logger.error("❌ 图片 PNG 回退编码失败: recordID=\(id.uuidString)")
       return nil
     }
-    try? pngData.write(to: url)
-    return url.path
+
+    do {
+      try pngData.write(to: url, options: .atomic)
+      logger.warning(
+        "⚠️ 使用 PNG 重绘副本保存图片: recordID=\(id.uuidString), path=\(url.path), bytes=\(pngData.count)"
+      )
+      return url.path
+    } catch {
+      logger.error(
+        "❌ 图片 PNG 回退保存失败: recordID=\(id.uuidString), path=\(url.path), bytes=\(pngData.count), error=\(error)"
+      )
+      return nil
+    }
   }
 
   func loadImage(path: String) -> NSImage? {

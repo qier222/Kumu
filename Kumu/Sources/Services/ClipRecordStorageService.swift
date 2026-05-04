@@ -8,6 +8,7 @@ actor ClipRecordStorageService {
     let id: UUID
     let path: String
     let isDirectory: Bool
+    let securityScopedBookmarkData: Data?
   }
 
   private let modelContainer: ModelContainer
@@ -76,6 +77,10 @@ actor ClipRecordStorageService {
 
   func addImage(source: ClipRecordSource, imageInput: ImageInput) async -> UUID? {
     var image: NSImage
+    var imageFileAccess: ClipRecordFileAccess.ScopedURL?
+    var imageSecurityScopedBookmarkData: Data?
+    defer { imageFileAccess?.stopAccessing() }
+
     switch imageInput {
     case .imageData(let imageData):
       guard let imageFromData = NSImage(data: imageData) else {
@@ -84,8 +89,22 @@ actor ClipRecordStorageService {
       }
       image = imageFromData
     case .filePath(let imageFilePath):
-      guard let imageFromFilePath = NSImage(contentsOfFile: imageFilePath) else {
-        logger.error("❌ 无法从文件路径获取图片: \(imageFilePath)")
+      let imageURL = FileUtils.normalizedFileURL(fromPath: imageFilePath)
+      imageSecurityScopedBookmarkData = ClipRecordFileAccess.makeBookmarkData(
+        for: imageURL,
+        purpose: "save-image-record"
+      )
+      imageFileAccess = ClipRecordFileAccess.scopedURL(
+        path: imageURL.path,
+        bookmarkData: imageSecurityScopedBookmarkData,
+        purpose: "save-image-record"
+      )
+
+      guard let imageFromFilePath = NSImage(contentsOfFile: imageFileAccess?.url.path ?? imageURL.path)
+      else {
+        logger.error(
+          "❌ 无法从文件路径获取图片: \(imageURL.path), hasBookmark=\(imageSecurityScopedBookmarkData != nil), usedBookmark=\(imageFileAccess?.usedBookmark ?? false), securityScoped=\(imageFileAccess?.isAccessingSecurityScopedResource ?? false)"
+        )
         return nil
       }
       image = imageFromFilePath
@@ -93,8 +112,15 @@ actor ClipRecordStorageService {
 
     let id = UUID()
     let imageFormat = imageInput.imageFormat
-    let imageThumbnail =
-      generateThumbnailData(from: imageInput) ?? generateThumbnailData(from: image)
+    let imageThumbnail: Data?
+    switch imageInput {
+    case .imageData:
+      imageThumbnail = generateThumbnailData(from: imageInput) ?? generateThumbnailData(from: image)
+    case .filePath:
+      imageThumbnail =
+        imageFileAccess.flatMap { generateThumbnailData(from: $0.url) }
+        ?? generateThumbnailData(from: image)
+    }
 
     let imageFilePath: String?
     switch imageInput {
@@ -103,9 +129,11 @@ actor ClipRecordStorageService {
         ImageFileStorage.shared.saveImageData(imageData, id: id, imageFormat: imageFormat)
         ?? ImageFileStorage.shared.saveImage(image, id: id)
     case .filePath(let sourceFilePath):
-      imageFilePath = sourceFilePath
+      imageFilePath = imageFileAccess?.url.path ?? FileUtils.normalizedFileURL(fromPath: sourceFilePath).path
     }
-    logger.info("🖼️ 图片文件路径: \(imageFilePath ?? "nil")")
+    logger.info(
+      "🖼️ 图片文件路径: \(imageFilePath ?? "nil"), hasBookmark=\(imageSecurityScopedBookmarkData != nil)"
+    )
 
     let record = ClipRecord(
       id: id,
@@ -117,6 +145,7 @@ actor ClipRecordStorageService {
       imageWidth: Int(image.size.width),
       imageFilePath: imageFilePath,
       imageFormat: imageFormat,
+      imageSecurityScopedBookmarkData: imageSecurityScopedBookmarkData,
     )
 
     do {
@@ -134,7 +163,12 @@ actor ClipRecordStorageService {
 
   func addFiles(source: ClipRecordSource, files: [URL]) async -> UUID? {
     let fileRecords = files.map { file in
-      let normalized = FileUtils.normalizedFileURL(fromPath: file.path()).path
+      let normalizedURL = FileUtils.normalizedFileURL(fromPath: file.path())
+      let normalized = normalizedURL.path
+      let bookmarkData = ClipRecordFileAccess.makeBookmarkData(
+        for: normalizedURL,
+        purpose: "save-file-record"
+      )
 
       let isDir: Bool
       do {
@@ -151,7 +185,8 @@ actor ClipRecordStorageService {
         path: normalized,
         size: 0,
         createdAt: .now,
-        isDirectory: isDir
+        isDirectory: isDir,
+        securityScopedBookmarkData: bookmarkData
       )
     }
 
@@ -184,7 +219,12 @@ actor ClipRecordStorageService {
     }
 
     let inputs = fileRecords.map {
-      FileMetadataInput(id: $0.id, path: $0.path, isDirectory: $0.isDirectory)
+      FileMetadataInput(
+        id: $0.id,
+        path: $0.path,
+        isDirectory: $0.isDirectory,
+        securityScopedBookmarkData: $0.securityScopedBookmarkData
+      )
     }
     updateFileSize(recordId: record.id, files: inputs)
     updateVideoThumbnails(recordId: record.id, files: inputs)
@@ -361,7 +401,14 @@ actor ClipRecordStorageService {
       let results: [(UUID, Int64)] = await withTaskGroup(of: (UUID, Int64).self) { group in
         for file in files {
           group.addTask {
-            let url = FileUtils.normalizedFileURL(fromPath: file.path)
+            let access = ClipRecordFileAccess.scopedURL(
+              path: file.path,
+              bookmarkData: file.securityScopedBookmarkData,
+              purpose: "file-size"
+            )
+            defer { access.stopAccessing() }
+
+            let url = access.url
             var isDirectory: ObjCBool = false
             let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
 
@@ -396,14 +443,28 @@ actor ClipRecordStorageService {
       return
     }
 
-    let videoURL = FileUtils.normalizedFileURL(fromPath: file.path)
+    let videoAccess = ClipRecordFileAccess.scopedURL(
+      path: file.path,
+      bookmarkData: file.securityScopedBookmarkData,
+      purpose: "video-thumbnail-type-check"
+    )
+    let videoURL = videoAccess.url
     guard VideoThumbnailGenerator.canGenerateThumbnail(for: videoURL) else {
+      videoAccess.stopAccessing()
       return
     }
+    videoAccess.stopAccessing()
 
     Task.detached(priority: .utility) { [weak self] in
       guard let self = self else { return }
-      let url = FileUtils.normalizedFileURL(fromPath: file.path)
+      let access = ClipRecordFileAccess.scopedURL(
+        path: file.path,
+        bookmarkData: file.securityScopedBookmarkData,
+        purpose: "video-thumbnail"
+      )
+      defer { access.stopAccessing() }
+
+      let url = access.url
       guard FileUtils.fileExists(at: url) else {
         await self.applyVideoThumbnail(recordId: recordId, fileID: file.id, thumbnail: nil)
         return
@@ -516,13 +577,16 @@ actor ClipRecordStorageService {
       }
       return generateThumbnailData(from: source)
     case .filePath(let imageFilePath):
-      let imageURL = URL(fileURLWithPath: imageFilePath)
-      guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil) else {
-        logger.error("❌ 图片文件无法创建 ImageIO 数据源: \(imageFilePath)")
-        return nil
-      }
-      return generateThumbnailData(from: source)
+      return generateThumbnailData(from: FileUtils.normalizedFileURL(fromPath: imageFilePath))
     }
+  }
+
+  private func generateThumbnailData(from imageURL: URL) -> Data? {
+    guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil) else {
+      logger.error("❌ 图片文件无法创建 ImageIO 数据源: \(imageURL.path)")
+      return nil
+    }
+    return generateThumbnailData(from: source)
   }
 
   private func generateThumbnailData(from source: CGImageSource) -> Data? {

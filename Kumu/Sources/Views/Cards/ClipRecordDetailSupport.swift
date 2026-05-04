@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreMedia
+import Logging
 
 // MARK: - 展示数据
 
@@ -255,12 +256,14 @@ enum ClipRecordDetailFooterFormatter {
 struct ClipRecordDetailVideoFileSnapshot: Equatable, Sendable {
   let id: UUID
   let path: String
+  let securityScopedBookmarkData: Data?
   let size: Int64
   let duration: TimeInterval?
 
   init(file: FileRecord) {
     id = file.id
     path = file.path
+    securityScopedBookmarkData = file.securityScopedBookmarkData
     size = file.size
     duration = file.videoDuration
   }
@@ -277,7 +280,14 @@ struct ClipRecordDetailVideoMetadata: Sendable {
 
 enum ClipRecordDetailVideoMetadataLoader {
   static func load(snapshot: ClipRecordDetailVideoFileSnapshot) async -> ClipRecordDetailVideoMetadata {
-    let url = FileUtils.normalizedFileURL(fromPath: snapshot.path)
+    let access = ClipRecordFileAccess.scopedURL(
+      path: snapshot.path,
+      bookmarkData: snapshot.securityScopedBookmarkData,
+      purpose: "video-detail-metadata"
+    )
+    defer { access.stopAccessing() }
+
+    let url = access.url
     let asset = AVURLAsset(url: url)
     let tracks = (try? await asset.loadTracks(withMediaType: .video)) ?? []
     let track = tracks.first
@@ -439,19 +449,46 @@ enum ClipRecordDetailImageSource {
 }
 
 enum ClipRecordDetailImageLoader {
+  private static let logger = Logger(label: "kumu.clip-record-detail-image-loader")
+
   static func fullResolutionImage(for record: ClipRecord) -> NSImage? {
-    if let imageFilePath = record.imageFilePath,
-      let image = NSImage(contentsOfFile: imageFilePath)
-    {
-      return image
+    guard let imageFilePath = record.imageFilePath, !imageFilePath.isEmpty else {
+      logger.error("❌ 图片详情缺少原图路径: recordID=\(record.id.uuidString)")
+      return nil
     }
 
-    // 老数据可能没有原图路径，只能退回已有数据。
-    if let imageThumbnail = record.imageThumbnail {
-      return NSImage(data: imageThumbnail)
+    let access = ClipRecordFileAccess.scopedURL(
+      path: imageFilePath,
+      bookmarkData: record.imageSecurityScopedBookmarkData,
+      purpose: "image-detail-original"
+    )
+    defer { access.stopAccessing() }
+
+    let url = access.url
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+      !isDirectory.boolValue
+    else {
+      logger.error(
+        "❌ 图片详情原图文件不存在或不是普通文件: recordID=\(record.id.uuidString), path=\(url.path), hasBookmark=\(record.imageSecurityScopedBookmarkData != nil), usedBookmark=\(access.usedBookmark), securityScoped=\(access.isAccessingSecurityScopedResource)"
+      )
+      return nil
     }
 
-    return nil
+    guard let image = NSImage(contentsOfFile: url.path) else {
+      logger.error(
+        "❌ 图片详情原图解码失败: recordID=\(record.id.uuidString), path=\(url.path), hasBookmark=\(record.imageSecurityScopedBookmarkData != nil), usedBookmark=\(access.usedBookmark), securityScoped=\(access.isAccessingSecurityScopedResource)"
+      )
+      return nil
+    }
+
+    let sizeText =
+      (try? FileUtils.fileSizeBytes(at: url)).map(DataSizeUtils.formatBytesToReadableSize)
+      ?? "unknown"
+    logger.debug(
+      "🖼️ 图片详情原图读取成功: recordID=\(record.id.uuidString), path=\(url.path), fileSize=\(sizeText), imageSize=\(Int(image.size.width))x\(Int(image.size.height)), hasBookmark=\(record.imageSecurityScopedBookmarkData != nil), usedBookmark=\(access.usedBookmark), securityScoped=\(access.isAccessingSecurityScopedResource)"
+    )
+    return image
   }
 }
 

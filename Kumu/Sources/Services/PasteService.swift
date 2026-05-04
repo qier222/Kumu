@@ -110,8 +110,8 @@ final class PasteService {
       }
       didCopy = writeTextToPasteboard(text)
     case .image:
-      if let filePath = record.imageFilePath {
-        didCopy = writeImageToPasteboard(filePath)
+      if record.imageFilePath != nil {
+        didCopy = writeImageToPasteboard(record)
       } else {
         logger.error("❌ 找不到图片数据，无法粘贴")
         return false
@@ -158,12 +158,26 @@ final class PasteService {
   }
 
   // 粘贴图片内容到当前活跃的应用
-  private func writeImageToPasteboard(_ filePath: String) -> Bool {
+  private func writeImageToPasteboard(_ record: ClipRecord) -> Bool {
     logger.info("🖼️ 开始粘贴图片内容...")
 
-    let image = NSImage(contentsOfFile: filePath)
+    guard let filePath = record.imageFilePath else {
+      logger.error("❌ 找不到图片路径，无法粘贴")
+      return false
+    }
+
+    let access = ClipRecordFileAccess.scopedURL(
+      path: filePath,
+      bookmarkData: record.imageSecurityScopedBookmarkData,
+      purpose: "image-paste"
+    )
+    defer { access.stopAccessing() }
+
+    let image = NSImage(contentsOfFile: access.url.path)
     guard let image = image else {
-      logger.error("❌ 无法从文件路径获取图片: \(filePath)")
+      logger.error(
+        "❌ 无法从文件路径获取图片: \(access.url.path), recordID=\(record.id.uuidString), hasBookmark=\(record.imageSecurityScopedBookmarkData != nil), usedBookmark=\(access.usedBookmark), securityScoped=\(access.isAccessingSecurityScopedResource)"
+      )
       // TODO: 要给用户提示文件无法读取了
       return false
     }

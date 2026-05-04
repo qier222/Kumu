@@ -232,7 +232,10 @@ struct ClipRecordDetailImageContent: View {
           .scaledToFit()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        ClipRecordDetailPlaceholder(systemImage: "photo", title: l10n["card.detail.no_content"])
+        ClipRecordDetailPlaceholder(
+          systemImage: "exclamationmark.triangle",
+          title: l10n["card.detail.image_file_read_failed"]
+        )
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -248,15 +251,19 @@ struct ClipRecordDetailVideoContent: View {
   let metadata: ClipRecordDetailVideoMetadata?
 
   @State private var thumbnailData: Data?
+  @State private var fileAccess: ClipRecordFileAccess.ScopedURL
 
   init(file: FileRecord, metadata: ClipRecordDetailVideoMetadata?) {
     self.file = file
     self.metadata = metadata
     _thumbnailData = State(initialValue: file.videoThumbnail)
+    _fileAccess = State(
+      initialValue: ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
+    )
   }
 
   private var fileURL: URL {
-    FileUtils.normalizedFileURL(fromPath: file.path)
+    fileAccess.url
   }
 
   var body: some View {
@@ -276,6 +283,11 @@ struct ClipRecordDetailVideoContent: View {
         }
         .buttonStyle(.plain)
       }
+    }
+    .onChange(of: file.id) {
+      fileAccess.stopAccessing()
+      fileAccess = ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
+      thumbnailData = file.videoThumbnail
     }
     .onReceive(
       NotificationCenter.default.publisher(for: Notifications.VideoThumbnailUpdated.name)

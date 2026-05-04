@@ -20,7 +20,13 @@ enum ClipRecordDragItemProvider {
       return hasRichText || hasPlainText
     case .image:
       if let filePath = record.imageFilePath {
-        return FileManager.default.fileExists(atPath: filePath)
+        let access = ClipRecordFileAccess.scopedURL(
+          path: filePath,
+          bookmarkData: record.imageSecurityScopedBookmarkData,
+          purpose: "image-drag-availability"
+        )
+        defer { access.stopAccessing() }
+        return FileManager.default.fileExists(atPath: access.url.path)
       }
       return record.imageThumbnail != nil
     case .files, .video:
@@ -108,10 +114,17 @@ enum ClipRecordDragItemProvider {
   }
 
   private static func makeImageProvider(for record: ClipRecord) -> NSItemProvider? {
-    if let filePath = record.imageFilePath,
-      let image = NSImage(contentsOfFile: filePath)
-    {
-      return NSItemProvider(object: image)
+    if let filePath = record.imageFilePath {
+      let access = ClipRecordFileAccess.scopedURL(
+        path: filePath,
+        bookmarkData: record.imageSecurityScopedBookmarkData,
+        purpose: "image-drag"
+      )
+      defer { access.stopAccessing() }
+
+      if let image = NSImage(contentsOfFile: access.url.path) {
+        return NSItemProvider(object: image)
+      }
     }
 
     if let thumbnail = record.imageThumbnail,

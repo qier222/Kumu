@@ -28,6 +28,7 @@ final class ClipRecord {
   var imageWidth: Int?
   var imageFilePath: String?
   var imageFormat: ImageFormat?
+  @Attribute(.externalStorage) var imageSecurityScopedBookmarkData: Data?
 
   // File card
   @Relationship(deleteRule: .cascade) var files: [FileRecord]?
@@ -63,6 +64,7 @@ final class ClipRecord {
     imageWidth: Int? = nil,
     imageFilePath: String? = nil,
     imageFormat: ImageFormat? = nil,
+    imageSecurityScopedBookmarkData: Data? = nil,
     files: [FileRecord]? = nil,
     richText: String? = nil,
     richTextFormat: RichTextFormat? = nil,
@@ -82,6 +84,7 @@ final class ClipRecord {
     self.imageWidth = imageWidth
     self.imageFilePath = imageFilePath
     self.imageFormat = imageFormat
+    self.imageSecurityScopedBookmarkData = imageSecurityScopedBookmarkData
     self.files = files
     self.richText = richText
     self.richTextFormat = richTextFormat

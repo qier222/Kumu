@@ -97,6 +97,12 @@ extension DatabaseWindow {
     if let format = record.imageFormat {
       items.append(.init(key: "imageFormat", value: format.rawValue))
     }
+    items.append(
+      .init(
+        key: "imageSecurityScopedBookmarkData",
+        value: record.imageSecurityScopedBookmarkData.map { "<Data \($0.count) bytes>" } ?? "-"
+      )
+    )
     if let thumb = record.imageThumbnail {
       items.append(.init(key: "imageThumbnail", value: "<Data \(thumb.count) bytes>"))
     }
@@ -155,6 +161,12 @@ extension DatabaseWindow {
     var items: [KeyValueItem] = []
     items.append(.init(key: "id", value: describe(file.id)))
     items.append(.init(key: "path", value: file.path))
+    items.append(
+      .init(
+        key: "securityScopedBookmarkData",
+        value: file.securityScopedBookmarkData.map { "<Data \($0.count) bytes>" } ?? "-"
+      )
+    )
     items.append(.init(key: "size", value: DataSizeUtils.formatBytesToReadableSize(file.size)))
     items.append(.init(key: "size.bytes", value: String(file.size)))
     items.append(.init(key: "createdAt", value: format(date: file.createdAt)))

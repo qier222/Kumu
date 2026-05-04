@@ -8,6 +8,7 @@ final class FileRecord {
   var size: Int64
   var createdAt: Date
   var isDirectory: Bool
+  @Attribute(.externalStorage) var securityScopedBookmarkData: Data?
   @Attribute(.externalStorage) var videoThumbnail: Data?
   var videoDuration: TimeInterval?
 
@@ -17,6 +18,7 @@ final class FileRecord {
     size: Int64 = 0,
     createdAt: Date = .now,
     isDirectory: Bool = false,
+    securityScopedBookmarkData: Data? = nil,
     videoThumbnail: Data? = nil,
     videoDuration: TimeInterval? = nil
   ) {
@@ -25,6 +27,7 @@ final class FileRecord {
     self.size = size
     self.createdAt = createdAt
     self.isDirectory = isDirectory
+    self.securityScopedBookmarkData = securityScopedBookmarkData
     self.videoThumbnail = videoThumbnail
     self.videoDuration = videoDuration
   }
