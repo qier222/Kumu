@@ -240,6 +240,7 @@ final class MainWindowManager {
     if hidesActionsPopover {
       Services.shared.actionsPanelManager.hide()
     }
+    appState.hideDetailPopover()
 
     let mainWindowHiddenMessage = Notifications.MainWindowHidden()
     NotificationCenter.default.post(mainWindowHiddenMessage, subject: nil)

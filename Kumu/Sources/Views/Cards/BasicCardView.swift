@@ -123,6 +123,14 @@ struct BasicCardView<Content: View>: View {
       )
       .environment(appState)
     }
+    .popover(
+      isPresented: detailPopoverBinding,
+      attachmentAnchor: .rect(.bounds),
+      arrowEdge: .top
+    ) {
+      ClipRecordDetailPopoverView(clipRecord: clipRecord)
+        .environment(appState)
+    }
   }
 
   private var actionsPopoverBinding: Binding<Bool> {
@@ -135,6 +143,21 @@ struct BasicCardView<Content: View>: View {
           appState.showActionsPopover(for: clipRecord)
         } else if appState.actionsPopoverClipRecordID == clipRecord.id {
           appState.hideActionsPopover()
+        }
+      }
+    )
+  }
+
+  private var detailPopoverBinding: Binding<Bool> {
+    Binding(
+      get: {
+        appState.detailPopoverClipRecordID == clipRecord.id
+      },
+      set: { isPresented in
+        if isPresented {
+          appState.showDetailPopover(for: clipRecord)
+        } else if appState.detailPopoverClipRecordID == clipRecord.id {
+          appState.hideDetailPopover()
         }
       }
     )

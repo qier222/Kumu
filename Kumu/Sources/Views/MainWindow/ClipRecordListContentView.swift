@@ -51,7 +51,7 @@ private struct ContentView: View {
 
     let spaceId = selectedClipSpace.id
 
-    // Query records by search query
+    // 按搜索词查询记录
     if !searchQuery.isEmpty {
       if selectedClipSpace.id == historyClipSpace.id {
         _records = Query(
@@ -73,7 +73,7 @@ private struct ContentView: View {
       return
     }
 
-    // Query records by space id
+    // 按空间查询记录
     if selectedClipSpace.id != historyClipSpace.id {
       _records = Query(
         filter: #Predicate<ClipRecord> { record in
@@ -87,7 +87,7 @@ private struct ContentView: View {
       )
     }
 
-    // Query history records
+    // 查询历史记录
     else {
       if searchQuery.isEmpty {
         _records = Query(
@@ -120,7 +120,7 @@ private struct ContentView: View {
       selectedClipRecord.map { ClipRecordActionResolver.hasActions(for: $0) } ?? false
     let content = ScrollViewReader { proxy in
       VStack(spacing: 0) {
-        // Top safe area
+        // 顶部安全区
         HStack {}.frame(width: 1, height: 48)
           .id(ScrollAnchor.top)
 
@@ -203,6 +203,7 @@ private struct ContentView: View {
       .onShortcut("ArrowUp") {
         selectPreviousLineClipRecord(proxy: proxy, isHorizontal: isHorizontal)
       }
+      .onShortcut("Space") { toggleDetailForSelectedClipRecord() }
       .onShortcut("Enter") { pasteSelectedClipRecord() }
       .onShortcut("Delete") {
         guard let selectedClipRecord = appState.selectedClipRecord else { return }
@@ -222,7 +223,12 @@ private struct ContentView: View {
     }
   }
 
-  private func scrollToTop(_ proxy: ScrollViewProxy) {
+  private func scrollToTop(_ proxy: ScrollViewProxy, animated: Bool = true) {
+    guard animated else {
+      scrollToTopNoAnimation(proxy)
+      return
+    }
+
     withAnimation(.easeInOut(duration: 0.3)) {
       proxy.scrollTo(ScrollAnchor.top, anchor: .top)
     }
@@ -232,7 +238,12 @@ private struct ContentView: View {
     proxy.scrollTo(ScrollAnchor.top, anchor: .top)
   }
 
-  private func scrollToBottom(_ proxy: ScrollViewProxy) {
+  private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
+    guard animated else {
+      proxy.scrollTo(ScrollAnchor.bottom, anchor: .bottom)
+      return
+    }
+
     withAnimation(.easeInOut(duration: 0.3)) {
       proxy.scrollTo(ScrollAnchor.bottom, anchor: .bottom)
     }
@@ -243,14 +254,16 @@ private struct ContentView: View {
     let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let previousIndex = currentIndex - 1
+    let animated = shouldAnimateNavigationMovement
     if previousIndex < 0 {
-      scrollToTop(proxy)
+      scrollToTop(proxy, animated: animated)
       return
     }
     let previousClipRecord = records[previousIndex]
-    appState.selectClipRecord(previousClipRecord)
+    selectClipRecordForNavigation(previousClipRecord)
     handleCrossRowScrollIfNeeded(
-      from: currentIndex, to: previousIndex, proxy: proxy, isHorizontal: isHorizontal)
+      from: currentIndex, to: previousIndex, proxy: proxy, isHorizontal: isHorizontal,
+      animated: animated)
   }
 
   private func selectNextClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) -> Bool {
@@ -258,14 +271,16 @@ private struct ContentView: View {
     let records = displayedRecords
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let nextIndex = currentIndex + 1
+    let animated = shouldAnimateNavigationMovement
     if nextIndex >= records.count {
-      scrollToBottom(proxy)
+      scrollToBottom(proxy, animated: animated)
       return false
     }
     let nextClipRecord = records[nextIndex]
-    appState.selectClipRecord(nextClipRecord)
+    selectClipRecordForNavigation(nextClipRecord)
     handleCrossRowScrollIfNeeded(
-      from: currentIndex, to: nextIndex, proxy: proxy, isHorizontal: isHorizontal)
+      from: currentIndex, to: nextIndex, proxy: proxy, isHorizontal: isHorizontal,
+      animated: animated)
     return true
   }
 
@@ -275,14 +290,16 @@ private struct ContentView: View {
     let currentIndex = records.firstIndex(where: { $0.id == selectedClipRecord.id }) ?? 0
     let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
     let previousIndex = currentIndex - columns
+    let animated = shouldAnimateNavigationMovement
     if previousIndex < 0 {
-      scrollToTop(proxy)
+      scrollToTop(proxy, animated: animated)
       return
     }
     let previousClipRecord = records[previousIndex]
-    appState.selectClipRecord(previousClipRecord)
+    selectClipRecordForNavigation(previousClipRecord)
     // 上一行：首行贴顶，其余保持居中
-    scrollToRecordIfNeeded(targetIndex: previousIndex, proxy: proxy, columns: columns)
+    scrollToRecordIfNeeded(
+      targetIndex: previousIndex, proxy: proxy, columns: columns, animated: animated)
   }
 
   private func selectNextLineClipRecord(proxy: ScrollViewProxy, isHorizontal: Bool) {
@@ -296,10 +313,11 @@ private struct ContentView: View {
     let currentRow = currentIndex / columns
     let lastRow = totalRows - 1
     let penultimateRow = max(lastRow - 1, 0)
+    let animated = shouldAnimateNavigationMovement
 
     // 情况一：已经在最后一行，补齐到底部
     if currentRow >= lastRow {
-      scrollToBottom(proxy)
+      scrollToBottom(proxy, animated: animated)
       return
     }
 
@@ -318,10 +336,11 @@ private struct ContentView: View {
 
     guard records.indices.contains(targetIndex) else { return }
     let nextClipRecord = records[targetIndex]
-    appState.selectClipRecord(nextClipRecord)
+    selectClipRecordForNavigation(nextClipRecord)
     // 跨行滚动：首末行贴边，其余保持居中
     handleCrossRowScrollIfNeeded(
-      from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
+      from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal,
+      animated: animated)
   }
 
   private func pasteSelectedClipRecord() {
@@ -332,6 +351,11 @@ private struct ContentView: View {
   private func openActionsForSelectedClipRecord() {
     guard let selectedClipRecord = appState.selectedClipRecord else { return }
     Services.shared.actionsPanelManager.show(for: selectedClipRecord)
+  }
+
+  private func toggleDetailForSelectedClipRecord() {
+    guard let selectedClipRecord = appState.selectedClipRecord else { return }
+    appState.toggleDetailPopover(for: selectedClipRecord)
   }
 
   private func deleteClipRecord(
@@ -381,10 +405,11 @@ private struct ContentView: View {
       from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
   }
 
-  // MARK: - Cross-row scroll helpers
+  // MARK: - 跨行滚动辅助
 
   private func handleCrossRowScrollIfNeeded(
-    from currentIndex: Int, to targetIndex: Int, proxy: ScrollViewProxy, isHorizontal: Bool
+    from currentIndex: Int, to targetIndex: Int, proxy: ScrollViewProxy, isHorizontal: Bool,
+    animated: Bool = true
   ) {
     guard currentIndex != targetIndex else { return }
     let columns = isHorizontal ? max(MainWindowManager.getHorizontalCardCount(), 1) : 1
@@ -392,41 +417,62 @@ private struct ContentView: View {
     let targetRow = targetIndex / columns
     if currentRow != targetRow {
       logger.debug("🧭 Cross-row navigation detected; scrolling a bit")
-      scrollToRecordIfNeeded(targetIndex: targetIndex, proxy: proxy, columns: columns)
+      scrollToRecordIfNeeded(
+        targetIndex: targetIndex, proxy: proxy, columns: columns, animated: animated)
     }
   }
 
-  private func scrollToRecordIfNeeded(targetIndex: Int, proxy: ScrollViewProxy, columns: Int) {
+  private func scrollToRecordIfNeeded(
+    targetIndex: Int, proxy: ScrollViewProxy, columns: Int, animated: Bool = true
+  ) {
     let records = displayedRecords
     guard records.indices.contains(targetIndex) else { return }
-    if scrollToBoundaryIfNeeded(targetIndex: targetIndex, proxy: proxy, columns: columns) {
+    if scrollToBoundaryIfNeeded(
+      targetIndex: targetIndex, proxy: proxy, columns: columns, animated: animated)
+    {
       return
     }
 
     let targetId = records[targetIndex].id
+    guard animated else {
+      proxy.scrollTo(targetId, anchor: .center)
+      return
+    }
+
     withAnimation(.easeInOut(duration: 0.2)) {
       proxy.scrollTo(targetId, anchor: .center)
     }
   }
 
   private func scrollToBoundaryIfNeeded(
-    targetIndex: Int, proxy: ScrollViewProxy, columns: Int
+    targetIndex: Int, proxy: ScrollViewProxy, columns: Int, animated: Bool = true
   ) -> Bool {
     let records = displayedRecords
     guard records.indices.contains(targetIndex) else { return false }
 
     if targetIndex < columns {
-      scrollToTop(proxy)
+      scrollToTop(proxy, animated: animated)
       return true
     }
 
     let lastRow = (records.count - 1) / columns
     if targetIndex / columns >= lastRow {
-      scrollToBottom(proxy)
+      scrollToBottom(proxy, animated: animated)
       return true
     }
 
     return false
+  }
+
+  private var shouldAnimateNavigationMovement: Bool {
+    !appState.isDetailPopoverPresented
+  }
+
+  private func selectClipRecordForNavigation(_ record: ClipRecord) {
+    appState.selectClipRecord(
+      record,
+      movesDetailPopoverWithoutAnimation: appState.isDetailPopoverPresented
+    )
   }
 }
 

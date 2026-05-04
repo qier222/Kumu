@@ -92,13 +92,16 @@ actor ClipRecordStorageService {
     }
 
     let id = UUID()
+    let imageFormat = imageInput.imageFormat
     let imageThumbnail =
       generateThumbnailData(from: imageInput) ?? generateThumbnailData(from: image)
 
     let imageFilePath: String?
     switch imageInput {
-    case .imageData:
-      imageFilePath = ImageFileStorage.shared.saveImage(image, id: id)
+    case .imageData(let imageData):
+      imageFilePath =
+        ImageFileStorage.shared.saveImageData(imageData, id: id, imageFormat: imageFormat)
+        ?? ImageFileStorage.shared.saveImage(image, id: id)
     case .filePath(let sourceFilePath):
       imageFilePath = sourceFilePath
     }
@@ -113,7 +116,7 @@ actor ClipRecordStorageService {
       imageHeight: Int(image.size.height),
       imageWidth: Int(image.size.width),
       imageFilePath: imageFilePath,
-      imageFormat: imageInput.imageFormat,
+      imageFormat: imageFormat,
     )
 
     do {
@@ -565,8 +568,8 @@ enum ImageInput: Sendable {
 
   var imageFormat: ImageFormat? {
     switch self {
-    case .imageData:
-      return nil
+    case .imageData(let imageData):
+      return ImageFormat(imageData: imageData)
     case .filePath(let imageFilePath):
       return ImageFormat(fileExtension: URL(fileURLWithPath: imageFilePath).pathExtension)
     }

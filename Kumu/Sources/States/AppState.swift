@@ -8,13 +8,34 @@ final class AppState {
   static let clipRecordDragFallbackMaxAge: TimeInterval = 10
   static let clipRecordDragCleanupDelay: Duration = .seconds(11)
 
-  // ClipRecord
+  // 剪贴记录
   var selectedClipRecord: ClipRecord?
-  func selectClipRecord(_ record: ClipRecord?) {
-    selectedClipRecord = record
+  func selectClipRecord(_ record: ClipRecord?, movesDetailPopoverWithoutAnimation: Bool = false) {
+    if movesDetailPopoverWithoutAnimation && detailPopoverClipRecordID != nil {
+      var transaction = Transaction(animation: nil)
+      transaction.disablesAnimations = true
+      withTransaction(transaction) {
+        updateSelectedClipRecord(record)
+      }
+    } else {
+      updateSelectedClipRecord(record)
+    }
   }
 
-  // Dragging
+  private func updateSelectedClipRecord(_ record: ClipRecord?) {
+    selectedClipRecord = record
+
+    guard let record else {
+      hideDetailPopover()
+      return
+    }
+
+    if detailPopoverClipRecordID != nil {
+      detailPopoverClipRecordID = record.id
+    }
+  }
+
+  // 拖拽
   var draggingClipRecordID: UUID?
   var draggingClipRecordStartedAt: Date?
   func beginDraggingClipRecord(id: UUID, startedAt: Date = .now) {
@@ -36,24 +57,46 @@ final class AppState {
     draggingClipRecordStartedAt = nil
   }
 
-  // Actions Popover
+  // 操作弹出层
   var actionsPopoverClipRecordID: UUID?
   func showActionsPopover(for record: ClipRecord) {
     selectedClipRecord = record
+    hideDetailPopover()
     actionsPopoverClipRecordID = record.id
   }
   func hideActionsPopover() {
     actionsPopoverClipRecordID = nil
   }
 
-  // Space
+  // 详情弹出层
+  var detailPopoverClipRecordID: UUID?
+  var isDetailPopoverPresented: Bool {
+    detailPopoverClipRecordID != nil
+  }
+  func showDetailPopover(for record: ClipRecord) {
+    selectedClipRecord = record
+    hideActionsPopover()
+    detailPopoverClipRecordID = record.id
+  }
+  func hideDetailPopover() {
+    detailPopoverClipRecordID = nil
+  }
+  func toggleDetailPopover(for record: ClipRecord) {
+    if detailPopoverClipRecordID != nil {
+      hideDetailPopover()
+    } else {
+      showDetailPopover(for: record)
+    }
+  }
+
+  // 空间
   var selectedClipSpace: ClipSpace = historyClipSpace
   func selectClipSpace(_ space: ClipSpace) {
     selectedClipSpace = space
     exitSearchMode()
   }
 
-  // Search
+  // 搜索
   var searchQuery = ""
   var isSearchExpanded = false
   var selectedPreferenceTab: PreferenceTab = .general

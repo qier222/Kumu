@@ -1,5 +1,7 @@
 import Foundation
+import ImageIO
 import SwiftData
+import UniformTypeIdentifiers
 
 @Model
 final class ClipRecord {
@@ -142,5 +144,17 @@ enum ImageFormat: String, Codable, Sendable {
 
   init?(fileExtension: String) {
     self.init(rawValue: fileExtension.lowercased())
+  }
+
+  init?(imageData: Data) {
+    guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+      let type = CGImageSourceGetType(source),
+      let uniformType = UTType(type as String),
+      let fileExtension = uniformType.preferredFilenameExtension
+    else {
+      return nil
+    }
+
+    self.init(fileExtension: fileExtension)
   }
 }

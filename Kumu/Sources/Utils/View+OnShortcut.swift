@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Keyboard Shortcut System
+// MARK: - 键盘快捷键系统
 
 struct KeyboardShortcutListener: ViewModifier {
   let shortcuts: [KeyboardShortcut]
@@ -17,15 +17,19 @@ struct KeyboardShortcutListener: ViewModifier {
             return event
           }
 
-          // 输入框聚焦时跳过
-          if let responder = NSApp.keyWindow?.firstResponder,
-            responder.conforms(to: NSTextInputClient.self)
-          {
-            return event
-          }
+          let isTextInputFocused =
+            NSApp.keyWindow?.firstResponder?.conforms(to: NSTextInputClient.self) == true
 
           for shortcut in shortcuts {
             if shortcut.matches(event) {
+              if isTextInputFocused
+                && !shortcut.canRunWhenTextInputFocused(
+                  isDetailPopoverPresented: appState.isDetailPopoverPresented
+                )
+              {
+                return event
+              }
+
               shortcut.action()
               return nil  // 拦截事件（防止冒泡）
             }
@@ -41,7 +45,7 @@ struct KeyboardShortcutListener: ViewModifier {
   }
 }
 
-// MARK: - Keyboard Shortcut Model
+// MARK: - 键盘快捷键模型
 
 struct KeyboardShortcut {
   let combo: String
@@ -62,27 +66,62 @@ struct KeyboardShortcut {
     if normalizedKey == "Esc" || normalizedKey == "Escape" {
       if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
       {
-        if first.value == 0x1B { return true }  // ESC
+        if first.value == 0x1B { return true }  // Esc 键
       }
-      // 未匹配到字符，继续尝试 specialKey（例如某些键盘映射）
+      // 未匹配到字符时，继续尝试特殊按键（例如某些键盘映射）
     }
     if normalizedKey == "Return" || normalizedKey == "Enter" {
       if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
       {
-        if first.value == 0x0D || first.value == 0x0A { return true }  // CR 或 LF
+        if first.value == 0x0D || first.value == 0x0A { return true }  // 回车换行
       }
-      // 未匹配到字符，继续尝试 specialKey（例如小键盘 Enter）
+      // 未匹配到字符时，继续尝试特殊按键（例如小键盘 Enter）
+    }
+    if normalizedKey == "Space" || normalizedKey == "Spacebar" {
+      if let scalars = event.charactersIgnoringModifiers?.unicodeScalars, let first = scalars.first
+      {
+        if first.value == 0x20 { return true }  // 空格
+      }
     }
 
     // 再尝试使用 specialKey 匹配，兼容方向键、小键盘 Enter 等
     if let expectedSpecial = Self.specialKeyMap[normalizedKey] {
       if event.specialKey == expectedSpecial { return true }
-      // specialKey 不匹配则继续走字符匹配兜底
+      // 特殊按键不匹配时，继续走字符匹配兜底
     }
 
     // 字符键：使用 charactersIgnoringModifiers，受输入源影响但在多数场景更直观
     guard let chars = event.charactersIgnoringModifiers?.lowercased() else { return false }
     return chars == normalizedKey.lowercased()
+  }
+
+  func canRunWhenTextInputFocused(isDetailPopoverPresented: Bool) -> Bool {
+    guard isDetailPopoverPresented else {
+      return false
+    }
+
+    return isArrowKey || isSpaceKey
+  }
+
+  private var isArrowKey: Bool {
+    switch key.trimmingCharacters(in: .whitespaces) {
+    case "←", "Left", "ArrowLeft",
+      "→", "Right", "ArrowRight",
+      "↑", "Up", "ArrowUp",
+      "↓", "Down", "ArrowDown":
+      return true
+    default:
+      return false
+    }
+  }
+
+  private var isSpaceKey: Bool {
+    switch key.trimmingCharacters(in: .whitespaces) {
+    case "Space", "Spacebar":
+      return true
+    default:
+      return false
+    }
   }
 
   // 将用户可读的按键标识映射到 NSEvent.SpecialKey（使用完全限定名以避免类型解析问题）
@@ -112,7 +151,7 @@ struct KeyboardShortcut {
   ]
 }
 
-// MARK: - View Extension
+// MARK: - View 扩展
 
 extension View {
   func onShortcut(_ combo: String, perform action: @escaping () -> Void) -> some View {
@@ -120,7 +159,7 @@ extension View {
   }
 }
 
-// MARK: - Internal shortcut modifier aggregator
+// MARK: - 内部快捷键聚合
 
 private struct ShortcutModifier: ViewModifier {
   let combo: String
@@ -164,7 +203,7 @@ private struct ShortcutModifier: ViewModifier {
   }
 }
 
-// MARK: - Environment for stacking multiple shortcuts
+// MARK: - 快捷键堆叠环境
 
 private struct ShortcutEnvironmentKey: EnvironmentKey {
   static let defaultValue: [KeyboardShortcut] = []
