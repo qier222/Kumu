@@ -292,6 +292,10 @@ struct ClipRecordDetailVideoContent: View {
       fileAccess = ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
       thumbnailData = file.videoThumbnail
     }
+    .onAppear(perform: retainFileThumbnail)
+    .onChange(of: file.videoThumbnail) {
+      retainFileThumbnail()
+    }
     .onReceive(
       NotificationCenter.default.publisher(for: Notifications.VideoThumbnailUpdated.name)
     ) { notification in
@@ -305,6 +309,12 @@ struct ClipRecordDetailVideoContent: View {
       if let thumbnail = message.thumbnail {
         thumbnailData = thumbnail
       }
+    }
+  }
+
+  private func retainFileThumbnail() {
+    if let thumbnail = file.videoThumbnail {
+      thumbnailData = thumbnail
     }
   }
 }

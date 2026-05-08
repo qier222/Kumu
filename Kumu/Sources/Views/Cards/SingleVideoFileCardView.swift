@@ -40,6 +40,14 @@ struct SingleVideoFileCardView: View {
     return directoryPath == "/" ? "/" : "\(directoryPath)/"
   }
 
+  private var displayedThumbnail: Data? {
+    videoThumbnail ?? file.videoThumbnail
+  }
+
+  private var displayedDuration: TimeInterval? {
+    videoDuration ?? file.videoDuration
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       FilePathTitleView(
@@ -48,10 +56,10 @@ struct SingleVideoFileCardView: View {
         width: UISizes.CardContentWidth
       )
 
-      if let thumbnail = videoThumbnail ?? file.videoThumbnail,
+      if let thumbnail = displayedThumbnail,
         let nsImage = NSImage(data: thumbnail)
       {
-        VideoCoverView(image: nsImage, duration: videoDuration ?? file.videoDuration)
+        VideoCoverView(image: nsImage, duration: displayedDuration)
           .padding(.top, 8)
       } else {
         Image(nsImage: icon)
@@ -64,6 +72,13 @@ struct SingleVideoFileCardView: View {
     .padding(.horizontal, 10)
     .padding(.top, 8)
     .frame(maxWidth: .infinity)
+    .onAppear(perform: retainFileVideoMetadata)
+    .onChange(of: file.videoThumbnail) {
+      retainFileVideoMetadata()
+    }
+    .onChange(of: file.videoDuration) {
+      retainFileVideoMetadata()
+    }
     .onReceive(
       NotificationCenter.default.publisher(for: Notifications.VideoThumbnailUpdated.name)
     ) {
@@ -92,6 +107,15 @@ struct SingleVideoFileCardView: View {
         title: title,
         extraInfo: DataSizeUtils.formatBytesToReadableSize(file.size),
       )
+    }
+  }
+
+  private func retainFileVideoMetadata() {
+    if let thumbnail = file.videoThumbnail {
+      videoThumbnail = thumbnail
+    }
+    if let duration = file.videoDuration {
+      videoDuration = duration
     }
   }
 }

@@ -75,8 +75,8 @@ enum VideoThumbnailGenerator {
       return Result(data: artworkData, duration: duration)
     }
 
-    if let quickLookData = try? await makeQuickLookThumbnailData(for: url) {
-      return Result(data: quickLookData, duration: duration)
+    if let firstFrameData = try? await makeFirstFrameThumbnailData(for: asset) {
+      return Result(data: firstFrameData, duration: duration)
     }
 
     if let ffmpegData = FFmpegToolRunner.makeFrameThumbnailData(
@@ -89,8 +89,8 @@ enum VideoThumbnailGenerator {
       )
     }
 
-    if let firstFrameData = try? await makeFirstFrameThumbnailData(for: asset) {
-      return Result(data: firstFrameData, duration: duration)
+    if let quickLookData = try? await makeQuickLookThumbnailData(for: url) {
+      return Result(data: quickLookData, duration: duration)
     }
 
     return Result(data: nil, duration: duration)
