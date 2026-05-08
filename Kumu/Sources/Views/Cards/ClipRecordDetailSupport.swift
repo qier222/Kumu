@@ -522,6 +522,7 @@ enum ClipRecordDetailImageLoader {
 
 enum ClipRecordDetailWorkspace {
   private static let logger = Logger(label: Constants.loggerLabel("clip-record-detail-workspace"))
+  private static let finderBundleIdentifier = "com.apple.finder"
 
   static func open(_ url: URL) {
     guard NSWorkspace.shared.open(url) else {
@@ -552,7 +553,52 @@ enum ClipRecordDetailWorkspace {
     }
 
     NSWorkspace.shared.activateFileViewerSelecting(existingURLs)
+    requestFinderForeground()
     return true
+  }
+
+  private static func requestFinderForeground() {
+    Task { @MainActor in
+      await Task.yield()
+      activateFinder()
+
+      // Finder 可能会先处理文件选中，再创建或抬起窗口；延迟补一次激活可避免时序竞争。
+      try? await Task.sleep(for: .milliseconds(250))
+      activateFinder()
+    }
+  }
+
+  @MainActor
+  private static func activateFinder() {
+    let activationOptions: NSApplication.ActivationOptions = [
+      .activateAllWindows,
+    ]
+
+    _ = NSRunningApplication
+      .runningApplications(withBundleIdentifier: finderBundleIdentifier)
+      .first?
+      .activate(options: activationOptions)
+
+    guard let finderURL = NSWorkspace.shared.urlForApplication(
+      withBundleIdentifier: finderBundleIdentifier
+    ) else {
+      logger.warning("⚠️ 无法定位 Finder.app")
+      return
+    }
+
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = true
+    NSWorkspace.shared.openApplication(
+      at: finderURL,
+      configuration: configuration
+    ) { application, error in
+      if let error {
+        logger.warning("⚠️ Finder 激活失败: \(error.localizedDescription)")
+        return
+      }
+
+      application?.activate(options: activationOptions)
+    }
   }
 
   @discardableResult
