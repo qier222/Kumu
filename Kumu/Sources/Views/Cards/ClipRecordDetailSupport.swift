@@ -92,28 +92,33 @@ struct ClipRecordDetailAction {
         ClipRecordDetailWorkspace.open(url)
       }
     case .files:
-      let urls = (record.files ?? []).map { FileUtils.normalizedFileURL(fromPath: $0.path) }
-      guard !urls.isEmpty else { return nil }
+      let fileReferences = (record.files ?? []).map { ClipRecordDetailFileReference(file: $0) }
+      guard !fileReferences.isEmpty else { return nil }
       return .init(title: "Reveal in Finder") {
-        ClipRecordDetailWorkspace.reveal(urls)
+        if ClipRecordDetailWorkspace.reveal(fileReferences) {
+          Services.shared.mainWindowManager.hide(animated: false)
+        }
       }
     case .image:
-      guard let url = ClipRecordDetailImageSource.originalFileURL(for: record) else {
+      guard let fileReference = ClipRecordDetailImageSource.originalFileReference(for: record) else {
         return nil
       }
 
       return .init(title: "Reveal in Finder") {
-        ClipRecordDetailWorkspace.reveal([url])
+        if ClipRecordDetailWorkspace.reveal([fileReference]) {
+          Services.shared.mainWindowManager.hide(animated: false)
+        }
       }
     case .video:
       guard let file = record.files?.first else {
         return nil
       }
 
-      let url = FileUtils.normalizedFileURL(fromPath: file.path)
+      let fileReference = ClipRecordDetailFileReference(file: file)
+      let url = fileReference.normalizedURL
       let playerName = ClipRecordDetailWorkspace.defaultAppName(for: url, fallback: "Player")
       return .init(title: "Open in \(playerName)") {
-        ClipRecordDetailWorkspace.open(url)
+        ClipRecordDetailWorkspace.open(fileReference)
       }
     case .text, .richText, .color:
       return nil
@@ -405,6 +410,24 @@ enum ClipRecordDetailVideoMetadataLoader {
 
 // MARK: - 外部资源辅助
 
+struct ClipRecordDetailFileReference {
+  let path: String
+  let securityScopedBookmarkData: Data?
+
+  init(path: String, securityScopedBookmarkData: Data?) {
+    self.path = FileUtils.normalizedFileURL(fromPath: path).path
+    self.securityScopedBookmarkData = securityScopedBookmarkData
+  }
+
+  init(file: FileRecord) {
+    self.init(path: file.path, securityScopedBookmarkData: file.securityScopedBookmarkData)
+  }
+
+  var normalizedURL: URL {
+    FileUtils.normalizedFileURL(fromPath: path)
+  }
+}
+
 enum ClipRecordDetailURLResolver {
   static func webURL(from text: String?) -> URL? {
     guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -422,13 +445,24 @@ enum ClipRecordDetailURLResolver {
 }
 
 enum ClipRecordDetailImageSource {
-  static func originalFileURL(for record: ClipRecord) -> URL? {
+  static func originalFileReference(for record: ClipRecord) -> ClipRecordDetailFileReference? {
     guard let imageFilePath = record.imageFilePath else {
       return nil
     }
 
     let url = FileUtils.normalizedFileURL(fromPath: imageFilePath)
-    return isAppManagedImageURL(url) ? nil : url
+    guard !isAppManagedImageURL(url) else {
+      return nil
+    }
+
+    return ClipRecordDetailFileReference(
+      path: url.path,
+      securityScopedBookmarkData: record.imageSecurityScopedBookmarkData
+    )
+  }
+
+  static func originalFileURL(for record: ClipRecord) -> URL? {
+    originalFileReference(for: record)?.normalizedURL
   }
 
   private static func isAppManagedImageURL(_ url: URL) -> Bool {
@@ -487,12 +521,56 @@ enum ClipRecordDetailImageLoader {
 }
 
 enum ClipRecordDetailWorkspace {
+  private static let logger = Logger(label: Constants.loggerLabel("clip-record-detail-workspace"))
+
   static func open(_ url: URL) {
-    NSWorkspace.shared.open(url)
+    guard NSWorkspace.shared.open(url) else {
+      logger.warning("⚠️ 无法打开外部资源: path=\(url.path)")
+      return
+    }
   }
 
-  static func reveal(_ urls: [URL]) {
-    NSWorkspace.shared.activateFileViewerSelecting(urls)
+  static func open(_ fileReference: ClipRecordDetailFileReference) {
+    let access = ClipRecordFileAccess.scopedURL(
+      path: fileReference.path,
+      bookmarkData: fileReference.securityScopedBookmarkData,
+      purpose: "detail-open"
+    )
+    defer { access.stopAccessing() }
+
+    open(access.url)
+  }
+
+  @discardableResult
+  static func reveal(_ urls: [URL]) -> Bool {
+    let existingURLs = urls.filter { url in
+      FileManager.default.fileExists(atPath: url.path)
+    }
+    guard !existingURLs.isEmpty else {
+      logger.warning("⚠️ Finder 显示失败，文件不存在或不可访问")
+      return false
+    }
+
+    NSWorkspace.shared.activateFileViewerSelecting(existingURLs)
+    return true
+  }
+
+  @discardableResult
+  static func reveal(_ fileReferences: [ClipRecordDetailFileReference]) -> Bool {
+    let accesses = fileReferences.map {
+      ClipRecordFileAccess.scopedURL(
+        path: $0.path,
+        bookmarkData: $0.securityScopedBookmarkData,
+        purpose: "detail-reveal"
+      )
+    }
+    defer {
+      for access in accesses {
+        access.stopAccessing()
+      }
+    }
+
+    return reveal(accesses.map(\.url))
   }
 
   static func defaultAppName(for url: URL, fallback: String = "Default App") -> String {
