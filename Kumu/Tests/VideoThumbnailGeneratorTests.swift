@@ -115,4 +115,45 @@ final class VideoThumbnailGeneratorTests: XCTestCase {
   func testVideoFileMetadataRejectsUnexpectedFieldCount() {
     XCTAssertNil(VideoFileMetadata(encoded: "3723.456"))
   }
+
+  func testVideoThumbnailCacheUsesStoredThumbnailWhenModelHasNotRefreshed() {
+    let fileID = UUID()
+    let cachedThumbnail = Data([1, 2, 3])
+    let file = FileRecord(id: fileID, path: "/tmp/example.webm")
+
+    VideoThumbnailCache.storeThumbnail(cachedThumbnail, for: fileID)
+
+    XCTAssertEqual(VideoThumbnailCache.thumbnail(for: file), cachedThumbnail)
+  }
+
+  func testVideoThumbnailCachePrefersPersistedThumbnail() {
+    let fileID = UUID()
+    let cachedThumbnail = Data([1, 2, 3])
+    let persistedThumbnail = Data([4, 5, 6])
+    let file = FileRecord(
+      id: fileID,
+      path: "/tmp/example.webm",
+      videoThumbnail: persistedThumbnail
+    )
+
+    VideoThumbnailCache.storeThumbnail(cachedThumbnail, for: fileID)
+
+    XCTAssertEqual(VideoThumbnailCache.thumbnail(for: file), persistedThumbnail)
+  }
+
+  func testVideoThumbnailUpdatedNotificationStoresThumbnailInCache() {
+    let fileID = UUID()
+    let notificationThumbnail = Data([7, 8, 9])
+    let message = Notifications.VideoThumbnailUpdated(
+      recordID: UUID(),
+      fileID: fileID,
+      thumbnail: notificationThumbnail,
+      videoMetadata: nil
+    )
+
+    _ = Notifications.VideoThumbnailUpdated.makeNotification(message, object: nil)
+
+    let file = FileRecord(id: fileID, path: "/tmp/example.webm")
+    XCTAssertEqual(VideoThumbnailCache.thumbnail(for: file), notificationThumbnail)
+  }
 }

@@ -259,7 +259,7 @@ struct ClipRecordDetailVideoContent: View {
   init(file: FileRecord, metadata: VideoFileMetadata?) {
     self.file = file
     self.metadata = metadata
-    _thumbnailData = State(initialValue: file.videoThumbnail)
+    _thumbnailData = State(initialValue: VideoThumbnailCache.thumbnail(for: file))
     _fileAccess = State(
       initialValue: ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
     )
@@ -288,7 +288,7 @@ struct ClipRecordDetailVideoContent: View {
     .onChange(of: file.id) {
       fileAccess.stopAccessing()
       fileAccess = ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
-      thumbnailData = file.videoThumbnail
+      thumbnailData = VideoThumbnailCache.thumbnail(for: file)
     }
     .onAppear(perform: retainFileThumbnail)
     .onChange(of: file.videoThumbnail) {
@@ -311,7 +311,7 @@ struct ClipRecordDetailVideoContent: View {
   }
 
   private func retainFileThumbnail() {
-    if let thumbnail = file.videoThumbnail {
+    if let thumbnail = VideoThumbnailCache.thumbnail(for: file) {
       thumbnailData = thumbnail
     }
   }

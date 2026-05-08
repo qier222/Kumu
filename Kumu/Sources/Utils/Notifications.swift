@@ -97,6 +97,9 @@ public enum Notifications {
       if let videoMetadata = message.videoMetadata {
         VideoFileMetadataCache.storeEncodedMetadata(videoMetadata, for: message.fileID)
       }
+      if let thumbnail = message.thumbnail {
+        VideoThumbnailCache.storeThumbnail(thumbnail, for: message.fileID)
+      }
 
       var userInfo: [String: Any] = [
         "recordID": message.recordID,

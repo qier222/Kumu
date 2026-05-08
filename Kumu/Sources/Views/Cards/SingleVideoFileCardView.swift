@@ -31,7 +31,7 @@ struct SingleVideoFileCardView: View {
     self.filename = FileUtils.filename(of: url)
     self.pathPrefix = SingleVideoFileCardView.pathPrefix(for: url)
     self.fileExtension = ext.isEmpty ? nil : ext.uppercased()
-    _videoThumbnail = State(initialValue: file.videoThumbnail)
+    _videoThumbnail = State(initialValue: VideoThumbnailCache.thumbnail(for: file))
     _videoMetadata = State(initialValue: VideoFileMetadataCache.metadata(for: file))
   }
 
@@ -41,7 +41,7 @@ struct SingleVideoFileCardView: View {
   }
 
   private var displayedThumbnail: Data? {
-    videoThumbnail ?? file.videoThumbnail
+    videoThumbnail ?? VideoThumbnailCache.thumbnail(for: file)
   }
 
   private var fileVideoMetadata: VideoFileMetadata? {
@@ -115,7 +115,7 @@ struct SingleVideoFileCardView: View {
   }
 
   private func retainFileVideoMetadata() {
-    if let thumbnail = file.videoThumbnail {
+    if let thumbnail = VideoThumbnailCache.thumbnail(for: file) {
       videoThumbnail = thumbnail
     }
     videoMetadata = fileVideoMetadata
