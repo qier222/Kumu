@@ -31,13 +31,20 @@ struct ClipRecordDetailRichTextContent: View {
   var body: some View {
     switch clipRecord.richTextFormat {
     case .html:
-      ClipRecordDetailHTMLWebView(html: clipRecord.richText ?? clipRecord.text ?? "")
+      ClipRecordDetailHTMLWebView(
+        html: clipRecord.richText ?? clipRecord.text ?? "",
+        backgroundColor: backgroundColor
+      )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.clear)
+        .background(backgroundFill)
     case .rtf:
-      if let attributedString {
-        RTFTextView(attributedString: attributedString)
+      if let rtfPayload {
+        RTFTextView(
+          attributedString: rtfPayload.attributedString,
+          backgroundColor: rtfPayload.backgroundColor
+        )
           .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(backgroundFill(for: rtfPayload.backgroundColor))
       } else {
         ClipRecordDetailTextContent(
           text: clipRecord.text ?? clipRecord.richText ?? "",
@@ -52,24 +59,52 @@ struct ClipRecordDetailRichTextContent: View {
     }
   }
 
-  private var attributedString: NSAttributedString? {
+  private var backgroundColor: NSColor? {
+    guard let richText = clipRecord.richText,
+      let format = clipRecord.richTextFormat
+    else {
+      return nil
+    }
+
+    return ClipRecordRichTextBackgroundResolver.backgroundColor(for: richText, format: format)
+  }
+
+  private var backgroundFill: Color {
+    backgroundFill(for: backgroundColor)
+  }
+
+  private func backgroundFill(for color: NSColor?) -> Color {
+    color.map { Color(nsColor: $0) } ?? Color.clear
+  }
+
+  private var rtfPayload: RTFPayload? {
     guard let content = clipRecord.richText,
       let rtfData = content.data(using: .utf8)
     else {
       return nil
     }
 
+    var documentAttributes: NSDictionary?
     guard
       let attributedString = try? NSAttributedString(
         data: rtfData,
         options: [.documentType: NSAttributedString.DocumentType.rtf],
-        documentAttributes: nil
+        documentAttributes: &documentAttributes
       )
     else {
       return nil
     }
 
-    return Self.systemFontAttributedString(from: attributedString)
+    let convertedAttributedString = Self.systemFontAttributedString(from: attributedString)
+    let backgroundColor = ClipRecordRichTextBackgroundResolver.backgroundColor(
+      in: convertedAttributedString,
+      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
+    )
+
+    return RTFPayload(
+      attributedString: convertedAttributedString,
+      backgroundColor: backgroundColor
+    )
   }
 
   private static func systemFontAttributedString(from attributedString: NSAttributedString)
@@ -93,6 +128,11 @@ struct ClipRecordDetailRichTextContent: View {
     }
 
     return mutableString
+  }
+
+  private struct RTFPayload {
+    let attributedString: NSAttributedString
+    let backgroundColor: NSColor?
   }
 }
 

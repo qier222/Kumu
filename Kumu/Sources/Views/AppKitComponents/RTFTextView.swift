@@ -3,10 +3,17 @@ import SwiftUI
 
 struct RTFTextView: NSViewRepresentable {
   let attributedString: NSAttributedString
+  let backgroundColor: NSColor?
+
+  init(attributedString: NSAttributedString, backgroundColor: NSColor? = nil) {
+    self.attributedString = attributedString
+    self.backgroundColor = backgroundColor
+  }
 
   func makeNSView(context: Context) -> NSScrollView {
     let scrollView = NSScrollView()
-    scrollView.drawsBackground = false
+    scrollView.drawsBackground = backgroundColor != nil
+    scrollView.backgroundColor = backgroundColor ?? .clear
     scrollView.borderType = .noBorder
     scrollView.hasVerticalScroller = true
     scrollView.autohidesScrollers = true
@@ -14,7 +21,8 @@ struct RTFTextView: NSViewRepresentable {
     let textView = NSTextView()
     textView.isEditable = false
     textView.isSelectable = true
-    textView.drawsBackground = false
+    textView.drawsBackground = backgroundColor != nil
+    textView.backgroundColor = backgroundColor ?? .clear
     textView.isVerticallyResizable = true
     textView.isHorizontallyResizable = false
     textView.autoresizingMask = [.width]
@@ -37,6 +45,10 @@ struct RTFTextView: NSViewRepresentable {
     }
 
     textView.textStorage?.setAttributedString(attributedString)
+    scrollView.drawsBackground = backgroundColor != nil
+    scrollView.backgroundColor = backgroundColor ?? .clear
+    textView.drawsBackground = backgroundColor != nil
+    textView.backgroundColor = backgroundColor ?? .clear
     textView.textContainer?.containerSize = NSSize(
       width: scrollView.contentSize.width,
       height: CGFloat.greatestFiniteMagnitude

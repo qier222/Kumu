@@ -93,22 +93,36 @@ struct ClipRecordDetailURLWebView: NSViewRepresentable {
 
 struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   let html: String
+  let backgroundColor: NSColor?
+
+  init(html: String, backgroundColor: NSColor? = nil) {
+    self.html = html
+    self.backgroundColor = backgroundColor
+  }
 
   func makeNSView(context: Context) -> WKWebView {
     let webView = WKWebView()
     webView.setValue(false, forKey: "drawsBackground")
     webView.wantsLayer = true
-    webView.layer?.backgroundColor = NSColor.clear.cgColor
+    webView.layer?.backgroundColor = (backgroundColor ?? .clear).cgColor
     return webView
   }
 
   func updateNSView(_ webView: WKWebView, context: Context) {
+    let pageBackgroundColor =
+      ClipRecordRichTextBackgroundResolver.cssString(for: backgroundColor) ?? "transparent"
     let htmlWithSystemFont = """
       <html>
       <head>
       <style>
+      html {
+        min-height: 100%;
+        background-color: \(pageBackgroundColor);
+      }
       body {
-        background-color: transparent;
+        min-height: 100vh;
+        box-sizing: border-box;
+        background-color: \(pageBackgroundColor);
         padding: 14px;
         margin: 0;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif !important;
@@ -126,6 +140,7 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
       </html>
       """
 
+    webView.layer?.backgroundColor = (backgroundColor ?? .clear).cgColor
     webView.loadHTMLString(htmlWithSystemFont, baseURL: nil)
   }
 }

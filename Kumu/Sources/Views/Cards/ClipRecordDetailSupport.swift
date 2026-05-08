@@ -1,5 +1,7 @@
 import AppKit
 import Logging
+import SwiftUI
+import SwiftSoup
 
 // MARK: - 展示数据
 
@@ -121,6 +123,456 @@ struct ClipRecordDetailAction {
     case .text, .richText, .color:
       return nil
     }
+  }
+}
+
+enum ClipRecordRichTextBackgroundResolver {
+  private static let dominantCoverageThreshold = 0.8
+
+  static func backgroundColor(for richText: String, format: RichTextFormat) -> NSColor? {
+    switch format {
+    case .rtf:
+      return rtfBackgroundColor(in: richText)
+    case .html:
+      return htmlBackgroundColor(in: richText)
+    }
+  }
+
+  static func backgroundColor(
+    in attributedString: NSAttributedString,
+    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil
+  ) -> NSColor? {
+    if let documentColor = documentAttributes?[.backgroundColor] as? NSColor,
+      let color = visibleColor(from: documentColor)
+    {
+      return color
+    }
+
+    return dominantAttributedBackgroundColor(in: attributedString)
+  }
+
+  static func cssString(for color: NSColor?) -> String? {
+    guard let color, let sRGBColor = sRGBColor(from: color), sRGBColor.alphaComponent > 0.01 else {
+      return nil
+    }
+
+    return ColorUtils.rgbaString(from: sRGBColor)
+  }
+
+  private static func rtfBackgroundColor(in richText: String) -> NSColor? {
+    guard let rtfData = richText.data(using: .utf8) else {
+      return nil
+    }
+
+    var documentAttributes: NSDictionary?
+    guard
+      let attributedString = try? NSAttributedString(
+        data: rtfData,
+        options: [.documentType: NSAttributedString.DocumentType.rtf],
+        documentAttributes: &documentAttributes
+      )
+    else {
+      return nil
+    }
+
+    return backgroundColor(
+      in: attributedString,
+      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
+    )
+  }
+
+  private static func dominantAttributedBackgroundColor(
+    in attributedString: NSAttributedString
+  ) -> NSColor? {
+    let totalLength = meaningfulCharacterCount(in: attributedString.string)
+    guard totalLength > 0 else {
+      return nil
+    }
+
+    let fullRange = NSRange(location: 0, length: attributedString.length)
+    var coverages: [String: BackgroundCoverage] = [:]
+    attributedString.enumerateAttribute(.backgroundColor, in: fullRange) { value, range, _ in
+      guard let nsColor = value as? NSColor,
+        let color = visibleColor(from: nsColor)
+      else {
+        return
+      }
+
+      let length = meaningfulCharacterCount(in: attributedString.string, range: range)
+      guard length > 0 else {
+        return
+      }
+
+      let key = colorKey(for: color)
+      var coverage = coverages[key] ?? BackgroundCoverage(color: color, length: 0)
+      coverage.length += length
+      coverages[key] = coverage
+    }
+
+    guard let dominantCoverage = coverages.values.max(by: { $0.length < $1.length }) else {
+      return nil
+    }
+
+    let minimumLength = Int(ceil(Double(totalLength) * dominantCoverageThreshold))
+    guard dominantCoverage.length >= minimumLength else {
+      return nil
+    }
+
+    return dominantCoverage.color
+  }
+
+  private static func htmlBackgroundColor(in html: String) -> NSColor? {
+    guard let document = try? SwiftSoup.parse(html) else {
+      return fallbackCSSBackgroundColor(in: html)
+    }
+
+    if let color = pageLevelInlineBackgroundColor(in: document) {
+      return color
+    }
+
+    if let color = pageLevelStyleBackgroundColor(in: document) {
+      return color
+    }
+
+    if let color = dominantInlineBackgroundColor(in: document) {
+      return color
+    }
+
+    return nil
+  }
+
+  private static func pageLevelInlineBackgroundColor(in document: Document) -> NSColor? {
+    for selector in ["body", "html"] {
+      guard let element = try? document.select(selector).first() else {
+        continue
+      }
+
+      if let color = inlineBackgroundColor(in: element) {
+        return color
+      }
+    }
+
+    return nil
+  }
+
+  private static func pageLevelStyleBackgroundColor(in document: Document) -> NSColor? {
+    guard let styleElements = try? document.select("style").array() else {
+      return nil
+    }
+
+    for styleElement in styleElements {
+      guard let css = try? styleElement.html(),
+        let color = pageLevelStyleBackgroundColor(inCSS: css)
+      else {
+        continue
+      }
+
+      return color
+    }
+
+    return nil
+  }
+
+  private static func dominantInlineBackgroundColor(in document: Document) -> NSColor? {
+    guard let elements = try? document.select("[style]").array() else {
+      return nil
+    }
+
+    let documentText = (try? document.text()) ?? ""
+    let totalLength = meaningfulCharacterCount(in: documentText)
+    guard totalLength > 0 else {
+      return nil
+    }
+
+    let minimumLength = Int(ceil(Double(totalLength) * dominantCoverageThreshold))
+    for element in elements {
+      guard let color = inlineBackgroundColor(in: element) else {
+        continue
+      }
+
+      let text = (try? element.text()) ?? ""
+      guard meaningfulCharacterCount(in: text) >= minimumLength else {
+        continue
+      }
+
+      return color
+    }
+
+    return nil
+  }
+
+  private static func inlineBackgroundColor(in element: Element) -> NSColor? {
+    if let style = try? element.attr("style"),
+      let color = backgroundColor(inStyleDeclaration: style)
+    {
+      return color
+    }
+
+    if let background = try? element.attr("bgcolor"),
+      let color = cssColor(from: background)
+    {
+      return color
+    }
+
+    return nil
+  }
+
+  private static func pageLevelStyleBackgroundColor(inCSS css: String) -> NSColor? {
+    guard let expression = try? NSRegularExpression(pattern: "(?is)([^{}]+)\\{([^}]*)\\}") else {
+      return nil
+    }
+
+    let range = NSRange(css.startIndex..., in: css)
+    for match in expression.matches(in: css, range: range) {
+      guard let selectorsRange = Range(match.range(at: 1), in: css),
+        let declarationsRange = Range(match.range(at: 2), in: css)
+      else {
+        continue
+      }
+
+      let selectors = css[selectorsRange].split(separator: ",").map {
+        $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+      }
+      guard selectors.contains(where: isPageLevelBackgroundSelector) else {
+        continue
+      }
+
+      if let color = backgroundColor(inStyleDeclaration: String(css[declarationsRange])) {
+        return color
+      }
+    }
+
+    return nil
+  }
+
+  private static func isPageLevelBackgroundSelector(_ selector: String) -> Bool {
+    ["body", "html", ":root"].contains(selector)
+  }
+
+  private static func fallbackCSSBackgroundColor(in html: String) -> NSColor? {
+    let pattern = "(?is)background(?:-color)?\\s*:\\s*([^;\"']+)"
+    guard let match = firstMatch(in: html, pattern: pattern) else {
+      return nil
+    }
+
+    return cssColor(from: match)
+  }
+
+  private static func backgroundColor(inStyleDeclaration style: String) -> NSColor? {
+    let declarations = style.split(separator: ";").map(String.init)
+    if let color = backgroundColor(named: "background-color", in: declarations) {
+      return color
+    }
+
+    return backgroundColor(named: "background", in: declarations)
+  }
+
+  private static func backgroundColor(named name: String, in declarations: [String]) -> NSColor? {
+    for declaration in declarations {
+      let parts = declaration.split(separator: ":", maxSplits: 1).map(String.init)
+      guard parts.count == 2,
+        parts[0].trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == name
+      else {
+        continue
+      }
+
+      if let color = cssColor(from: parts[1]) {
+        return color
+      }
+    }
+
+    return nil
+  }
+
+  private static func cssColor(from value: String) -> NSColor? {
+    let cleanedValue = value.replacingOccurrences(
+      of: "!important",
+      with: "",
+      options: .caseInsensitive
+    )
+    let trimmedValue = cleanedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedValue.isEmpty else {
+      return nil
+    }
+
+    if let color = exactCSSColor(from: trimmedValue) {
+      return color
+    }
+
+    for pattern in [
+      "#[0-9a-fA-F]{3,8}\\b",
+      "(?i)rgba?\\([^)]*\\)",
+      "(?i)hsla?\\([^)]*\\)",
+    ] {
+      guard let match = firstMatch(in: trimmedValue, pattern: pattern),
+        let color = exactCSSColor(from: match)
+      else {
+        continue
+      }
+
+      return color
+    }
+
+    for component in trimmedValue.split(whereSeparator: { $0.isWhitespace }) {
+      if let color = exactCSSColor(from: String(component)) {
+        return color
+      }
+    }
+
+    return nil
+  }
+
+  private static func exactCSSColor(from value: String) -> NSColor? {
+    let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    let lowercasedValue = trimmedValue.lowercased()
+
+    guard !["transparent", "inherit", "initial", "unset", "none"].contains(lowercasedValue) else {
+      return nil
+    }
+
+    if let rgbColor = cssRGBColor(from: lowercasedValue) {
+      return rgbColor
+    }
+
+    if let color = ColorUtils.stringToColor(trimmedValue) {
+      return visibleColor(from: NSColor(color))
+    }
+
+    return namedCSSColor(lowercasedValue)
+  }
+
+  private static func cssRGBColor(from value: String) -> NSColor? {
+    guard value.hasPrefix("rgb(") || value.hasPrefix("rgba("),
+      let start = value.firstIndex(of: "("),
+      let end = value.lastIndex(of: ")"),
+      start < end
+    else {
+      return nil
+    }
+
+    let content = String(value[value.index(after: start)..<end])
+      .replacingOccurrences(of: "/", with: " ")
+    let tokens = content.split(whereSeparator: { $0.isWhitespace || $0 == "," }).map(String.init)
+    guard tokens.count == 3 || tokens.count == 4,
+      let red = cssRGBComponent(tokens[0]),
+      let green = cssRGBComponent(tokens[1]),
+      let blue = cssRGBComponent(tokens[2])
+    else {
+      return nil
+    }
+
+    let alpha = tokens.count == 4 ? (ColorUtils.parseAlphaUnit(tokens[3]) ?? 1) : 1
+    return visibleColor(
+      from: NSColor(
+        deviceRed: CGFloat(red),
+        green: CGFloat(green),
+        blue: CGFloat(blue),
+        alpha: CGFloat(alpha)
+      )
+    )
+  }
+
+  private static func cssRGBComponent(_ token: String) -> Double? {
+    let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let percent = ColorUtils.parsePercent(trimmed) {
+      return ColorUtils.clampUnit(percent)
+    }
+
+    guard let value = Double(trimmed) else {
+      return nil
+    }
+
+    return ColorUtils.clampUnit(value / 255)
+  }
+
+  private static func namedCSSColor(_ value: String) -> NSColor? {
+    let colors: [String: NSColor] = [
+      "black": .black,
+      "white": .white,
+      "red": .red,
+      "green": .green,
+      "blue": .blue,
+      "yellow": .yellow,
+      "orange": .orange,
+      "purple": .purple,
+      "brown": .brown,
+      "gray": .gray,
+      "grey": .gray,
+      "cyan": .cyan,
+      "magenta": .magenta,
+    ]
+
+    guard let color = colors[value] else {
+      return nil
+    }
+
+    return visibleColor(from: color)
+  }
+
+  private static func visibleColor(from color: NSColor) -> NSColor? {
+    guard let inspectableColor = sRGBColor(from: color),
+      inspectableColor.alphaComponent > 0.01
+    else {
+      return nil
+    }
+
+    return color
+  }
+
+  private static func sRGBColor(from color: NSColor) -> NSColor? {
+    color.usingColorSpace(.sRGB)
+      ?? color.usingColorSpace(.deviceRGB)
+      ?? color.usingColorSpace(.genericRGB)
+  }
+
+  private static func firstMatch(in string: String, pattern: String) -> String? {
+    guard let expression = try? NSRegularExpression(pattern: pattern) else {
+      return nil
+    }
+
+    let range = NSRange(string.startIndex..., in: string)
+    guard let match = expression.firstMatch(in: string, range: range) else {
+      return nil
+    }
+
+    let captureRange = match.numberOfRanges > 1 ? match.range(at: 1) : match.range
+    guard let range = Range(captureRange, in: string) else {
+      return nil
+    }
+
+    return String(string[range])
+  }
+
+  private static func meaningfulCharacterCount(in string: String) -> Int {
+    string.unicodeScalars.reduce(0) { count, scalar in
+      CharacterSet.whitespacesAndNewlines.contains(scalar) ? count : count + 1
+    }
+  }
+
+  private static func meaningfulCharacterCount(in string: String, range: NSRange) -> Int {
+    let nsString = string as NSString
+    guard range.location != NSNotFound, NSMaxRange(range) <= nsString.length else {
+      return 0
+    }
+
+    return meaningfulCharacterCount(in: nsString.substring(with: range))
+  }
+
+  private static func colorKey(for color: NSColor) -> String {
+    guard let color = sRGBColor(from: color) else {
+      return "\(color)"
+    }
+
+    let red = Int(round(color.redComponent * 255))
+    let green = Int(round(color.greenComponent * 255))
+    let blue = Int(round(color.blueComponent * 255))
+    let alpha = Int(round(color.alphaComponent * 255))
+    return "\(red)-\(green)-\(blue)-\(alpha)"
+  }
+
+  private struct BackgroundCoverage {
+    let color: NSColor
+    var length: Int
   }
 }
 
