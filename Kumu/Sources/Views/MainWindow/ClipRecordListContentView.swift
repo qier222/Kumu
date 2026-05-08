@@ -116,8 +116,11 @@ private struct ContentView: View {
   var body: some View {
     let isHorizontal = panelDockEdge == .top || panelDockEdge == .bottom
     let records = displayedRecords
+    // 动作面板功能尚未完成，暂时关闭选中卡片的快捷键入口。
+    /*
     let canOpenSelectedClipRecordActions =
       selectedClipRecord.map { ClipRecordActionResolver.hasActions(for: $0) } ?? false
+    */
     let content = ScrollViewReader { proxy in
       VStack(spacing: 0) {
         // 顶部安全区
@@ -211,13 +214,14 @@ private struct ContentView: View {
       }
     }
 
-    Group {
-      if canOpenSelectedClipRecordActions {
-        content.onShortcut("⌘Enter") { openActionsForSelectedClipRecord() }
-      } else {
-        content
-      }
+    /*
+    if canOpenSelectedClipRecordActions {
+      content.onShortcut("⌘Enter") { openActionsForSelectedClipRecord() }
+    } else {
+      content
     }
+    */
+    content
     .onAppear {
       selectClipRecord(records.first)
     }

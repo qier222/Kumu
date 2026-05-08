@@ -23,12 +23,23 @@ struct CardContextMenu: View {
       .keyboardShortcut(.return, modifiers: [])
 
       Button {
-        Services.shared.actionsPanelManager.show(for: clipRecord)
+        Services.shared.pasteService.pasteAsPlainText(clipRecord)
       } label: {
-        Label(L10n.shared["menu.paste_as"], systemImage: "wand.and.sparkles")
+        Label(L10n.shared["menu.paste_as_plain_text"], systemImage: "text.justify.left")
       }
       .keyboardShortcut(.return, modifiers: [.command])
+      .disabled(!Services.shared.pasteService.canPasteAsPlainText(clipRecord))
+
+      // 动作面板功能尚未完成，暂时关闭转换菜单和快捷键入口。
+      /*
+      Button {
+        Services.shared.actionsPanelManager.show(for: clipRecord)
+      } label: {
+        Label(L10n.shared["menu.transform"], systemImage: "wand.and.sparkles")
+      }
+      .keyboardShortcut("t", modifiers: [.command])
       .disabled(!ClipRecordActionResolver.hasActions(for: clipRecord))
+      */
 
       Button {
         Services.shared.pasteService.copyToPasteboard(clipRecord)
