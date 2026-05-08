@@ -148,12 +148,12 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
         \(colorSchemeRule)
         padding: 14px;
         margin: 0;
-        font-family: \(fontFamily) !important;
-        font-size: 14px !important;
-        line-height: 1.45 !important;
+        font-family: \(fontFamily);
+        font-size: 14px;
+        line-height: 1.45;
       }
-      * {
-        font-family: \(fontFamily) !important;
+      pre, code, kbd, samp, tt {
+        font-family: inherit;
       }
       </style>
       </head>

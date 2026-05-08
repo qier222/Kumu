@@ -228,8 +228,10 @@ private enum RichTextCardPayloadResolver {
       return nil
     }
 
-    let convertedAttributedString = ClipRecordRichTextFontResolver.systemFontAttributedString(
+    let convertedAttributedString = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
       from: resolvedAttributedString.value,
+      richText: richText,
+      format: format,
       isMonospaced: MonospacedApps.isMonospaced(bundleId: record.sourceAppBundleId ?? "")
     )
     let previewAttributedString = RichTextCardLineLimiter.attributedString(

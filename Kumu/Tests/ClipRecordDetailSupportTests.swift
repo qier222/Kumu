@@ -90,34 +90,119 @@ final class ClipRecordDetailSupportTests: XCTestCase {
     XCTAssertFalse(isFixedPitchFont(font))
   }
 
-  func testRichTextFontResolverUsesMonospacedFontForCodeEditors() {
-    let source = NSAttributedString(
-      string: "let answer = 42",
-      attributes: [.font: NSFont.systemFont(ofSize: 14)]
-    )
+  func testRichTextFontResolverUsesMonospacedFallbackWhenFontMissing() {
+    let source = NSAttributedString(string: "let answer = 42")
 
-    let result = ClipRecordRichTextFontResolver.systemFontAttributedString(
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
       from: source,
       isMonospaced: true
     )
 
-    let font = result.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+    let font = font(in: result)
     XCTAssertTrue(font.map(isFixedPitchFont) ?? false)
+    XCTAssertEqual(font?.pointSize ?? 0, 14, accuracy: 0.001)
   }
 
-  func testRichTextFontResolverUsesProportionalFontByDefault() {
-    let source = NSAttributedString(
-      string: "Hello Kumu",
-      attributes: [.font: NSFont.systemFont(ofSize: 14)]
-    )
+  func testRichTextFontResolverUsesProportionalFallbackWhenFontMissing() {
+    let source = NSAttributedString(string: "Hello Kumu")
 
-    let result = ClipRecordRichTextFontResolver.systemFontAttributedString(
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
       from: source,
       isMonospaced: false
     )
 
-    let font = result.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+    let font = font(in: result)
     XCTAssertFalse(font.map(isFixedPitchFont) ?? true)
+  }
+
+  func testRichTextFontResolverPreservesConfiguredFont() {
+    let configuredFont = NSFont.systemFont(ofSize: 17, weight: .medium)
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: configuredFont]
+    )
+
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
+      from: source,
+      isMonospaced: true
+    )
+
+    let font = font(in: result)
+    XCTAssertEqual(font?.fontName, configuredFont.fontName)
+    XCTAssertEqual(font?.pointSize ?? 0, configuredFont.pointSize, accuracy: 0.001)
+  }
+
+  func testRichTextFontResolverUsesFallbackForHTMLImporterDefaultFont() throws {
+    let importerDefaultFont = try XCTUnwrap(NSFont(name: "Times-Roman", size: 12))
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: importerDefaultFont]
+    )
+
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
+      from: source,
+      richText: "<p>Hello Kumu</p>",
+      format: .html,
+      isMonospaced: false
+    )
+
+    let font = try XCTUnwrap(font(in: result))
+    XCTAssertFalse(isTimesFont(font))
+    XCTAssertFalse(isFixedPitchFont(font))
+  }
+
+  func testRichTextFontResolverUsesFallbackForHTMLPreImporterDefaultFont() throws {
+    let importerDefaultFont = try XCTUnwrap(NSFont(name: "Courier", size: 13))
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: importerDefaultFont]
+    )
+
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
+      from: source,
+      richText: "<pre>Hello Kumu</pre>",
+      format: .html,
+      isMonospaced: false
+    )
+
+    let font = try XCTUnwrap(font(in: result))
+    XCTAssertFalse(isFixedPitchFont(font))
+  }
+
+  func testRichTextFontResolverPreservesDeclaredHTMLDefaultFamily() throws {
+    let declaredFont = try XCTUnwrap(NSFont(name: "Times-Roman", size: 12))
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: declaredFont]
+    )
+
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
+      from: source,
+      richText: #"<span style="font-family: Times;">Hello Kumu</span>"#,
+      format: .html,
+      isMonospaced: false
+    )
+
+    let font = font(in: result)
+    XCTAssertEqual(font?.fontName, declaredFont.fontName)
+  }
+
+  func testRichTextFontResolverUsesFallbackForRTFImporterDefaultFont() throws {
+    let importerDefaultFont = try XCTUnwrap(NSFont(name: "Helvetica", size: 12))
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: importerDefaultFont]
+    )
+
+    let result = ClipRecordRichTextFontResolver.fallbackFontAttributedString(
+      from: source,
+      richText: "{\\rtf1\\ansi\\pard Hello Kumu}",
+      format: .rtf,
+      isMonospaced: true
+    )
+
+    let font = font(in: result)
+    XCTAssertTrue(font.map(isFixedPitchFont) ?? false)
   }
 
   func testRichTextBackgroundUsesHTMLBodyBackground() {
@@ -227,5 +312,13 @@ final class ClipRecordDetailSupportTests: XCTestCase {
 
   private func isFixedPitchFont(_ font: NSFont) -> Bool {
     NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask)
+  }
+
+  private func isTimesFont(_ font: NSFont) -> Bool {
+    font.familyName?.lowercased().contains("times") ?? false
+  }
+
+  private func font(in attributedString: NSAttributedString, at location: Int = 0) -> NSFont? {
+    attributedString.attribute(.font, at: location, effectiveRange: nil) as? NSFont
   }
 }

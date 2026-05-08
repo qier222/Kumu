@@ -112,8 +112,10 @@ struct ClipRecordDetailRichTextContent: View {
     }
 
     return ConvertedRichText(
-      attributedString: ClipRecordRichTextFontResolver.systemFontAttributedString(
+      attributedString: ClipRecordRichTextFontResolver.fallbackFontAttributedString(
         from: resolvedAttributedString.value,
+        richText: richText,
+        format: format,
         isMonospaced: isMonospacedSource
       ),
       documentAttributes: resolvedAttributedString.documentAttributes
@@ -176,31 +178,207 @@ struct ClipRecordDetailRichTextContent: View {
 }
 
 enum ClipRecordRichTextFontResolver {
-  static func systemFontAttributedString(
+  static func fallbackFontAttributedString(
     from attributedString: NSAttributedString,
+    richText: String? = nil,
+    format: RichTextFormat? = nil,
     isMonospaced: Bool
   ) -> NSAttributedString {
     let mutableString = NSMutableAttributedString(attributedString: attributedString)
     let fullRange = NSRange(location: 0, length: mutableString.length)
+    let declaredFontFamilies = declaredFontFamilies(in: richText, format: format)
 
     mutableString.enumerateAttribute(.font, in: fullRange) { value, range, _ in
       let sourceFont = value as? NSFont
-      let pointSize = max(sourceFont?.pointSize ?? 14, 11)
-      let traits = sourceFont.map { NSFontManager.shared.traits(of: $0) } ?? []
-      let weight: NSFont.Weight = traits.contains(.boldFontMask) ? .semibold : .regular
-      var font =
-        isMonospaced
-        ? NSFont.monospacedSystemFont(ofSize: pointSize, weight: weight)
-        : NSFont.systemFont(ofSize: pointSize, weight: weight)
 
-      if traits.contains(.italicFontMask) {
-        font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+      guard shouldUseFallbackFont(
+        for: sourceFont,
+        format: format,
+        declaredFontFamilies: declaredFontFamilies
+      ) else {
+        return
       }
 
-      mutableString.addAttribute(.font, value: font, range: range)
+      mutableString.addAttribute(
+        .font,
+        value: fallbackFont(matching: sourceFont, isMonospaced: isMonospaced),
+        range: range
+      )
     }
 
     return mutableString
+  }
+
+  private static func shouldUseFallbackFont(
+    for sourceFont: NSFont?,
+    format: RichTextFormat?,
+    declaredFontFamilies: Set<String>
+  ) -> Bool {
+    guard let sourceFont else {
+      return true
+    }
+
+    guard isImporterDefaultFont(sourceFont, format: format) else {
+      return false
+    }
+
+    return !declaredFontFamiliesContain(sourceFont, declaredFontFamilies: declaredFontFamilies)
+  }
+
+  private static func fallbackFont(matching sourceFont: NSFont?, isMonospaced: Bool) -> NSFont {
+    let pointSize = max(sourceFont?.pointSize ?? 14, 11)
+    let traits = sourceFont.map { NSFontManager.shared.traits(of: $0) } ?? []
+    let weight: NSFont.Weight = traits.contains(.boldFontMask) ? .semibold : .regular
+    var font =
+      isMonospaced
+      ? NSFont.monospacedSystemFont(ofSize: pointSize, weight: weight)
+      : NSFont.systemFont(ofSize: pointSize, weight: weight)
+
+    if traits.contains(.italicFontMask) {
+      font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+    }
+
+    return font
+  }
+
+  private static func isImporterDefaultFont(_ font: NSFont, format: RichTextFormat?) -> Bool {
+    switch format {
+    case .html:
+      let candidates = fontFamilyCandidates(for: font)
+      return candidates.contains("times") || candidates.contains("courier")
+    case .rtf:
+      return fontFamilyCandidates(for: font).contains("helvetica")
+    case nil:
+      return false
+    }
+  }
+
+  private static func declaredFontFamilies(
+    in richText: String?,
+    format: RichTextFormat?
+  ) -> Set<String> {
+    guard let richText else {
+      return []
+    }
+
+    switch format {
+    case .html:
+      return htmlDeclaredFontFamilies(in: richText)
+    case .rtf:
+      return rtfDeclaredFontFamilies(in: richText)
+    case nil:
+      return []
+    }
+  }
+
+  private static func htmlDeclaredFontFamilies(in html: String) -> Set<String> {
+    var families = Set<String>()
+    for value in capturedGroups(pattern: #"font-family\s*:\s*([^;{}>]+)"#, in: html) {
+      families.formUnion(cssFontFamilies(from: value))
+    }
+
+    for value in capturedGroups(pattern: #"<font\b[^>]*\bface\s*=\s*["']?([^"'>;]+)"#, in: html) {
+      families.formUnion(cssFontFamilies(from: value))
+    }
+
+    for value in capturedGroups(pattern: #"\bfont\s*:\s*([^;{}>]+)"#, in: html) {
+      families.formUnion(cssFontShorthandFamilies(from: value))
+    }
+
+    return families
+  }
+
+  private static func rtfDeclaredFontFamilies(in rtf: String) -> Set<String> {
+    var families = Set<String>()
+    let pattern = #"\{\\f\d+(?:\\[A-Za-z]+-?\d*\s?)*\s*([^\\{};]+);"#
+    for value in capturedGroups(pattern: pattern, in: rtf) {
+      if let fontFamily = normalizedFontFamilyName(value) {
+        families.insert(fontFamily)
+      }
+    }
+
+    return families
+  }
+
+  private static func capturedGroups(pattern: String, in string: String) -> [String] {
+    guard let regularExpression = try? NSRegularExpression(
+      pattern: pattern,
+      options: [.caseInsensitive]
+    ) else {
+      return []
+    }
+
+    let range = NSRange(string.startIndex..<string.endIndex, in: string)
+    return regularExpression.matches(in: string, range: range).compactMap { match in
+      guard match.numberOfRanges > 1,
+        let range = Range(match.range(at: 1), in: string)
+      else {
+        return nil
+      }
+
+      return String(string[range])
+    }
+  }
+
+  private static func cssFontFamilies(from value: String) -> Set<String> {
+    Set(
+      value
+        .split(separator: ",")
+        .compactMap { normalizedFontFamilyName(String($0)) }
+    )
+  }
+
+  private static func cssFontShorthandFamilies(from value: String) -> Set<String> {
+    let pattern =
+      #"(?i)(?:^|\s)(?:xx-small|x-small|small|medium|large|x-large|xx-large|larger|smaller|\d+(?:\.\d+)?(?:px|pt|pc|em|rem|ex|ch|vh|vw|vmin|vmax|%))(?:\s*/\s*[\d.]+(?:px|pt|pc|em|rem|ex|ch|vh|vw|vmin|vmax|%)?)?\s+(.+)$"#
+    let familyValues = capturedGroups(pattern: pattern, in: value)
+    guard let familyValue = familyValues.first else {
+      return []
+    }
+
+    return cssFontFamilies(from: familyValue)
+  }
+
+  private static func declaredFontFamiliesContain(
+    _ font: NSFont,
+    declaredFontFamilies: Set<String>
+  ) -> Bool {
+    guard !declaredFontFamilies.isEmpty else {
+      return false
+    }
+
+    let candidates = fontFamilyCandidates(for: font)
+    if !candidates.isDisjoint(with: declaredFontFamilies) {
+      return true
+    }
+
+    return declaredFontFamilies.contains { declaredFamily in
+      candidates.contains { candidate in
+        guard declaredFamily.count > 3, candidate.count > 3 else {
+          return false
+        }
+
+        return declaredFamily.contains(candidate) || candidate.contains(declaredFamily)
+      }
+    }
+  }
+
+  private static func fontFamilyCandidates(for font: NSFont) -> Set<String> {
+    Set(
+      [font.familyName, font.fontName, font.displayName]
+        .compactMap { $0 }
+        .compactMap(normalizedFontFamilyName)
+    )
+  }
+
+  private static func normalizedFontFamilyName(_ value: String) -> String? {
+    let trimmed = value
+      .replacingOccurrences(of: "!important", with: "", options: [.caseInsensitive])
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+      .lowercased()
+
+    return trimmed.isEmpty ? nil : trimmed
   }
 }
 
