@@ -251,12 +251,12 @@ struct ClipRecordDetailImageContent: View {
 
 struct ClipRecordDetailVideoContent: View {
   let file: FileRecord
-  let metadata: ClipRecordDetailVideoMetadata?
+  let metadata: VideoFileMetadata?
 
   @State private var thumbnailData: Data?
   @State private var fileAccess: ClipRecordFileAccess.ScopedURL
 
-  init(file: FileRecord, metadata: ClipRecordDetailVideoMetadata?) {
+  init(file: FileRecord, metadata: VideoFileMetadata?) {
     self.file = file
     self.metadata = metadata
     _thumbnailData = State(initialValue: file.videoThumbnail)
@@ -278,15 +278,13 @@ struct ClipRecordDetailVideoContent: View {
         Button {
           ClipRecordDetailWorkspace.open(fileURL)
         } label: {
-          ClipRecordDetailVideoPoster(
-            file: file,
-            thumbnailData: thumbnailData,
-            openTitle: "Open in \(ClipRecordDetailWorkspace.defaultAppName(for: fileURL))"
-          )
+          ClipRecordDetailVideoPoster(thumbnailData: thumbnailData)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Open in \(ClipRecordDetailWorkspace.defaultAppName(for: fileURL))")
       }
     }
+    .background(.black)
     .onChange(of: file.id) {
       fileAccess.stopAccessing()
       fileAccess = ClipRecordFileAccess.scopedURL(for: file, purpose: "video-detail-playback")
@@ -320,9 +318,7 @@ struct ClipRecordDetailVideoContent: View {
 }
 
 private struct ClipRecordDetailVideoPoster: View {
-  let file: FileRecord
   let thumbnailData: Data?
-  let openTitle: String
 
   var body: some View {
     ZStack {
@@ -336,25 +332,11 @@ private struct ClipRecordDetailVideoPoster: View {
           .interpolation(.high)
           .scaledToFit()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-      } else {
-        Image(nsImage: FileIconProvider.finderIcon(forPath: file.path, size: 120))
-          .resizable()
-          .interpolation(.high)
-          .scaledToFit()
-          .frame(width: 120, height: 120)
       }
 
-      VStack(spacing: 8) {
-        Image(systemName: "play.circle.fill")
-          .font(.system(size: 46, weight: .semibold))
-        Text(openTitle)
-          .font(.system(size: 13, weight: .semibold))
-      }
-      .foregroundStyle(.white)
-      .padding(.horizontal, 14)
-      .padding(.vertical, 12)
-      .background(.black.opacity(0.42))
-      .clipShape(.rect(cornerRadius: 12))
+      Image(systemName: "play.circle.fill")
+        .font(.system(size: 46, weight: .semibold))
+        .foregroundStyle(.white)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }

@@ -1,6 +1,5 @@
 import AVFoundation
 import CoreGraphics
-import CoreServices
 import Foundation
 import QuickLookThumbnailing
 
@@ -12,7 +11,7 @@ enum VideoThumbnailGeneratorError: Error {
 enum VideoThumbnailGenerator {
   struct Result: Sendable {
     let data: Data?
-    let duration: TimeInterval?
+    let metadata: VideoFileMetadata
   }
 
   private static var thumbnailMaximumSize: CGSize {
@@ -69,14 +68,14 @@ enum VideoThumbnailGenerator {
 
   static func makeThumbnail(for url: URL) async -> Result {
     let asset = AVURLAsset(url: url)
-    let duration = await videoDuration(for: url, asset: asset)
+    let metadata = await VideoFileMetadataReader.load(for: url, asset: asset)
 
     if let artworkData = await makeEmbeddedArtworkThumbnailData(for: asset) {
-      return Result(data: artworkData, duration: duration)
+      return Result(data: artworkData, metadata: metadata)
     }
 
     if let firstFrameData = try? await makeFirstFrameThumbnailData(for: asset) {
-      return Result(data: firstFrameData, duration: duration)
+      return Result(data: firstFrameData, metadata: metadata)
     }
 
     if let ffmpegData = FFmpegToolRunner.makeFrameThumbnailData(
@@ -85,15 +84,15 @@ enum VideoThumbnailGenerator {
     ) {
       return Result(
         data: ThumbnailDataFactory.videoCoverData(from: ffmpegData) ?? ffmpegData,
-        duration: duration
+        metadata: metadata
       )
     }
 
     if let quickLookData = try? await makeQuickLookThumbnailData(for: url) {
-      return Result(data: quickLookData, duration: duration)
+      return Result(data: quickLookData, metadata: metadata)
     }
 
-    return Result(data: nil, duration: duration)
+    return Result(data: nil, metadata: metadata)
   }
 
   static func makeThumbnailData(for url: URL) async throws -> Data {
@@ -102,37 +101,6 @@ enum VideoThumbnailGenerator {
     }
 
     return data
-  }
-
-  private static func videoDuration(for url: URL, asset: AVURLAsset) async -> TimeInterval? {
-    if let duration = try? await asset.load(.duration) {
-      let seconds = duration.seconds
-      if seconds.isFinite, seconds > 0 {
-        return seconds
-      }
-    }
-
-    if let duration = FFmpegToolRunner.videoDuration(for: url) {
-      return duration
-    }
-
-    return metadataDuration(for: url)
-  }
-
-  private static func metadataDuration(for url: URL) -> TimeInterval? {
-    guard
-      let item = MDItemCreateWithURL(nil, url as CFURL),
-      let value = MDItemCopyAttribute(item, kMDItemDurationSeconds)
-    else {
-      return nil
-    }
-
-    if let number = value as? NSNumber {
-      let seconds = number.doubleValue
-      return seconds.isFinite && seconds > 0 ? seconds : nil
-    }
-
-    return nil
   }
 
   private static func makeEmbeddedArtworkThumbnailData(for asset: AVURLAsset) async -> Data? {

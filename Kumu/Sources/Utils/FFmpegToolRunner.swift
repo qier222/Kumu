@@ -5,12 +5,12 @@ enum FFmpegToolRunner {
   private static let toolsSubdirectory = "FFmpeg"
   private static let ffmpegName = "ffmpeg"
 
-  static func videoDuration(for url: URL) -> TimeInterval? {
+  static func videoMetadata(for url: URL) -> VideoFileMetadata? {
     guard let ffmpegURL = toolURL(named: ffmpegName) else {
       return nil
     }
 
-    let probeOutput = run(
+    let output = run(
       executableURL: ffmpegURL,
       arguments: [
         "-hide_banner",
@@ -20,26 +20,7 @@ enum FFmpegToolRunner {
       ]
     )
 
-    if let duration = duration(fromFFmpegOutput: probeOutput.standardError) {
-      return duration
-    }
-
-    let scanOutput = run(
-      executableURL: ffmpegURL,
-      arguments: [
-        "-hide_banner",
-        "-nostdin",
-        "-loglevel", "info",
-        "-progress", "pipe:1",
-        "-i", url.path,
-        "-map", "0:v:0",
-        "-c", "copy",
-        "-f", "null",
-        "/dev/null",
-      ]
-    )
-
-    return duration(fromFFmpegProgressOutput: scanOutput.standardOutput)
+    return metadata(fromFFmpegOutput: output.standardError)
   }
 
   static func makeFrameThumbnailData(for url: URL, maximumSize: CGSize) -> Data? {
@@ -85,17 +66,23 @@ enum FFmpegToolRunner {
     return duration
   }
 
-  static func duration(fromFFmpegProgressOutput output: Data) -> TimeInterval? {
-    guard
-      let outputText = String(data: output, encoding: .utf8),
-      let duration = duration(fromFFmpegProgressOutput: outputText),
-      duration.isFinite,
-      duration > 0
-    else {
+  static func metadata(fromFFmpegOutput output: Data) -> VideoFileMetadata? {
+    guard let outputText = String(data: output, encoding: .utf8) else {
       return nil
     }
 
-    return duration
+    let streamMetadata = streamMetadata(fromFFmpegOutput: outputText)
+    let duration = duration(fromFFmpegOutput: output)
+    guard duration != nil || streamMetadata != nil else {
+      return nil
+    }
+
+    return VideoFileMetadata(
+      duration: duration,
+      dimensions: streamMetadata?.dimensions,
+      frameRate: streamMetadata?.frameRate,
+      codec: streamMetadata?.codec
+    )
   }
 
   private static func duration(fromFFmpegOutput output: String) -> TimeInterval? {
@@ -114,26 +101,6 @@ enum FFmpegToolRunner {
     return duration(fromTimecodeText: durationText)
   }
 
-  private static func duration(fromFFmpegProgressOutput output: String) -> TimeInterval? {
-    let pattern = #"(?:time|out_time)=\s*(\d+):(\d+):(\d+(?:\.\d+)?)"#
-    guard
-      let regex = try? NSRegularExpression(pattern: pattern),
-      let match = regex.matches(
-        in: output,
-        range: NSRange(output.startIndex..., in: output)
-      ).last,
-      let matchRange = Range(match.range, in: output)
-    else {
-      return nil
-    }
-
-    let durationText = String(output[matchRange])
-      .replacingOccurrences(of: "out_time=", with: "")
-      .replacingOccurrences(of: "time=", with: "")
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-    return duration(fromTimecodeText: durationText)
-  }
-
   private static func duration(fromTimecodeText durationText: String) -> TimeInterval? {
     let parts = durationText.split(separator: ":")
     guard
@@ -146,6 +113,100 @@ enum FFmpegToolRunner {
     }
 
     return hours * 3600 + minutes * 60 + seconds
+  }
+
+  private static func streamMetadata(
+    fromFFmpegOutput output: String
+  ) -> (dimensions: String?, frameRate: String?, codec: String?)? {
+    guard
+      let line = output.components(separatedBy: .newlines)
+        .first(where: { $0.contains(" Video: ") || $0.contains(" Video:") })
+    else {
+      return nil
+    }
+
+    let dimensions = firstMatch(
+      in: line,
+      pattern: #"\b(\d{2,5})x(\d{2,5})\b"#,
+      transform: { "\($0[1])x\($0[2])" }
+    )
+    let frameRate = firstMatch(
+      in: line,
+      pattern: #"(\d+(?:\.\d+)?)\s*fps"#,
+      transform: { formattedFrameRate($0[1]) }
+    )
+    let codec = firstMatch(
+      in: line,
+      pattern: #"Video:\s*([^,\s(]+)"#,
+      transform: { displayCodecName($0[1]) }
+    )
+
+    guard dimensions != nil || frameRate != nil || codec != nil else {
+      return nil
+    }
+
+    return (dimensions, frameRate, codec)
+  }
+
+  private static func firstMatch(
+    in text: String,
+    pattern: String,
+    transform: ([String]) -> String?
+  ) -> String? {
+    guard
+      let regex = try? NSRegularExpression(pattern: pattern),
+      let match = regex.firstMatch(
+        in: text,
+        range: NSRange(text.startIndex..., in: text)
+      )
+    else {
+      return nil
+    }
+
+    let values = (0..<match.numberOfRanges).map { index -> String in
+      guard let range = Range(match.range(at: index), in: text) else {
+        return ""
+      }
+
+      return String(text[range])
+    }
+
+    return transform(values)
+  }
+
+  private static func formattedFrameRate(_ text: String) -> String? {
+    guard let value = Double(text), value.isFinite, value > 0 else {
+      return nil
+    }
+
+    if value.rounded() == value {
+      return "\(Int(value)) fps"
+    }
+
+    return String(format: "%.2f fps", value)
+  }
+
+  private static func displayCodecName(_ codec: String) -> String? {
+    switch codec.lowercased() {
+    case "h264":
+      return "H.264"
+    case "hevc", "h265":
+      return "HEVC"
+    case "mpeg4":
+      return "MPEG-4"
+    case "mjpeg":
+      return "Motion JPEG"
+    case "prores":
+      return "ProRes"
+    case "av1":
+      return "AV1"
+    case "vp8":
+      return "VP8"
+    case "vp9":
+      return "VP9"
+    default:
+      return codec.isEmpty ? nil : codec
+    }
   }
 
   private static func makeAttachmentThumbnailData(for url: URL, executableURL: URL) -> Data? {

@@ -10,7 +10,7 @@ final class FileRecord {
   var isDirectory: Bool
   @Attribute(.externalStorage) var securityScopedBookmarkData: Data?
   @Attribute(.externalStorage) var videoThumbnail: Data?
-  var videoDuration: TimeInterval?
+  var videoMetadata: String?
 
   init(
     id: UUID = UUID(),
@@ -20,7 +20,7 @@ final class FileRecord {
     isDirectory: Bool = false,
     securityScopedBookmarkData: Data? = nil,
     videoThumbnail: Data? = nil,
-    videoDuration: TimeInterval? = nil
+    videoMetadata: String? = nil
   ) {
     self.id = id
     self.path = path
@@ -29,6 +29,6 @@ final class FileRecord {
     self.isDirectory = isDirectory
     self.securityScopedBookmarkData = securityScopedBookmarkData
     self.videoThumbnail = videoThumbnail
-    self.videoDuration = videoDuration
+    self.videoMetadata = videoMetadata
   }
 }

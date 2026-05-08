@@ -169,6 +169,7 @@ extension DatabaseWindow {
     )
     items.append(.init(key: "size", value: DataSizeUtils.formatBytesToReadableSize(file.size)))
     items.append(.init(key: "size.bytes", value: String(file.size)))
+    items.append(.init(key: "videoMetadata", value: file.videoMetadata ?? "-"))
     items.append(.init(key: "createdAt", value: format(date: file.createdAt)))
     return items
   }

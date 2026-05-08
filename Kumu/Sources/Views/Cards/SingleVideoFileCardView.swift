@@ -10,7 +10,7 @@ struct SingleVideoFileCardView: View {
   let pathPrefix: String
   let fileExtension: String?
   @State private var videoThumbnail: Data?
-  @State private var videoDuration: TimeInterval?
+  @State private var videoMetadata: VideoFileMetadata?
 
   private var title: String {
     let videoTitle = L10n.shared["card.title_video"]
@@ -32,7 +32,7 @@ struct SingleVideoFileCardView: View {
     self.pathPrefix = SingleVideoFileCardView.pathPrefix(for: url)
     self.fileExtension = ext.isEmpty ? nil : ext.uppercased()
     _videoThumbnail = State(initialValue: file.videoThumbnail)
-    _videoDuration = State(initialValue: file.videoDuration)
+    _videoMetadata = State(initialValue: VideoFileMetadataCache.metadata(for: file))
   }
 
   private static func pathPrefix(for url: URL) -> String {
@@ -44,8 +44,12 @@ struct SingleVideoFileCardView: View {
     videoThumbnail ?? file.videoThumbnail
   }
 
+  private var fileVideoMetadata: VideoFileMetadata? {
+    VideoFileMetadataCache.metadata(for: file)
+  }
+
   private var displayedDuration: TimeInterval? {
-    videoDuration ?? file.videoDuration
+    (videoMetadata ?? fileVideoMetadata)?.duration
   }
 
   var body: some View {
@@ -76,7 +80,7 @@ struct SingleVideoFileCardView: View {
     .onChange(of: file.videoThumbnail) {
       retainFileVideoMetadata()
     }
-    .onChange(of: file.videoDuration) {
+    .onChange(of: file.videoMetadata) {
       retainFileVideoMetadata()
     }
     .onReceive(
@@ -94,8 +98,8 @@ struct SingleVideoFileCardView: View {
       if let thumbnail = message.thumbnail {
         videoThumbnail = thumbnail
       }
-      if let duration = message.duration {
-        videoDuration = duration
+      if let metadata = VideoFileMetadata(encoded: message.videoMetadata) {
+        videoMetadata = metadata
       }
     }
 
@@ -114,9 +118,7 @@ struct SingleVideoFileCardView: View {
     if let thumbnail = file.videoThumbnail {
       videoThumbnail = thumbnail
     }
-    if let duration = file.videoDuration {
-      videoDuration = duration
-    }
+    videoMetadata = fileVideoMetadata
   }
 }
 
@@ -162,24 +164,5 @@ private struct VideoDurationBadge: View {
       RoundedRectangle(cornerRadius: 99, style: .continuous)
         .fill(.black.opacity(0.4))
     }
-  }
-}
-
-private enum VideoDurationFormatter {
-  static func string(from duration: TimeInterval?) -> String {
-    guard let duration, duration.isFinite, duration > 0 else {
-      return "--:--"
-    }
-
-    let totalSeconds = max(Int(duration.rounded()), 0)
-    let hours = totalSeconds / 3600
-    let minutes = (totalSeconds % 3600) / 60
-    let seconds = totalSeconds % 60
-
-    if hours > 0 {
-      return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-    }
-
-    return String(format: "%d:%02d", minutes, seconds)
   }
 }

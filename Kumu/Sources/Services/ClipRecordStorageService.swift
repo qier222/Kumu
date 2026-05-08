@@ -507,14 +507,14 @@ actor ClipRecordStorageService {
       let thumbnailResult = await VideoThumbnailGenerator.makeThumbnail(for: url)
       let elapsedSeconds = Date().timeIntervalSince(startTime)
       let formattedElapsedSeconds = String(format: "%.3f", elapsedSeconds)
-      let result = thumbnailResult.data == nil && thumbnailResult.duration == nil ? "失败" : "成功"
+      let result = thumbnailResult.data == nil && !thumbnailResult.metadata.hasDisplayValue ? "失败" : "成功"
       self.logger.info("🎬 结束提取视频封面: \(url.lastPathComponent)，结果: \(result)，耗时: \(formattedElapsedSeconds) 秒")
 
       await self.applyVideoThumbnail(
         recordId: recordId,
         fileID: file.id,
         thumbnail: thumbnailResult.data,
-        duration: thumbnailResult.duration
+        metadata: thumbnailResult.metadata
       )
     }
   }
@@ -543,9 +543,9 @@ actor ClipRecordStorageService {
     recordId: UUID,
     fileID: UUID,
     thumbnail: Data?,
-    duration: TimeInterval? = nil
+    metadata: VideoFileMetadata? = nil
   ) async {
-    guard thumbnail != nil || duration != nil else {
+    guard thumbnail != nil || metadata != nil else {
       return
     }
 
@@ -561,8 +561,8 @@ actor ClipRecordStorageService {
             if let thumbnail {
               file.videoThumbnail = thumbnail
             }
-            if let duration {
-              file.videoDuration = duration
+            if let metadata {
+              file.videoMetadata = metadata.encoded
             }
           }
         }
@@ -572,7 +572,7 @@ actor ClipRecordStorageService {
           recordID: recordId,
           fileID: fileID,
           thumbnail: thumbnail,
-          duration: duration
+          videoMetadata: metadata?.encoded
         )
         NotificationCenter.default.post(message, subject: nil)
       }

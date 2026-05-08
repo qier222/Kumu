@@ -1,6 +1,4 @@
 import AppKit
-import AVFoundation
-import CoreMedia
 import Logging
 
 // MARK: - 展示数据
@@ -197,10 +195,10 @@ enum ClipRecordDetailFooterFormatter {
 
   static func videoInfo(
     for record: ClipRecord,
-    metadata: ClipRecordDetailVideoMetadata?
-  ) -> [String] {
+    metadata: VideoFileMetadata?
+  ) -> [[String]] {
     guard let file = record.files?.first else {
-      return [L10n.shared["card.no_files"]]
+      return [[L10n.shared["card.no_files"]]]
     }
 
     let fallbackFormat = FileUtils.fileExtension(
@@ -208,8 +206,7 @@ enum ClipRecordDetailFooterFormatter {
     )
     .uppercased()
     let fileSizeText = DataSizeUtils.formatBytesToReadableSize(file.size)
-    let duration = metadata?.duration ?? file.videoDuration
-    let durationText = ClipRecordDetailDurationFormatter.string(from: duration)
+    let durationText = VideoDurationFormatter.string(from: metadata?.duration)
 
     var items = [
       metadata?.format ?? (fallbackFormat.isEmpty ? L10n.shared["card.title_video"] : fallbackFormat),
@@ -229,7 +226,7 @@ enum ClipRecordDetailFooterFormatter {
     }
 
     items.append(fileSizeText)
-    return items
+    return [items, [file.path]]
   }
 
   static func colorInfo(for record: ClipRecord) -> [String] {
@@ -284,164 +281,6 @@ private extension ColorFormat {
     case .oklch:
       return "OKLCH"
     }
-  }
-}
-
-// MARK: - 视频元数据
-
-struct ClipRecordDetailVideoFileSnapshot: Equatable, Sendable {
-  let id: UUID
-  let path: String
-  let securityScopedBookmarkData: Data?
-  let size: Int64
-  let duration: TimeInterval?
-
-  init(file: FileRecord) {
-    id = file.id
-    path = file.path
-    securityScopedBookmarkData = file.securityScopedBookmarkData
-    size = file.size
-    duration = file.videoDuration
-  }
-}
-
-struct ClipRecordDetailVideoMetadata: Sendable {
-  let format: String?
-  let duration: TimeInterval?
-  let dimensions: String?
-  let frameRate: String?
-  let codec: String?
-  let isPlayable: Bool
-}
-
-enum ClipRecordDetailVideoMetadataLoader {
-  static func load(snapshot: ClipRecordDetailVideoFileSnapshot) async -> ClipRecordDetailVideoMetadata {
-    let access = ClipRecordFileAccess.scopedURL(
-      path: snapshot.path,
-      bookmarkData: snapshot.securityScopedBookmarkData,
-      purpose: "video-detail-metadata"
-    )
-    defer { access.stopAccessing() }
-
-    let url = access.url
-    let asset = AVURLAsset(url: url)
-    let tracks = (try? await asset.loadTracks(withMediaType: .video)) ?? []
-    let track = tracks.first
-
-    let duration = await videoDuration(asset: asset, fallback: snapshot.duration)
-    let format = videoFormat(for: url)
-    let dimensions = await videoDimensions(track: track)
-    let frameRate = await videoFrameRate(track: track)
-    let codec = await videoCodec(track: track)
-    let isPlayable = (try? await asset.load(.isPlayable)) ?? false
-
-    return ClipRecordDetailVideoMetadata(
-      format: format,
-      duration: duration,
-      dimensions: dimensions,
-      frameRate: frameRate,
-      codec: codec,
-      isPlayable: isPlayable
-    )
-  }
-
-  private static func videoDuration(
-    asset: AVURLAsset,
-    fallback: TimeInterval?
-  ) async -> TimeInterval? {
-    if let duration = try? await asset.load(.duration) {
-      let seconds = duration.seconds
-      if seconds.isFinite, seconds > 0 {
-        return seconds
-      }
-    }
-
-    return fallback
-  }
-
-  private static func videoFormat(for url: URL) -> String? {
-    let fileExtension = FileUtils.fileExtension(of: url).uppercased()
-    if !fileExtension.isEmpty {
-      return fileExtension
-    }
-
-    let values = try? url.resourceValues(forKeys: [.contentTypeKey])
-    return values?.contentType?.preferredFilenameExtension?.uppercased()
-  }
-
-  private static func videoDimensions(track: AVAssetTrack?) async -> String? {
-    guard let track else { return nil }
-
-    let naturalSize = (try? await track.load(.naturalSize)) ?? .zero
-    let preferredTransform = (try? await track.load(.preferredTransform)) ?? .identity
-    let transformedSize = naturalSize.applying(preferredTransform)
-    let width = Int(abs(transformedSize.width).rounded())
-    let height = Int(abs(transformedSize.height).rounded())
-
-    guard width > 0, height > 0 else {
-      return nil
-    }
-
-    return "\(width)x\(height)"
-  }
-
-  private static func videoFrameRate(track: AVAssetTrack?) async -> String? {
-    guard let track,
-      let frameRate = try? await track.load(.nominalFrameRate),
-      frameRate.isFinite,
-      frameRate > 0
-    else {
-      return nil
-    }
-
-    if frameRate.rounded() == frameRate {
-      return "\(Int(frameRate)) fps"
-    }
-
-    return String(format: "%.2f fps", Double(frameRate))
-  }
-
-  private static func videoCodec(track: AVAssetTrack?) async -> String? {
-    guard let track,
-      let formatDescriptions = try? await track.load(.formatDescriptions),
-      let formatDescription = formatDescriptions.first
-    else {
-      return nil
-    }
-
-    return codecName(for: CMFormatDescriptionGetMediaSubType(formatDescription))
-  }
-
-  private static func codecName(for mediaSubType: FourCharCode) -> String? {
-    switch mediaSubType {
-    case kCMVideoCodecType_H264:
-      return "H.264"
-    case kCMVideoCodecType_HEVC:
-      return "HEVC"
-    case kCMVideoCodecType_MPEG4Video:
-      return "MPEG-4"
-    case kCMVideoCodecType_JPEG:
-      return "Motion JPEG"
-    case kCMVideoCodecType_AppleProRes422:
-      return "ProRes 422"
-    case kCMVideoCodecType_AppleProRes4444:
-      return "ProRes 4444"
-    default:
-      let code = fourCharacterCode(mediaSubType)
-      return code.isEmpty ? nil : code
-    }
-  }
-
-  private static func fourCharacterCode(_ code: FourCharCode) -> String {
-    let bytes: [UInt8] = [
-      UInt8((code >> 24) & 0xff),
-      UInt8((code >> 16) & 0xff),
-      UInt8((code >> 8) & 0xff),
-      UInt8(code & 0xff),
-    ]
-
-    return String(bytes: bytes, encoding: .macOSRoman)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
   }
 }
 
@@ -671,24 +510,5 @@ enum ClipRecordDetailWorkspace {
 
     let displayName = FileManager.default.displayName(atPath: appURL.path)
     return displayName.replacingOccurrences(of: ".app", with: "")
-  }
-}
-
-private enum ClipRecordDetailDurationFormatter {
-  static func string(from duration: TimeInterval?) -> String {
-    guard let duration, duration.isFinite, duration > 0 else {
-      return "--:--"
-    }
-
-    let totalSeconds = max(Int(duration.rounded()), 0)
-    let hours = totalSeconds / 3600
-    let minutes = (totalSeconds % 3600) / 60
-    let seconds = totalSeconds % 60
-
-    if hours > 0 {
-      return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-    }
-
-    return String(format: "%d:%02d", minutes, seconds)
   }
 }

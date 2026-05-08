@@ -115,48 +115,61 @@ private struct ClipRecordFilesDetailPopoverView: View {
 private struct ClipRecordVideoDetailPopoverView: View {
   let clipRecord: ClipRecord
 
-  @State private var videoMetadata: ClipRecordDetailVideoMetadata?
+  @State private var videoMetadata: VideoFileMetadata?
 
   private var sortedFiles: [FileRecord] {
     (clipRecord.files ?? []).sorted { $0.createdAt < $1.createdAt }
   }
 
-  private var videoSnapshot: ClipRecordDetailVideoFileSnapshot? {
-    guard let file = sortedFiles.first else {
-      return nil
-    }
+  private var fileVideoMetadata: VideoFileMetadata? {
+    guard let file = sortedFiles.first else { return nil }
+    return VideoFileMetadataCache.metadata(for: file)
+  }
 
-    return ClipRecordDetailVideoFileSnapshot(file: file)
+  private var displayedVideoMetadata: VideoFileMetadata? {
+    videoMetadata ?? fileVideoMetadata
   }
 
   var body: some View {
     ClipRecordDetailPopoverLayout(
       clipRecord: clipRecord,
-      footerItems: ClipRecordDetailFooterFormatter.videoInfo(
+      footerRows: ClipRecordDetailFooterFormatter.videoInfo(
         for: clipRecord,
-        metadata: videoMetadata
+        metadata: displayedVideoMetadata
       ),
       action: ClipRecordDetailAction.make(for: clipRecord)
     ) {
       if let file = sortedFiles.first {
-        ClipRecordDetailVideoContent(file: file, metadata: videoMetadata)
+        ClipRecordDetailVideoContent(file: file, metadata: displayedVideoMetadata)
       } else {
         ClipRecordDetailPlaceholder(systemImage: "film", title: L10n.shared["card.no_files"])
       }
     }
-    .task(id: videoSnapshot) {
-      await loadVideoMetadata(for: videoSnapshot)
+    .onAppear(perform: retainFileVideoMetadata)
+    .onChange(of: sortedFiles.first?.id) {
+      retainFileVideoMetadata()
+    }
+    .onChange(of: sortedFiles.first?.videoMetadata) {
+      retainFileVideoMetadata()
+    }
+    .onReceive(
+      NotificationCenter.default.publisher(for: Notifications.VideoThumbnailUpdated.name)
+    ) { notification in
+      guard
+        let message = Notifications.VideoThumbnailUpdated.makeMessage(notification),
+        message.recordID == clipRecord.id,
+        message.fileID == sortedFiles.first?.id,
+        let metadata = VideoFileMetadata(encoded: message.videoMetadata)
+      else {
+        return
+      }
+
+      videoMetadata = metadata
     }
   }
 
-  @MainActor
-  private func loadVideoMetadata(for snapshot: ClipRecordDetailVideoFileSnapshot?) async {
-    guard let snapshot else {
-      videoMetadata = nil
-      return
-    }
-
-    videoMetadata = await ClipRecordDetailVideoMetadataLoader.load(snapshot: snapshot)
+  private func retainFileVideoMetadata() {
+    videoMetadata = fileVideoMetadata
   }
 }
 

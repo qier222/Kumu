@@ -83,21 +83,36 @@ final class VideoThumbnailGeneratorTests: XCTestCase {
     }
   }
 
-  func testFFmpegProgressOutputParsesLastPositiveTimestamp() {
+  func testFFmpegMetadataOutputParsesVideoStreamFields() {
     let output = Data(
       """
-      frame=    1 fps=0.0 q=-1.0 size=N/A time=00:00:00.125 bitrate=N/A speed=10x
-      frame=   50 fps=0.0 q=-1.0 Lsize=N/A time=00:00:02.500 bitrate=N/A speed=25x
-      out_time=00:00:03.750000
+      Input #0, matroska,webm, from '/tmp/example.mkv':
+        Duration: 00:01:02.400, start: 0.000000, bitrate: 6000 kb/s
+        Stream #0:0: Video: h264 (High), yuv420p(progressive), 1920x1080, 23.976 fps
       """.utf8
     )
 
-    XCTAssertEqual(FFmpegToolRunner.duration(fromFFmpegProgressOutput: output), 3.75)
+    let metadata = FFmpegToolRunner.metadata(fromFFmpegOutput: output)
+    XCTAssertEqual(metadata?.duration, 62.4)
+    XCTAssertEqual(metadata?.dimensions, "1920x1080")
+    XCTAssertEqual(metadata?.frameRate, "23.98 fps")
+    XCTAssertEqual(metadata?.codec, "H.264")
   }
 
-  func testFFmpegProgressOutputRejectsMissingTimestamp() {
-    let output = Data("Duration: N/A, start: 0.000000, bitrate: N/A".utf8)
+  func testVideoFileMetadataRoundTripsSingleFieldEncoding() {
+    let metadata = VideoFileMetadata(
+      format: "MKV",
+      duration: 3723.456,
+      dimensions: "1920x1080",
+      frameRate: "24 fps",
+      codec: "H.264",
+      isPlayable: false
+    )
 
-    XCTAssertNil(FFmpegToolRunner.duration(fromFFmpegProgressOutput: output))
+    XCTAssertEqual(VideoFileMetadata(encoded: metadata.encoded), metadata)
+  }
+
+  func testVideoFileMetadataRejectsUnexpectedFieldCount() {
+    XCTAssertNil(VideoFileMetadata(encoded: "3723.456"))
   }
 }

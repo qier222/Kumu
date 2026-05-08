@@ -71,7 +71,7 @@ public enum Notifications {
     public let recordID: UUID
     public let fileID: UUID
     public let thumbnail: Data?
-    public let duration: TimeInterval?
+    public let videoMetadata: String?
 
     public static var name: Notification.Name { Notification.Name("VideoThumbnailUpdated") }
 
@@ -89,11 +89,15 @@ public enum Notifications {
         recordID: recordID,
         fileID: fileID,
         thumbnail: thumbnail,
-        duration: userInfo["duration"] as? TimeInterval
+        videoMetadata: userInfo["videoMetadata"] as? String
       )
     }
 
     public static func makeNotification(_ message: Self, object: AnyObject?) -> Notification {
+      if let videoMetadata = message.videoMetadata {
+        VideoFileMetadataCache.storeEncodedMetadata(videoMetadata, for: message.fileID)
+      }
+
       var userInfo: [String: Any] = [
         "recordID": message.recordID,
         "fileID": message.fileID,
@@ -101,8 +105,8 @@ public enum Notifications {
       if let thumbnail = message.thumbnail {
         userInfo["thumbnail"] = thumbnail
       }
-      if let duration = message.duration {
-        userInfo["duration"] = duration
+      if let videoMetadata = message.videoMetadata {
+        userInfo["videoMetadata"] = videoMetadata
       }
 
       return Notification(
