@@ -1,11 +1,13 @@
-import AppKit
 import AVKit
+import AppKit
 import SwiftUI
 import WebKit
 
 // MARK: - AppKit 与 WebKit 包装
 
 struct ClipRecordDetailPlainTextView: NSViewRepresentable {
+  @Environment(\.colorScheme) private var colorScheme
+
   let text: String
   let isPlaceholder: Bool
   let isMonospaced: Bool
@@ -43,15 +45,20 @@ struct ClipRecordDetailPlainTextView: NSViewRepresentable {
     }
 
     textView.string = text
-    textView.font = isMonospaced
+    textView.font =
+      isMonospaced
       ? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
       : NSFont.systemFont(ofSize: 14)
-    textView.textColor = isPlaceholder ? .placeholderTextColor : .labelColor
+    textView.textColor = isPlaceholder ? .placeholderTextColor : primaryTextColor
     textView.backgroundColor = .clear
     textView.textContainer?.containerSize = NSSize(
       width: scrollView.contentSize.width,
       height: CGFloat.greatestFiniteMagnitude
     )
+  }
+
+  private var primaryTextColor: NSColor {
+    colorScheme == .dark ? .white : .black
   }
 }
 

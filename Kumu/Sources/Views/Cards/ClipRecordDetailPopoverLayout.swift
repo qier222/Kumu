@@ -48,11 +48,10 @@ struct ClipRecordDetailPopoverLayout<Content: View>: View {
 
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.secondary.opacity(0.08))
         .clipShape(.rect(cornerRadius: ClipRecordDetailMetrics.contentCornerRadius))
         .overlay {
           RoundedRectangle(cornerRadius: ClipRecordDetailMetrics.contentCornerRadius)
-            .stroke(Color.secondary.opacity(0.14), lineWidth: 1)
+            .stroke(Color.primary.opacity(0.1), lineWidth: 0.5)
         }
         .padding(.horizontal, ClipRecordDetailMetrics.chromePadding)
         .padding(.top, 2)
@@ -84,7 +83,8 @@ private struct ClipRecordDetailHeader: View {
       ClipRecordDetailSpaceMenu(clipRecord: clipRecord)
     }
     .padding(.horizontal, ClipRecordDetailMetrics.chromePadding)
-    .padding(.vertical, 12)
+    .padding(.top, 12)
+    .padding(.bottom, 8)
   }
 }
 

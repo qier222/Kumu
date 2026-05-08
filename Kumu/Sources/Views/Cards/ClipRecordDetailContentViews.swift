@@ -21,6 +21,7 @@ struct ClipRecordDetailTextContent: View {
       isMonospaced: MonospacedApps.isMonospaced(bundleId: sourceAppBundleId ?? "")
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(.background)
   }
 }
 
@@ -154,28 +155,36 @@ struct ClipRecordDetailMultipleFilesContent: View {
       ClipRecordDetailPlaceholder(systemImage: "doc.on.doc", title: l10n["card.no_files"])
     } else {
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 6) {
-          ForEach(files.indices, id: \.self) { index in
-            ClipRecordDetailFileRow(file: files[index], index: index)
+        LazyVStack(alignment: .leading, spacing: 0) {
+          ForEach(files) { file in
+            ClipRecordDetailFileRow(file: file)
+
+            if file.id != lastFileID {
+              Divider()
+            }
           }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
       }
       .scrollEdgeEffectStyle(.soft, for: .vertical)
     }
+  }
+
+  private var lastFileID: FileRecord.ID? {
+    files.last?.id
   }
 }
 
 private struct ClipRecordDetailFileRow: View {
   let file: FileRecord
-  let index: Int
 
   private var fileInfo: ClipRecordDetailFileInfo {
     ClipRecordDetailFileInfo(file: file)
   }
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
+    HStack(alignment: .center, spacing: 10) {
       Image(nsImage: FileIconProvider.finderIcon(forPath: file.path, size: 36))
         .resizable()
         .interpolation(.high)
@@ -194,25 +203,19 @@ private struct ClipRecordDetailFileRow: View {
           .lineLimit(2)
           .truncationMode(.middle)
           .textSelection(.enabled)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .layoutPriority(1)
 
-        HStack(spacing: 8) {
-          Text(fileInfo.kind)
-          Text(fileInfo.sizeText)
-          if let modifiedText = fileInfo.modifiedText {
-            Text(modifiedText)
-          }
-        }
+      Text(fileInfo.sizeText)
         .font(.system(size: 10, weight: .medium))
         .foregroundStyle(.tertiary)
         .lineLimit(1)
-      }
-
-      Spacer(minLength: 0)
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(minWidth: 68, alignment: .trailing)
     }
     .padding(.vertical, 8)
     .padding(.horizontal, 10)
-    .background(Color.primary.opacity(index.isMultiple(of: 2) ? 0.035 : 0.015))
-    .clipShape(.rect(cornerRadius: 8))
   }
 }
 
@@ -429,28 +432,17 @@ private struct ClipRecordDetailFileInfo {
   let path: String
   let kind: String
   let sizeText: String
-  let modifiedText: String?
 
   init(file: FileRecord) {
     let url = FileUtils.normalizedFileURL(fromPath: file.path)
     let values = try? url.resourceValues(forKeys: [
-      .localizedTypeDescriptionKey,
-      .contentModificationDateKey,
+      .localizedTypeDescriptionKey
     ])
 
     filename = FileUtils.filename(of: url)
     path = url.path
     kind = values?.localizedTypeDescription ?? Self.fallbackKind(for: file, url: url)
-    sizeText =
-      file.isDirectory
-      ? L10n.shared["card.title_folder"]
-      : DataSizeUtils.formatBytesToReadableSize(file.size)
-
-    if let date = values?.contentModificationDate {
-      modifiedText = date.formatted(date: .abbreviated, time: .shortened)
-    } else {
-      modifiedText = nil
-    }
+    sizeText = DataSizeUtils.formatBytesToReadableSize(file.size)
   }
 
   private static func fallbackKind(for file: FileRecord, url: URL) -> String {
