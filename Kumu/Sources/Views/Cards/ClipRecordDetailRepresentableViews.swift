@@ -99,11 +99,18 @@ struct ClipRecordDetailURLWebView: NSViewRepresentable {
 struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   let html: String
   let backgroundColor: NSColor?
+  let colorScheme: ColorScheme?
   let isMonospaced: Bool
 
-  init(html: String, backgroundColor: NSColor? = nil, isMonospaced: Bool = false) {
+  init(
+    html: String,
+    backgroundColor: NSColor? = nil,
+    colorScheme: ColorScheme? = nil,
+    isMonospaced: Bool = false
+  ) {
     self.html = html
     self.backgroundColor = backgroundColor
+    self.colorScheme = colorScheme
     self.isMonospaced = isMonospaced
   }
 
@@ -118,6 +125,9 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   func updateNSView(_ webView: WKWebView, context: Context) {
     let pageBackgroundColor =
       ClipRecordRichTextBackgroundResolver.cssString(for: backgroundColor) ?? "transparent"
+    let colorSchemeRule = colorScheme.map { scheme in
+      "color-scheme: \(scheme == .dark ? "dark" : "light");"
+    } ?? ""
     let fontFamily =
       isMonospaced
       ? #"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace"#
@@ -129,11 +139,13 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
       html {
         min-height: 100%;
         background-color: \(pageBackgroundColor);
+        \(colorSchemeRule)
       }
       body {
         min-height: 100vh;
         box-sizing: border-box;
         background-color: \(pageBackgroundColor);
+        \(colorSchemeRule)
         padding: 14px;
         margin: 0;
         font-family: \(fontFamily) !important;

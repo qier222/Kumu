@@ -31,21 +31,24 @@ struct ClipRecordDetailRichTextContent: View {
   var body: some View {
     switch clipRecord.richTextFormat {
     case .html:
+      let payload = htmlPayload
       ClipRecordDetailHTMLWebView(
-        html: clipRecord.richText ?? clipRecord.text ?? "",
-        backgroundColor: backgroundColor,
+        html: payload.html,
+        backgroundColor: payload.background?.color,
+        colorScheme: contentColorScheme(for: payload.background),
         isMonospaced: isMonospacedSource
       )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(backgroundFill)
+        .background(backgroundFill(for: payload.background?.color))
     case .rtf:
       if let rtfPayload {
         RTFTextView(
           attributedString: rtfPayload.attributedString,
-          backgroundColor: rtfPayload.backgroundColor
+          backgroundColor: rtfPayload.background?.color,
+          colorScheme: contentColorScheme(for: rtfPayload.background)
         )
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(backgroundFill(for: rtfPayload.backgroundColor))
+          .background(backgroundFill(for: rtfPayload.background?.color))
       } else {
         ClipRecordDetailTextContent(
           text: clipRecord.text ?? clipRecord.richText ?? "",
@@ -60,20 +63,6 @@ struct ClipRecordDetailRichTextContent: View {
     }
   }
 
-  private var backgroundColor: NSColor? {
-    guard let richText = clipRecord.richText,
-      let format = clipRecord.richTextFormat
-    else {
-      return nil
-    }
-
-    return ClipRecordRichTextBackgroundResolver.backgroundColor(for: richText, format: format)
-  }
-
-  private var backgroundFill: Color {
-    backgroundFill(for: backgroundColor)
-  }
-
   private var isMonospacedSource: Bool {
     MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? "")
   }
@@ -82,42 +71,107 @@ struct ClipRecordDetailRichTextContent: View {
     color.map { Color(nsColor: $0) } ?? Color.clear
   }
 
+  private var htmlPayload: HTMLPayload {
+    let content = clipRecord.richText ?? clipRecord.text ?? ""
+    let convertedRichText = convertedRichText(from: content, format: .html)
+    let background = convertedRichText.flatMap {
+      resolvedBackground(for: $0, richText: content, format: .html)
+    } ?? explicitBackground(for: content, format: .html)
+
+    return HTMLPayload(html: content, background: background)
+  }
+
   private var rtfPayload: RTFPayload? {
     guard let content = clipRecord.richText,
-      let rtfData = content.data(using: .utf8)
+      let convertedRichText = convertedRichText(from: content, format: .rtf)
     else {
       return nil
     }
 
-    var documentAttributes: NSDictionary?
-    guard
-      let attributedString = try? NSAttributedString(
-        data: rtfData,
-        options: [.documentType: NSAttributedString.DocumentType.rtf],
-        documentAttributes: &documentAttributes
-      )
-    else {
-      return nil
-    }
-
-    let convertedAttributedString = ClipRecordRichTextFontResolver.systemFontAttributedString(
-      from: attributedString,
-      isMonospaced: isMonospacedSource
-    )
-    let backgroundColor = ClipRecordRichTextBackgroundResolver.backgroundColor(
-      in: convertedAttributedString,
-      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
+    let background = resolvedBackground(
+      for: convertedRichText,
+      richText: content,
+      format: .rtf
     )
 
     return RTFPayload(
-      attributedString: convertedAttributedString,
-      backgroundColor: backgroundColor
+      attributedString: convertedRichText.attributedString,
+      background: background
     )
+  }
+
+  private func convertedRichText(
+    from richText: String,
+    format: RichTextFormat
+  ) -> ConvertedRichText? {
+    guard let resolvedAttributedString = ClipRecordRichTextAttributedStringResolver.attributedString(
+      from: richText,
+      format: format
+    ) else {
+      return nil
+    }
+
+    return ConvertedRichText(
+      attributedString: ClipRecordRichTextFontResolver.systemFontAttributedString(
+        from: resolvedAttributedString.value,
+        isMonospaced: isMonospacedSource
+      ),
+      documentAttributes: resolvedAttributedString.documentAttributes
+    )
+  }
+
+  private func resolvedBackground(
+    for convertedRichText: ConvertedRichText,
+    richText: String,
+    format: RichTextFormat
+  ) -> ClipRecordRichTextResolvedBackground? {
+    ClipRecordRichTextBackgroundResolver.resolvedBackground(
+      for: convertedRichText.attributedString,
+      richText: richText,
+      format: format,
+      documentAttributes: convertedRichText.documentAttributes
+    )
+  }
+
+  private func explicitBackground(
+    for richText: String,
+    format: RichTextFormat
+  ) -> ClipRecordRichTextResolvedBackground? {
+    guard let backgroundColor = ClipRecordRichTextBackgroundResolver.backgroundColor(
+      for: richText,
+      format: format
+    ) else {
+      return nil
+    }
+
+    return ClipRecordRichTextResolvedBackground(
+      color: backgroundColor,
+      usesReadabilityBackground: false
+    )
+  }
+
+  private func contentColorScheme(
+    for background: ClipRecordRichTextResolvedBackground?
+  ) -> ColorScheme? {
+    ClipRecordRichTextThemeResolver.contentColorScheme(
+      for: background?.color,
+      usesReadabilityBackground: background?.usesReadabilityBackground == true
+    )
+  }
+
+  private struct HTMLPayload {
+    let html: String
+    let background: ClipRecordRichTextResolvedBackground?
   }
 
   private struct RTFPayload {
     let attributedString: NSAttributedString
-    let backgroundColor: NSColor?
+    let background: ClipRecordRichTextResolvedBackground?
+  }
+
+  private struct ConvertedRichText {
+    let attributedString: NSAttributedString
+    let documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
   }
 }
 

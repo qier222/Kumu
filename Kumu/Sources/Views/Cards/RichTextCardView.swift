@@ -189,102 +189,39 @@ private enum RichTextCardPayloadResolver {
   static func payload(for record: ClipRecord) -> RichTextCardPayload? {
     guard let richText = record.richText,
       let format = record.richTextFormat,
-      let attributedString = attributedString(from: richText, format: format)
+      let resolvedAttributedString = ClipRecordRichTextAttributedStringResolver.attributedString(
+        from: richText,
+        format: format
+      )
     else {
       return nil
     }
 
     let convertedAttributedString = ClipRecordRichTextFontResolver.systemFontAttributedString(
-      from: attributedString.value,
+      from: resolvedAttributedString.value,
       isMonospaced: MonospacedApps.isMonospaced(bundleId: record.sourceAppBundleId ?? "")
     )
     let previewAttributedString = RichTextCardLineLimiter.attributedString(
       from: convertedAttributedString,
       lineLimit: RichTextCardLayout.previewLineLimit
     )
-    let explicitBackgroundColor = backgroundColor(
+    let background = ClipRecordRichTextBackgroundResolver.resolvedBackground(
       for: previewAttributedString,
       richText: richText,
       format: format,
-      documentAttributes: attributedString.documentAttributes
+      documentAttributes: resolvedAttributedString.documentAttributes
     )
-    let readabilityBackgroundColor =
-      explicitBackgroundColor == nil
-      ? RichTextCardReadabilityResolver.backgroundColor(for: previewAttributedString)
-      : nil
-    let backgroundColor = explicitBackgroundColor ?? readabilityBackgroundColor
+    let backgroundColor = background?.color
 
     return RichTextCardPayload(
       attributedString: previewAttributedString,
       backgroundColor: backgroundColor,
-      internalColorScheme: RichTextCardThemeResolver.contentColorScheme(
+      internalColorScheme: ClipRecordRichTextThemeResolver.contentColorScheme(
         for: backgroundColor,
-        usesReadabilityBackground: readabilityBackgroundColor != nil
+        usesReadabilityBackground: background?.usesReadabilityBackground == true
       ),
-      footerColorScheme: RichTextCardThemeResolver.footerColorScheme(for: backgroundColor)
+      footerColorScheme: ClipRecordRichTextThemeResolver.footerColorScheme(for: backgroundColor)
     )
-  }
-
-  private static func attributedString(
-    from richText: String,
-    format: RichTextFormat
-  ) -> ResolvedAttributedString? {
-    guard let data = richText.data(using: .utf8) else {
-      return nil
-    }
-
-    var documentAttributes: NSDictionary?
-    let documentType: NSAttributedString.DocumentType =
-      switch format {
-      case .rtf:
-        .rtf
-      case .html:
-        .html
-      }
-
-    guard
-      let attributedString = try? NSAttributedString(
-        data: data,
-        options: [.documentType: documentType],
-        documentAttributes: &documentAttributes
-      )
-    else {
-      return nil
-    }
-
-    return ResolvedAttributedString(
-      value: attributedString,
-      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
-    )
-  }
-
-  private static func backgroundColor(
-    for attributedString: NSAttributedString,
-    richText: String,
-    format: RichTextFormat,
-    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
-  ) -> NSColor? {
-    switch format {
-    case .rtf:
-      return ClipRecordRichTextBackgroundResolver.backgroundColor(
-        in: attributedString,
-        documentAttributes: documentAttributes
-      )
-    case .html:
-      return ClipRecordRichTextBackgroundResolver.backgroundColor(
-        for: richText,
-        format: format
-      )
-        ?? ClipRecordRichTextBackgroundResolver.backgroundColor(
-          in: attributedString,
-          documentAttributes: documentAttributes
-        )
-    }
-  }
-
-  private struct ResolvedAttributedString {
-    let value: NSAttributedString
-    let documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
   }
 }
 
@@ -334,177 +271,6 @@ private enum RichTextCardLineLimiter {
 
   private static func isLineBreak(_ character: unichar) -> Bool {
     character == 10 || character == 13
-  }
-}
-
-private enum RichTextCardThemeResolver {
-  static func contentColorScheme(
-    for backgroundColor: NSColor?,
-    usesReadabilityBackground: Bool = false
-  ) -> ColorScheme? {
-    guard let backgroundColor else {
-      return nil
-    }
-
-    let isDark = RichTextCardColorMetrics.isDark(backgroundColor)
-
-    if usesReadabilityBackground {
-      return isDark ? .dark : .light
-    }
-
-    return isDark ? .light : nil
-  }
-
-  static func footerColorScheme(for backgroundColor: NSColor?) -> ColorScheme? {
-    guard let backgroundColor else {
-      return nil
-    }
-
-    return RichTextCardColorMetrics.isDark(backgroundColor) ? .dark : .light
-  }
-}
-
-private enum RichTextCardReadabilityResolver {
-  private static let fallbackLightBackground = NSColor(calibratedWhite: 0.97, alpha: 1)
-  private static let fallbackDarkBackground = NSColor(calibratedWhite: 0.08, alpha: 1)
-
-  static func backgroundColor(for attributedString: NSAttributedString) -> NSColor? {
-    let foregroundColors = foregroundColorCoverages(in: attributedString)
-    guard !foregroundColors.isEmpty else {
-      return nil
-    }
-
-    let lightScore = contrastScore(
-      for: foregroundColors,
-      backgroundColor: fallbackLightBackground
-    )
-    let darkScore = contrastScore(
-      for: foregroundColors,
-      backgroundColor: fallbackDarkBackground
-    )
-
-    return darkScore > lightScore ? fallbackDarkBackground : fallbackLightBackground
-  }
-
-  private static func foregroundColorCoverages(
-    in attributedString: NSAttributedString
-  ) -> [ForegroundColorCoverage] {
-    let string = attributedString.string
-    let fullRange = NSRange(location: 0, length: attributedString.length)
-    var coverages: [ForegroundColorCoverage] = []
-
-    attributedString.enumerateAttribute(.foregroundColor, in: fullRange) { value, range, _ in
-      guard let color = value as? NSColor,
-        let sRGBColor = RichTextCardColorMetrics.sRGBColor(from: color),
-        sRGBColor.alphaComponent > 0.05
-      else {
-        return
-      }
-
-      let length = meaningfulCharacterCount(in: string, range: range)
-      guard length > 0 else {
-        return
-      }
-
-      coverages.append(ForegroundColorCoverage(color: sRGBColor, length: length))
-    }
-
-    return coverages
-  }
-
-  private static func contrastScore(
-    for foregroundColors: [ForegroundColorCoverage],
-    backgroundColor: NSColor
-  ) -> CGFloat {
-    let totalLength = foregroundColors.reduce(0) { $0 + $1.length }
-    guard totalLength > 0 else {
-      return 0
-    }
-
-    return foregroundColors.reduce(0) { partialResult, coverage in
-      let contrast = RichTextCardColorMetrics.contrastRatio(
-        foregroundColor: coverage.color,
-        backgroundColor: backgroundColor
-      )
-      return partialResult + contrast * CGFloat(coverage.length)
-    } / CGFloat(totalLength)
-  }
-
-  private static func meaningfulCharacterCount(in string: String, range: NSRange) -> Int {
-    guard let swiftRange = Range(range, in: string) else {
-      return 0
-    }
-
-    return string[swiftRange].unicodeScalars.filter {
-      !CharacterSet.whitespacesAndNewlines.contains($0)
-    }.count
-  }
-
-  private struct ForegroundColorCoverage {
-    let color: NSColor
-    let length: Int
-  }
-}
-
-private enum RichTextCardColorMetrics {
-  static func isDark(_ color: NSColor) -> Bool {
-    guard let sRGBColor = sRGBColor(from: color) else {
-      return false
-    }
-
-    return relativeLuminance(of: sRGBColor) < 0.5
-  }
-
-  static func contrastRatio(foregroundColor: NSColor, backgroundColor: NSColor) -> CGFloat {
-    guard let compositedForegroundColor = compositedColor(foregroundColor, over: backgroundColor),
-      let sRGBBackgroundColor = sRGBColor(from: backgroundColor)
-    else {
-      return 0
-    }
-
-    let foregroundLuminance = relativeLuminance(of: compositedForegroundColor)
-    let backgroundLuminance = relativeLuminance(of: sRGBBackgroundColor)
-    let lighterLuminance = max(foregroundLuminance, backgroundLuminance)
-    let darkerLuminance = min(foregroundLuminance, backgroundLuminance)
-    return (lighterLuminance + 0.05) / (darkerLuminance + 0.05)
-  }
-
-  static func sRGBColor(from color: NSColor) -> NSColor? {
-    color.usingColorSpace(.sRGB)
-      ?? color.usingColorSpace(.deviceRGB)
-      ?? color.usingColorSpace(.genericRGB)
-  }
-
-  private static func compositedColor(_ foregroundColor: NSColor, over backgroundColor: NSColor)
-    -> NSColor?
-  {
-    guard let foregroundColor = sRGBColor(from: foregroundColor),
-      let backgroundColor = sRGBColor(from: backgroundColor)
-    else {
-      return nil
-    }
-
-    let alpha = foregroundColor.alphaComponent
-    let red = foregroundColor.redComponent * alpha + backgroundColor.redComponent * (1 - alpha)
-    let green = foregroundColor.greenComponent * alpha + backgroundColor.greenComponent * (1 - alpha)
-    let blue = foregroundColor.blueComponent * alpha + backgroundColor.blueComponent * (1 - alpha)
-
-    return NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
-  }
-
-  private static func relativeLuminance(of color: NSColor) -> CGFloat {
-    let red = linearComponent(color.redComponent)
-    let green = linearComponent(color.greenComponent)
-    let blue = linearComponent(color.blueComponent)
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  }
-
-  private static func linearComponent(_ component: CGFloat) -> CGFloat {
-    if component <= 0.03928 {
-      return component / 12.92
-    }
-
-    return pow((component + 0.055) / 1.055, 2.4)
   }
 }
 

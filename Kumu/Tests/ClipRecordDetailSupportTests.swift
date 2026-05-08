@@ -171,6 +171,40 @@ final class ClipRecordDetailSupportTests: XCTestCase {
     XCTAssertNil(color)
   }
 
+  func testRichTextResolvedBackgroundAddsReadabilityBackgroundForDarkForeground() {
+    let attributedString = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.foregroundColor: NSColor.black]
+    )
+
+    let background = ClipRecordRichTextBackgroundResolver.resolvedBackground(
+      for: attributedString,
+      richText: "<p>Hello Kumu</p>",
+      format: .html
+    )
+
+    XCTAssertTrue(background?.usesReadabilityBackground ?? false)
+    XCTAssertEqual(background?.color.redComponent ?? 0, 0.97, accuracy: 0.001)
+    XCTAssertEqual(background?.color.greenComponent ?? 0, 0.97, accuracy: 0.001)
+    XCTAssertEqual(background?.color.blueComponent ?? 0, 0.97, accuracy: 0.001)
+  }
+
+  func testRichTextResolvedBackgroundPrefersExplicitBackground() {
+    let attributedString = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.foregroundColor: NSColor.white]
+    )
+
+    let background = ClipRecordRichTextBackgroundResolver.resolvedBackground(
+      for: attributedString,
+      richText: #"<body style="background-color: rgb(20, 30, 40);">Hello Kumu</body>"#,
+      format: .html
+    )
+
+    XCTAssertFalse(background?.usesReadabilityBackground ?? true)
+    assertColor(background?.color, red: 20, green: 30, blue: 40)
+  }
+
   private func assertColor(
     _ color: NSColor?,
     red: CGFloat,

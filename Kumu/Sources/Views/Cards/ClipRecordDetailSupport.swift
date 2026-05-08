@@ -126,6 +126,51 @@ struct ClipRecordDetailAction {
   }
 }
 
+struct ClipRecordRichTextResolvedAttributedString {
+  let value: NSAttributedString
+  let documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
+}
+
+enum ClipRecordRichTextAttributedStringResolver {
+  static func attributedString(
+    from richText: String,
+    format: RichTextFormat
+  ) -> ClipRecordRichTextResolvedAttributedString? {
+    guard let data = richText.data(using: .utf8) else {
+      return nil
+    }
+
+    var documentAttributes: NSDictionary?
+    let documentType: NSAttributedString.DocumentType =
+      switch format {
+      case .rtf:
+        .rtf
+      case .html:
+        .html
+      }
+
+    guard
+      let attributedString = try? NSAttributedString(
+        data: data,
+        options: [.documentType: documentType],
+        documentAttributes: &documentAttributes
+      )
+    else {
+      return nil
+    }
+
+    return ClipRecordRichTextResolvedAttributedString(
+      value: attributedString,
+      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
+    )
+  }
+}
+
+struct ClipRecordRichTextResolvedBackground {
+  let color: NSColor
+  let usesReadabilityBackground: Bool
+}
+
 enum ClipRecordRichTextBackgroundResolver {
   private static let dominantCoverageThreshold = 0.8
 
@@ -151,33 +196,82 @@ enum ClipRecordRichTextBackgroundResolver {
     return dominantAttributedBackgroundColor(in: attributedString)
   }
 
+  static func resolvedBackground(
+    for attributedString: NSAttributedString,
+    richText: String,
+    format: RichTextFormat,
+    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil
+  ) -> ClipRecordRichTextResolvedBackground? {
+    if let explicitBackgroundColor = explicitBackgroundColor(
+      for: attributedString,
+      richText: richText,
+      format: format,
+      documentAttributes: documentAttributes
+    ) {
+      return ClipRecordRichTextResolvedBackground(
+        color: explicitBackgroundColor,
+        usesReadabilityBackground: false
+      )
+    }
+
+    guard let readabilityBackgroundColor = ClipRecordRichTextReadabilityResolver.backgroundColor(
+      for: attributedString
+    ) else {
+      return nil
+    }
+
+    return ClipRecordRichTextResolvedBackground(
+      color: readabilityBackgroundColor,
+      usesReadabilityBackground: true
+    )
+  }
+
   static func cssString(for color: NSColor?) -> String? {
-    guard let color, let sRGBColor = sRGBColor(from: color), sRGBColor.alphaComponent > 0.01 else {
+    guard let color,
+      let sRGBColor = ClipRecordRichTextColorMetrics.sRGBColor(from: color),
+      sRGBColor.alphaComponent > 0.01
+    else {
       return nil
     }
 
     return ColorUtils.rgbaString(from: sRGBColor)
   }
 
-  private static func rtfBackgroundColor(in richText: String) -> NSColor? {
-    guard let rtfData = richText.data(using: .utf8) else {
-      return nil
-    }
-
-    var documentAttributes: NSDictionary?
-    guard
-      let attributedString = try? NSAttributedString(
-        data: rtfData,
-        options: [.documentType: NSAttributedString.DocumentType.rtf],
-        documentAttributes: &documentAttributes
+  private static func explicitBackgroundColor(
+    for attributedString: NSAttributedString,
+    richText: String,
+    format: RichTextFormat,
+    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
+  ) -> NSColor? {
+    switch format {
+    case .rtf:
+      return backgroundColor(
+        in: attributedString,
+        documentAttributes: documentAttributes
       )
-    else {
+    case .html:
+      return backgroundColor(
+        for: richText,
+        format: format
+      )
+        ?? backgroundColor(
+          in: attributedString,
+          documentAttributes: documentAttributes
+        )
+    }
+  }
+
+  private static func rtfBackgroundColor(in richText: String) -> NSColor? {
+    guard let attributedString = ClipRecordRichTextAttributedStringResolver.attributedString(
+      from: richText,
+      format: .rtf
+    ) else {
       return nil
     }
 
     return backgroundColor(
-      in: attributedString,
-      documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
+      in: attributedString.value,
+      documentAttributes: attributedString.documentAttributes
     )
   }
 
@@ -510,19 +604,13 @@ enum ClipRecordRichTextBackgroundResolver {
   }
 
   private static func visibleColor(from color: NSColor) -> NSColor? {
-    guard let inspectableColor = sRGBColor(from: color),
+    guard let inspectableColor = ClipRecordRichTextColorMetrics.sRGBColor(from: color),
       inspectableColor.alphaComponent > 0.01
     else {
       return nil
     }
 
     return color
-  }
-
-  private static func sRGBColor(from color: NSColor) -> NSColor? {
-    color.usingColorSpace(.sRGB)
-      ?? color.usingColorSpace(.deviceRGB)
-      ?? color.usingColorSpace(.genericRGB)
   }
 
   private static func firstMatch(in string: String, pattern: String) -> String? {
@@ -559,7 +647,7 @@ enum ClipRecordRichTextBackgroundResolver {
   }
 
   private static func colorKey(for color: NSColor) -> String {
-    guard let color = sRGBColor(from: color) else {
+    guard let color = ClipRecordRichTextColorMetrics.sRGBColor(from: color) else {
       return "\(color)"
     }
 
@@ -573,6 +661,187 @@ enum ClipRecordRichTextBackgroundResolver {
   private struct BackgroundCoverage {
     let color: NSColor
     var length: Int
+  }
+}
+
+enum ClipRecordRichTextThemeResolver {
+  static func contentColorScheme(
+    for backgroundColor: NSColor?,
+    usesReadabilityBackground: Bool = false
+  ) -> ColorScheme? {
+    guard let backgroundColor else {
+      return nil
+    }
+
+    let isDark = ClipRecordRichTextColorMetrics.isDark(backgroundColor)
+
+    if usesReadabilityBackground {
+      return isDark ? .dark : .light
+    }
+
+    return isDark ? .light : nil
+  }
+
+  static func footerColorScheme(for backgroundColor: NSColor?) -> ColorScheme? {
+    guard let backgroundColor else {
+      return nil
+    }
+
+    return ClipRecordRichTextColorMetrics.isDark(backgroundColor) ? .dark : .light
+  }
+}
+
+enum ClipRecordRichTextReadabilityResolver {
+  private static let fallbackLightBackground = NSColor(
+    srgbRed: 0.97,
+    green: 0.97,
+    blue: 0.97,
+    alpha: 1
+  )
+  private static let fallbackDarkBackground = NSColor(
+    srgbRed: 0.08,
+    green: 0.08,
+    blue: 0.08,
+    alpha: 1
+  )
+
+  static func backgroundColor(for attributedString: NSAttributedString) -> NSColor? {
+    let foregroundColors = foregroundColorCoverages(in: attributedString)
+    guard !foregroundColors.isEmpty else {
+      return nil
+    }
+
+    let lightScore = contrastScore(
+      for: foregroundColors,
+      backgroundColor: fallbackLightBackground
+    )
+    let darkScore = contrastScore(
+      for: foregroundColors,
+      backgroundColor: fallbackDarkBackground
+    )
+
+    return darkScore > lightScore ? fallbackDarkBackground : fallbackLightBackground
+  }
+
+  private static func foregroundColorCoverages(
+    in attributedString: NSAttributedString
+  ) -> [ForegroundColorCoverage] {
+    let string = attributedString.string
+    let fullRange = NSRange(location: 0, length: attributedString.length)
+    var coverages: [ForegroundColorCoverage] = []
+
+    attributedString.enumerateAttribute(.foregroundColor, in: fullRange) { value, range, _ in
+      guard let color = value as? NSColor,
+        let sRGBColor = ClipRecordRichTextColorMetrics.sRGBColor(from: color),
+        sRGBColor.alphaComponent > 0.05
+      else {
+        return
+      }
+
+      let length = meaningfulCharacterCount(in: string, range: range)
+      guard length > 0 else {
+        return
+      }
+
+      coverages.append(ForegroundColorCoverage(color: sRGBColor, length: length))
+    }
+
+    return coverages
+  }
+
+  private static func contrastScore(
+    for foregroundColors: [ForegroundColorCoverage],
+    backgroundColor: NSColor
+  ) -> CGFloat {
+    let totalLength = foregroundColors.reduce(0) { $0 + $1.length }
+    guard totalLength > 0 else {
+      return 0
+    }
+
+    return foregroundColors.reduce(0) { partialResult, coverage in
+      let contrast = ClipRecordRichTextColorMetrics.contrastRatio(
+        foregroundColor: coverage.color,
+        backgroundColor: backgroundColor
+      )
+      return partialResult + contrast * CGFloat(coverage.length)
+    } / CGFloat(totalLength)
+  }
+
+  private static func meaningfulCharacterCount(in string: String, range: NSRange) -> Int {
+    guard let swiftRange = Range(range, in: string) else {
+      return 0
+    }
+
+    return string[swiftRange].unicodeScalars.filter {
+      !CharacterSet.whitespacesAndNewlines.contains($0)
+    }.count
+  }
+
+  private struct ForegroundColorCoverage {
+    let color: NSColor
+    let length: Int
+  }
+}
+
+enum ClipRecordRichTextColorMetrics {
+  static func isDark(_ color: NSColor) -> Bool {
+    guard let sRGBColor = sRGBColor(from: color) else {
+      return false
+    }
+
+    return relativeLuminance(of: sRGBColor) < 0.5
+  }
+
+  static func contrastRatio(foregroundColor: NSColor, backgroundColor: NSColor) -> CGFloat {
+    guard let compositedForegroundColor = compositedColor(foregroundColor, over: backgroundColor),
+      let sRGBBackgroundColor = sRGBColor(from: backgroundColor)
+    else {
+      return 0
+    }
+
+    let foregroundLuminance = relativeLuminance(of: compositedForegroundColor)
+    let backgroundLuminance = relativeLuminance(of: sRGBBackgroundColor)
+    let lighterLuminance = max(foregroundLuminance, backgroundLuminance)
+    let darkerLuminance = min(foregroundLuminance, backgroundLuminance)
+    return (lighterLuminance + 0.05) / (darkerLuminance + 0.05)
+  }
+
+  static func sRGBColor(from color: NSColor) -> NSColor? {
+    color.usingColorSpace(.sRGB)
+      ?? color.usingColorSpace(.deviceRGB)
+      ?? color.usingColorSpace(.genericRGB)
+  }
+
+  private static func compositedColor(_ foregroundColor: NSColor, over backgroundColor: NSColor)
+    -> NSColor?
+  {
+    guard let foregroundColor = sRGBColor(from: foregroundColor),
+      let backgroundColor = sRGBColor(from: backgroundColor)
+    else {
+      return nil
+    }
+
+    let alpha = foregroundColor.alphaComponent
+    let red = foregroundColor.redComponent * alpha + backgroundColor.redComponent * (1 - alpha)
+    let green = foregroundColor.greenComponent * alpha + backgroundColor.greenComponent * (1 - alpha)
+    let blue = foregroundColor.blueComponent * alpha + backgroundColor.blueComponent * (1 - alpha)
+
+    return NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
+  }
+
+  private static func relativeLuminance(of color: NSColor) -> CGFloat {
+    let red = linearComponent(color.redComponent)
+    let green = linearComponent(color.greenComponent)
+    let blue = linearComponent(color.blueComponent)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  }
+
+  private static func linearComponent(_ component: CGFloat) -> CGFloat {
+    if component <= 0.03928 {
+      return component / 12.92
+    }
+
+    return pow((component + 0.055) / 1.055, 2.4)
   }
 }
 
