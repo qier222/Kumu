@@ -33,7 +33,8 @@ struct ClipRecordDetailRichTextContent: View {
     case .html:
       ClipRecordDetailHTMLWebView(
         html: clipRecord.richText ?? clipRecord.text ?? "",
-        backgroundColor: backgroundColor
+        backgroundColor: backgroundColor,
+        isMonospaced: isMonospacedSource
       )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backgroundFill)
@@ -73,6 +74,10 @@ struct ClipRecordDetailRichTextContent: View {
     backgroundFill(for: backgroundColor)
   }
 
+  private var isMonospacedSource: Bool {
+    MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? "")
+  }
+
   private func backgroundFill(for color: NSColor?) -> Color {
     color.map { Color(nsColor: $0) } ?? Color.clear
   }
@@ -95,7 +100,10 @@ struct ClipRecordDetailRichTextContent: View {
       return nil
     }
 
-    let convertedAttributedString = Self.systemFontAttributedString(from: attributedString)
+    let convertedAttributedString = ClipRecordRichTextFontResolver.systemFontAttributedString(
+      from: attributedString,
+      isMonospaced: isMonospacedSource
+    )
     let backgroundColor = ClipRecordRichTextBackgroundResolver.backgroundColor(
       in: convertedAttributedString,
       documentAttributes: documentAttributes as? [NSAttributedString.DocumentAttributeKey: Any]
@@ -107,9 +115,17 @@ struct ClipRecordDetailRichTextContent: View {
     )
   }
 
-  private static func systemFontAttributedString(from attributedString: NSAttributedString)
-    -> NSAttributedString
-  {
+  private struct RTFPayload {
+    let attributedString: NSAttributedString
+    let backgroundColor: NSColor?
+  }
+}
+
+enum ClipRecordRichTextFontResolver {
+  static func systemFontAttributedString(
+    from attributedString: NSAttributedString,
+    isMonospaced: Bool
+  ) -> NSAttributedString {
     let mutableString = NSMutableAttributedString(attributedString: attributedString)
     let fullRange = NSRange(location: 0, length: mutableString.length)
 
@@ -118,7 +134,10 @@ struct ClipRecordDetailRichTextContent: View {
       let pointSize = max(sourceFont?.pointSize ?? 14, 11)
       let traits = sourceFont.map { NSFontManager.shared.traits(of: $0) } ?? []
       let weight: NSFont.Weight = traits.contains(.boldFontMask) ? .semibold : .regular
-      var font = NSFont.systemFont(ofSize: pointSize, weight: weight)
+      var font =
+        isMonospaced
+        ? NSFont.monospacedSystemFont(ofSize: pointSize, weight: weight)
+        : NSFont.systemFont(ofSize: pointSize, weight: weight)
 
       if traits.contains(.italicFontMask) {
         font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
@@ -128,11 +147,6 @@ struct ClipRecordDetailRichTextContent: View {
     }
 
     return mutableString
-  }
-
-  private struct RTFPayload {
-    let attributedString: NSAttributedString
-    let backgroundColor: NSColor?
   }
 }
 

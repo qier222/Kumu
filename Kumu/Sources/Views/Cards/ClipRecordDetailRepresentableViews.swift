@@ -45,10 +45,7 @@ struct ClipRecordDetailPlainTextView: NSViewRepresentable {
     }
 
     textView.string = text
-    textView.font =
-      isMonospaced
-      ? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
-      : NSFont.systemFont(ofSize: 14)
+    textView.font = ClipRecordDetailPlainTextFontResolver.font(isMonospaced: isMonospaced)
     textView.textColor = isPlaceholder ? .placeholderTextColor : primaryTextColor
     textView.backgroundColor = .clear
     textView.textContainer?.containerSize = NSSize(
@@ -59,6 +56,14 @@ struct ClipRecordDetailPlainTextView: NSViewRepresentable {
 
   private var primaryTextColor: NSColor {
     colorScheme == .dark ? .white : .black
+  }
+}
+
+enum ClipRecordDetailPlainTextFontResolver {
+  static func font(isMonospaced: Bool) -> NSFont {
+    isMonospaced
+      ? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+      : NSFont.systemFont(ofSize: 14)
   }
 }
 
@@ -94,10 +99,12 @@ struct ClipRecordDetailURLWebView: NSViewRepresentable {
 struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   let html: String
   let backgroundColor: NSColor?
+  let isMonospaced: Bool
 
-  init(html: String, backgroundColor: NSColor? = nil) {
+  init(html: String, backgroundColor: NSColor? = nil, isMonospaced: Bool = false) {
     self.html = html
     self.backgroundColor = backgroundColor
+    self.isMonospaced = isMonospaced
   }
 
   func makeNSView(context: Context) -> WKWebView {
@@ -111,6 +118,10 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   func updateNSView(_ webView: WKWebView, context: Context) {
     let pageBackgroundColor =
       ClipRecordRichTextBackgroundResolver.cssString(for: backgroundColor) ?? "transparent"
+    let fontFamily =
+      isMonospaced
+      ? #"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace"#
+      : #"-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif"#
     let htmlWithSystemFont = """
       <html>
       <head>
@@ -125,12 +136,12 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
         background-color: \(pageBackgroundColor);
         padding: 14px;
         margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif !important;
+        font-family: \(fontFamily) !important;
         font-size: 14px !important;
         line-height: 1.45 !important;
       }
       * {
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif !important;
+        font-family: \(fontFamily) !important;
       }
       </style>
       </head>

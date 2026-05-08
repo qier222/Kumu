@@ -69,6 +69,57 @@ final class ClipRecordDetailSupportTests: XCTestCase {
     assertColor(color, red: 255, green: 246, blue: 210)
   }
 
+  func testVSCodeUsesMonospacedSourceRendering() {
+    XCTAssertTrue(MonospacedApps.isMonospaced(bundleId: "com.microsoft.VSCode"))
+    XCTAssertFalse(MonospacedApps.isMonospaced(bundleId: "com.apple.TextEdit"))
+  }
+
+  func testPlainTextDetailFontResolverUsesMonospacedFontForCodeEditors() {
+    let font = ClipRecordDetailPlainTextFontResolver.font(
+      isMonospaced: MonospacedApps.isMonospaced(bundleId: "com.microsoft.VSCode")
+    )
+
+    XCTAssertTrue(isFixedPitchFont(font))
+  }
+
+  func testPlainTextDetailFontResolverUsesProportionalFontByDefault() {
+    let font = ClipRecordDetailPlainTextFontResolver.font(
+      isMonospaced: MonospacedApps.isMonospaced(bundleId: "com.apple.TextEdit")
+    )
+
+    XCTAssertFalse(isFixedPitchFont(font))
+  }
+
+  func testRichTextFontResolverUsesMonospacedFontForCodeEditors() {
+    let source = NSAttributedString(
+      string: "let answer = 42",
+      attributes: [.font: NSFont.systemFont(ofSize: 14)]
+    )
+
+    let result = ClipRecordRichTextFontResolver.systemFontAttributedString(
+      from: source,
+      isMonospaced: true
+    )
+
+    let font = result.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+    XCTAssertTrue(font.map(isFixedPitchFont) ?? false)
+  }
+
+  func testRichTextFontResolverUsesProportionalFontByDefault() {
+    let source = NSAttributedString(
+      string: "Hello Kumu",
+      attributes: [.font: NSFont.systemFont(ofSize: 14)]
+    )
+
+    let result = ClipRecordRichTextFontResolver.systemFontAttributedString(
+      from: source,
+      isMonospaced: false
+    )
+
+    let font = result.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+    XCTAssertFalse(font.map(isFixedPitchFont) ?? true)
+  }
+
   func testRichTextBackgroundUsesHTMLBodyBackground() {
     let html = """
       <html>
@@ -138,5 +189,9 @@ final class ClipRecordDetailSupportTests: XCTestCase {
     XCTAssertEqual(color.greenComponent, green / 255, accuracy: 0.001, file: file, line: line)
     XCTAssertEqual(color.blueComponent, blue / 255, accuracy: 0.001, file: file, line: line)
     XCTAssertEqual(color.alphaComponent, alpha, accuracy: 0.001, file: file, line: line)
+  }
+
+  private func isFixedPitchFont(_ font: NSFont) -> Bool {
+    NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask)
   }
 }
