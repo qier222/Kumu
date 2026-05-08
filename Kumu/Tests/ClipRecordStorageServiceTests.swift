@@ -76,6 +76,57 @@ final class ClipRecordStorageServiceTests: XCTestCase {
     XCTAssertEqual(fetchedSpaceRecord?.hiddenInHistory, true)
   }
 
+  func testEraseHistoryBeforeCutoffOnlyClearsExpiredHistory() async throws {
+    let modelContainer = try makeModelContainer()
+    let cutoffDate = Date(timeIntervalSince1970: 1_000)
+    let oldDate = Date(timeInterval: -100, since: cutoffDate)
+    let recentDate = Date(timeInterval: 100, since: cutoffDate)
+    let space = ClipSpace(name: "Work", icon: "W")
+    let oldHistoryRecord = ClipRecord(type: .text, createdAt: oldDate, text: "Old history")
+    let recentHistoryRecord = ClipRecord(type: .text, createdAt: recentDate, text: "Recent history")
+    let oldSpaceRecord = ClipRecord(
+      type: .text,
+      createdAt: oldDate,
+      space: space,
+      text: "Old pinned"
+    )
+    let recentSpaceRecord = ClipRecord(
+      type: .text,
+      createdAt: recentDate,
+      space: space,
+      text: "Recent pinned"
+    )
+    let oldHistoryRecordID = oldHistoryRecord.id
+    let recentHistoryRecordID = recentHistoryRecord.id
+    let oldSpaceRecordID = oldSpaceRecord.id
+    let recentSpaceRecordID = recentSpaceRecord.id
+
+    try insert(into: modelContainer) { modelContext in
+      modelContext.insert(space)
+      modelContext.insert(oldHistoryRecord)
+      modelContext.insert(recentHistoryRecord)
+      modelContext.insert(oldSpaceRecord)
+      modelContext.insert(recentSpaceRecord)
+    }
+
+    let sut = ClipRecordStorageService(modelContainer: modelContainer)
+
+    await sut.eraseHistory(before: cutoffDate)
+
+    XCTAssertNil(try fetchRecord(id: oldHistoryRecordID, from: modelContainer))
+    XCTAssertNotNil(try fetchRecord(id: recentHistoryRecordID, from: modelContainer))
+
+    let fetchedOldSpaceRecord = try fetchRecord(id: oldSpaceRecordID, from: modelContainer)
+    XCTAssertNotNil(fetchedOldSpaceRecord)
+    XCTAssertEqual(fetchedOldSpaceRecord?.space?.id, space.id)
+    XCTAssertEqual(fetchedOldSpaceRecord?.hiddenInHistory, true)
+
+    let fetchedRecentSpaceRecord = try fetchRecord(id: recentSpaceRecordID, from: modelContainer)
+    XCTAssertNotNil(fetchedRecentSpaceRecord)
+    XCTAssertEqual(fetchedRecentSpaceRecord?.space?.id, space.id)
+    XCTAssertEqual(fetchedRecentSpaceRecord?.hiddenInHistory, false)
+  }
+
   private func makeModelContainer() throws -> ModelContainer {
     let schema = Schema([ClipRecord.self, ClipSpace.self, FileRecord.self, UsageEvent.self])
     let configuration = ModelConfiguration(

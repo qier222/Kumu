@@ -371,19 +371,7 @@ actor ClipRecordStorageService {
     do {
       let modelContext = ModelContext(modelContainer)
       let items = try modelContext.fetch(FetchDescriptor<ClipRecord>())
-      let deletedRecordIDs = items.compactMap { item in
-        item.space == nil ? item.id : nil
-      }
-
-      try modelContext.transaction {
-        for item in items {
-          if item.space == nil {
-            modelContext.delete(item)
-          } else {
-            item.hiddenInHistory = true
-          }
-        }
-      }
+      let deletedRecordIDs = try eraseHistoryItems(items, in: modelContext)
 
       for recordID in deletedRecordIDs {
         LinkFaviconFileStorage.shared.deleteFavicon(for: recordID)
@@ -392,6 +380,50 @@ actor ClipRecordStorageService {
     } catch {
       logger.error("❌ 清空剪贴板历史记录失败: \(error)")
     }
+  }
+
+  func eraseHistory(before cutoffDate: Date) async {
+    do {
+      let modelContext = ModelContext(modelContainer)
+      let descriptor = FetchDescriptor<ClipRecord>(
+        predicate: #Predicate { record in
+          record.createdAt < cutoffDate && (record.hiddenInHistory ?? false) == false
+        }
+      )
+      let items = try modelContext.fetch(descriptor)
+      let deletedRecordIDs = try eraseHistoryItems(items, in: modelContext)
+
+      for recordID in deletedRecordIDs {
+        LinkFaviconFileStorage.shared.deleteFavicon(for: recordID)
+      }
+
+      if !items.isEmpty {
+        logger.info("✅ 已清理过期剪贴板历史记录: \(items.count)")
+      }
+    } catch {
+      logger.error("❌ 清理过期剪贴板历史记录失败: \(error)")
+    }
+  }
+
+  private func eraseHistoryItems(
+    _ items: [ClipRecord],
+    in modelContext: ModelContext
+  ) throws -> [UUID] {
+    let deletedRecordIDs = items.compactMap { item in
+      item.space == nil ? item.id : nil
+    }
+
+    try modelContext.transaction {
+      for item in items {
+        if item.space == nil {
+          modelContext.delete(item)
+        } else {
+          item.hiddenInHistory = true
+        }
+      }
+    }
+
+    return deletedRecordIDs
   }
 
   private func updateFileSize(recordId: UUID, files: [FileMetadataInput]) {

@@ -14,6 +14,7 @@ final class Services {
   let mainWindowClickOutsideMonitor: MainWindowClickOutsideMonitor
   let soundEffectService: SoundEffectService
   let clipRecordStorageService: ClipRecordStorageService
+  let historyCleanupService: HistoryCleanupService
   let clipSpaceStorageService: ClipSpaceStorageService
   let usageStatsStorageService: UsageStatsStorageService
   let menuBarService: MenuBarService
@@ -31,6 +32,8 @@ final class Services {
     self.ignoreAppsService = IgnoreAppsService()
     self.soundEffectService = SoundEffectService()
     self.clipRecordStorageService = ClipRecordStorageService(modelContainer: modelContainer)
+    self.historyCleanupService = HistoryCleanupService(
+      clipRecordStorageService: clipRecordStorageService)
     self.clipSpaceStorageService = ClipSpaceStorageService(modelContainer: modelContainer)
     self.usageStatsStorageService = UsageStatsStorageService(modelContainer: modelContainer)
     self.pasteboardMonitor = PasteboardMonitor()
@@ -49,6 +52,7 @@ final class Services {
     self.languageService = LanguageService()
 
     setupDependencies()
+    historyCleanupService.start()
     logger.info("✅ 服务容器初始化完成")
   }
 

@@ -6,8 +6,10 @@ struct PreferencesGeneralView: View {
     @ObservedObject private var l10n = L10n.shared
     @Default(.showInMenuBar) private var showInMenuBar: Bool
     @Default(.playSound) private var playSound: Bool
+    @Default(.historyRetentionDuration) private var historyRetentionDuration: HistoryRetentionDuration
     @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
     @Default(.screenColorOutputFormat) private var screenColorOutputFormat: ColorFormat
+    @State private var isConfirmingClearHistory = false
 
     var body: some View {
         Form {
@@ -33,8 +35,53 @@ struct PreferencesGeneralView: View {
                     }
                 }
             }
+
+            Section {
+                Picker(l10n["prefs.history_retention"], selection: $historyRetentionDuration) {
+                    ForEach(HistoryRetentionDuration.allCases, id: \.self) { duration in
+                        Text(l10n[duration.displayNameKey])
+                            .tag(duration)
+                    }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(l10n["prefs.history"])
+
+                    Text(l10n["prefs.history_retention_desc"])
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
+                }
+            } footer: {
+                HStack {
+                    Spacer()
+
+                    Button {
+                        isConfirmingClearHistory = true
+                    } label: {
+                        Text(l10n["prefs.clear_history_button"])
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
         }
         .formStyle(.grouped)
+        .alert(l10n["prefs.clear_history_alert_title"], isPresented: $isConfirmingClearHistory) {
+            Button(l10n["prefs.clear_history_confirm"], role: .destructive) {
+                clearHistory()
+            }
+
+            Button(l10n["general.cancel"], role: .cancel) {}
+        } message: {
+            Text(l10n["prefs.clear_history_alert_message"])
+        }
+    }
+
+    private func clearHistory() {
+        Task {
+            await Services.shared.clipRecordStorageService.eraseHistory()
+        }
     }
 }
 
@@ -59,6 +106,23 @@ private extension ColorFormat {
             return "OKLab"
         case .oklch:
             return "OKLCH"
+        }
+    }
+}
+
+private extension HistoryRetentionDuration {
+    var displayNameKey: String {
+        switch self {
+        case .oneDay:
+            return "prefs.history_retention_1_day"
+        case .oneWeek:
+            return "prefs.history_retention_1_week"
+        case .oneMonth:
+            return "prefs.history_retention_1_month"
+        case .oneYear:
+            return "prefs.history_retention_1_year"
+        case .forever:
+            return "prefs.history_retention_forever"
         }
     }
 }
