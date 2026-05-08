@@ -107,9 +107,9 @@ public struct DebugWindow: View {
             .checkAccessibilityPermission()
         }
 
-        DebugActionButton(title: "清空剪贴板历史记录", systemImage: "trash") {
+        DebugActionButton(title: "清除历史记录", systemImage: "trash") {
           Task {
-            await Services.shared.clipRecordStorageService.clear()
+            await Services.shared.clipRecordStorageService.eraseHistory()
           }
         }
 
