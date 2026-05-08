@@ -49,13 +49,11 @@ struct RichTextCardView: View {
       attributedString: payload.attributedString,
       backgroundColor: payload.backgroundColor,
       colorScheme: payload.internalColorScheme,
-      textContainerInset: RichTextCardLayout.textContainerInset
+      textContainerInset: RichTextCardLayout.textContainerInset,
+      minimumHeight: RichTextCardLayout.minimumTextHeight
     )
-    .frame(
-      width: UISizes.CardSize.width,
-      height: UISizes.CardSize.height,
-      alignment: .topLeading
-    )
+    .frame(width: UISizes.CardSize.width, alignment: .topLeading)
+    .frame(minHeight: RichTextCardLayout.minimumTextHeight, alignment: .topLeading)
     .allowsHitTesting(false)
   }
 
@@ -95,6 +93,29 @@ struct RichTextCardView: View {
 private enum RichTextCardLayout {
   static let previewLineLimit = 15
   static let textContainerInset = NSSize(width: 10, height: 10)
+  static let minimumTextHeight = UISizes.CardSize.height
+}
+
+private final class RichTextCardNSTextView: NSTextView {
+  var minimumRenderedHeight: CGFloat = 0 {
+    didSet {
+      invalidateIntrinsicContentSize()
+    }
+  }
+
+  override var intrinsicContentSize: NSSize {
+    guard let layoutManager, let textContainer else {
+      return NSSize(width: NSView.noIntrinsicMetric, height: minimumRenderedHeight)
+    }
+
+    layoutManager.ensureLayout(for: textContainer)
+    let textHeight =
+      layoutManager.usedRect(for: textContainer).height + textContainerInset.height * 2
+    return NSSize(
+      width: NSView.noIntrinsicMetric,
+      height: max(ceil(textHeight), minimumRenderedHeight)
+    )
+  }
 }
 
 private struct RichTextCardAttributedTextView: NSViewRepresentable {
@@ -102,9 +123,16 @@ private struct RichTextCardAttributedTextView: NSViewRepresentable {
   let backgroundColor: NSColor?
   let colorScheme: ColorScheme?
   let textContainerInset: NSSize
+  let minimumHeight: CGFloat
 
-  func makeNSView(context: Context) -> NSTextView {
-    let textView = NSTextView()
+  func makeNSView(context: Context) -> RichTextCardNSTextView {
+    let textView = RichTextCardNSTextView()
+    textView.minimumRenderedHeight = minimumHeight
+    textView.minSize = NSSize(width: 0, height: minimumHeight)
+    textView.maxSize = NSSize(
+      width: CGFloat.greatestFiniteMagnitude,
+      height: CGFloat.greatestFiniteMagnitude
+    )
     textView.isEditable = false
     textView.isSelectable = false
     textView.isVerticallyResizable = true
@@ -118,11 +146,13 @@ private struct RichTextCardAttributedTextView: NSViewRepresentable {
     return textView
   }
 
-  func updateNSView(_ textView: NSTextView, context: Context) {
+  func updateNSView(_ textView: RichTextCardNSTextView, context: Context) {
     updateTextView(textView)
   }
 
-  private func updateTextView(_ textView: NSTextView) {
+  private func updateTextView(_ textView: RichTextCardNSTextView) {
+    textView.minimumRenderedHeight = minimumHeight
+    textView.minSize = NSSize(width: 0, height: minimumHeight)
     textView.textStorage?.setAttributedString(attributedString)
     textView.textContainerInset = textContainerInset
     textView.drawsBackground = backgroundColor != nil
@@ -134,6 +164,7 @@ private struct RichTextCardAttributedTextView: NSViewRepresentable {
       width: max(textView.bounds.width, UISizes.CardSize.width),
       height: CGFloat.greatestFiniteMagnitude
     )
+    textView.invalidateIntrinsicContentSize()
     resetVisiblePosition(of: textView)
   }
 
