@@ -139,7 +139,7 @@ struct ClipRecordDetailAVPlayerView: NSViewRepresentable {
 
   func makeNSView(context: Context) -> AVPlayerView {
     let playerView = AVPlayerView()
-    playerView.controlsStyle = .floating
+    playerView.controlsStyle = .inline
     playerView.videoGravity = .resizeAspect
     playerView.player = context.coordinator.player(for: url)
     return playerView
@@ -164,6 +164,7 @@ struct ClipRecordDetailAVPlayerView: NSViewRepresentable {
       if currentURL != url {
         player?.pause()
         player = AVPlayer(url: url)
+        player?.allowsExternalPlayback = false
         currentURL = url
       }
 
@@ -172,6 +173,7 @@ struct ClipRecordDetailAVPlayerView: NSViewRepresentable {
       }
 
       let player = AVPlayer(url: url)
+      player.allowsExternalPlayback = false
       self.player = player
       currentURL = url
       return player
