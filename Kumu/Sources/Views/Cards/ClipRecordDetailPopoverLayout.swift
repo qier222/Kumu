@@ -48,6 +48,7 @@ struct ClipRecordDetailPopoverLayout<Content: View>: View {
 
       content
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
         .clipShape(.rect(cornerRadius: ClipRecordDetailMetrics.contentCornerRadius))
         .overlay {
           RoundedRectangle(cornerRadius: ClipRecordDetailMetrics.contentCornerRadius)

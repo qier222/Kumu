@@ -233,12 +233,13 @@ enum ClipRecordDetailFooterFormatter {
   }
 
   static func colorInfo(for record: ClipRecord) -> [String] {
-    let rawColor = record.color ?? record.text ?? ""
-    let format = record.colorFormat?.rawValue.uppercased()
-      ?? ColorUtils.getColorFormat(rawColor)
+    let displayValue = colorDisplayValue(for: record)
+    let format = record.colorFormat?.detailDisplayName
+      ?? ColorUtils.getColorFormat(displayValue)
+      ?? ColorUtils.getColorFormat(record.color ?? "")
       ?? L10n.shared["card.detail.format"]
 
-    return rawColor.isEmpty ? [format] : [format, rawColor]
+    return displayValue.isEmpty ? [format] : [format, displayValue]
   }
 
   private static func resolution(width: Int?, height: Int?) -> String {
@@ -247,6 +248,42 @@ enum ClipRecordDetailFooterFormatter {
     }
 
     return "\(width)x\(height)"
+  }
+
+  private static func colorDisplayValue(for record: ClipRecord) -> String {
+    for value in [record.text, record.color] {
+      let trimmedValue = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      if !trimmedValue.isEmpty {
+        return trimmedValue
+      }
+    }
+
+    return ""
+  }
+}
+
+private extension ColorFormat {
+  var detailDisplayName: String {
+    switch self {
+    case .hex:
+      return "HEX"
+    case .rgb:
+      return "RGB"
+    case .hsl:
+      return "HSL"
+    case .hwb:
+      return "HWB"
+    case .cmyk:
+      return "CMYK"
+    case .lab:
+      return "Lab"
+    case .lch:
+      return "LCH"
+    case .oklab:
+      return "OKLab"
+    case .oklch:
+      return "OKLCH"
+    }
   }
 }
 

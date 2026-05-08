@@ -351,33 +351,17 @@ private struct ClipRecordDetailVideoPoster: View {
 }
 
 struct ClipRecordDetailColorContent: View {
-  @ObservedObject private var l10n = L10n.shared
-
   let clipRecord: ClipRecord
 
-  private var rawColor: String {
-    clipRecord.color ?? clipRecord.text ?? ""
+  private var displayColor: Color {
+    ColorUtils.stringToColor(clipRecord.color ?? "")
+      ?? ColorUtils.stringToColor(clipRecord.text ?? "")
+      ?? Color.secondary.opacity(0.25)
   }
 
   var body: some View {
-    VStack(spacing: 16) {
-      RoundedRectangle(cornerRadius: 18, style: .continuous)
-        .fill(ColorUtils.stringToColor(rawColor) ?? Color.secondary.opacity(0.25))
-        .frame(width: 220, height: 220)
-        .overlay {
-          RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .stroke(.white.opacity(0.35), lineWidth: 1)
-        }
-
-      Text(rawColor.isEmpty ? l10n["card.detail.no_content"] : rawColor)
-        .font(.system(size: 15, weight: .medium, design: .monospaced))
-        .foregroundStyle(rawColor.isEmpty ? .secondary : .primary)
-        .textSelection(.enabled)
-        .lineLimit(4)
-        .multilineTextAlignment(.center)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .padding(24)
+    displayColor
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
