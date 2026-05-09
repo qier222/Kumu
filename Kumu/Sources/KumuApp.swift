@@ -47,6 +47,11 @@ struct KumuApp: App {
           .environment(appState)
           .environment(\.modelContext, ModelContext(modelContainer))
       }
+
+      Window("猫咪动作调试", id: "cat-sprite-debug") {
+        CatSpriteDebugWindow()
+      }
+      .defaultSize(width: 920, height: 720)
     #endif
 
     Window(l10n["general.preferences"], id: "preferences") {

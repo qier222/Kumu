@@ -84,6 +84,10 @@ public struct DebugWindow: View {
           openWindow(id: "playground")
         }
 
+        DebugActionButton(title: "猫咪动作预览", systemImage: "play.rectangle") {
+          openWindow(id: "cat-sprite-debug")
+        }
+
         DebugActionButton(title: "打开数据库", systemImage: "cylinder.split.1x2") {
           openWindow(id: "database")
         }
