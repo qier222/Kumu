@@ -51,16 +51,6 @@ struct MetadataSpiderWebView {
 
     let document = await extractDocument(webView: webView, baseURL: effectiveURL)
 
-    // 调试：抓取页面 HTML
-    #if DEBUG
-      if let html = await evaluateString(
-        webView, js: "document.documentElement.outerHTML.toString()"),
-        !html.isEmpty
-      {
-        debugSaveHTML(for: effectiveURL, html: html)
-      }
-    #endif
-
     // 元信息抽取
     let meta = await extractMeta(webView: webView)
 
@@ -344,7 +334,8 @@ struct MetadataSpiderWebView {
         logger.error("❌ 无法定位下载目录")
         return
       }
-      let debugDir = downloadsURL.appendingPathComponent("\(Constants.appName)_Debug", isDirectory: true)
+      let debugDir = downloadsURL.appendingPathComponent(
+        "\(Constants.appName)_Debug", isDirectory: true)
       do {
         try fileManager.createDirectory(
           at: debugDir, withIntermediateDirectories: true, attributes: nil)
