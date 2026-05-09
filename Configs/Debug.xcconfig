@@ -1,1 +1,3 @@
+#include "Version.xcconfig"
+
 PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.kumu-debug

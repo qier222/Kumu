@@ -13,6 +13,13 @@ let project = Project(
         with: [
           // 隐藏 Dock 图标
           "LSUIElement": true,
+          // App Store 分类，Xcode 会在 App Category 中显示。
+          "LSApplicationCategoryType": "public.app-category.productivity",
+          // 基础显示信息
+          "CFBundleDisplayName": "Kumu",
+          "CFBundleName": "Kumu",
+          "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+          "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
           // 声明卡片内部拖拽类型，避免系统 drop 过程中丢失自定义载荷
           "UTExportedTypeDeclarations": [
             [
