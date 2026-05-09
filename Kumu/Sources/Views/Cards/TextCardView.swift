@@ -14,20 +14,18 @@ struct TextCardView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading) {
-        Text(displayText)
-          .font(.body)
-          .foregroundColor(.primary)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          .monospaced(MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? ""))
-      }
-      .padding([.top, .horizontal], 10)
+      Text(displayText)
+        .font(.body)
+        .foregroundColor(.primary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .monospaced(MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? ""))
+        .padding([.top, .horizontal], 10)
     }
     .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
       scrollView.verticalScroller = nil
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectStyle(.soft, for: .bottom)
+    .scrollEdgeEffectHidden(true, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {

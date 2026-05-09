@@ -20,7 +20,7 @@ struct RichTextCardView: View {
       RichTextCardScrollPosition.resetToTop(scrollView)
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectStyle(.soft, for: .bottom)
+    .scrollEdgeEffectHidden(true, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {

@@ -165,7 +165,7 @@ struct MultipleFilesCardView: View {
       scrollView.verticalScroller = nil
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectStyle(.soft, for: .bottom)
+    .scrollEdgeEffectHidden(true, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {
