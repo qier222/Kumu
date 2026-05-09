@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct RichTextCardView: View {
+  @Environment(\.colorScheme) private var colorScheme
   @ObservedObject private var l10n = L10n.shared
   let clipRecord: ClipRecord
 
@@ -48,7 +49,7 @@ struct RichTextCardView: View {
     RichTextCardAttributedTextView(
       attributedString: payload.attributedString,
       backgroundColor: payload.backgroundColor,
-      colorScheme: payload.internalColorScheme,
+      colorScheme: effectiveColorScheme(for: payload),
       textContainerInset: RichTextCardLayout.textContainerInset,
       minimumHeight: RichTextCardLayout.minimumTextHeight
     )
@@ -87,6 +88,11 @@ struct RichTextCardView: View {
 
   private func backgroundFill(for color: NSColor?) -> Color {
     color.map { Color(nsColor: $0) } ?? Color.clear
+  }
+
+  private func effectiveColorScheme(for payload: RichTextCardPayload) -> ColorScheme? {
+    payload.internalColorScheme
+      ?? (payload.usesAdaptiveDefaultForegroundColor ? colorScheme : nil)
   }
 }
 
@@ -238,22 +244,29 @@ private enum RichTextCardPayloadResolver {
       from: convertedAttributedString,
       lineLimit: RichTextCardLayout.previewLineLimit
     )
-    let background = ClipRecordRichTextBackgroundResolver.resolvedBackground(
+    let style = ClipRecordRichTextBackgroundResolver.resolvedStyle(
       for: previewAttributedString,
       richText: richText,
       format: format,
       documentAttributes: resolvedAttributedString.documentAttributes
     )
+    let background = style.background
     let backgroundColor = background?.color
 
     return RichTextCardPayload(
-      attributedString: previewAttributedString,
+      attributedString: ClipRecordRichTextDefaultForegroundResolver.attributedString(
+        from: previewAttributedString,
+        usesAdaptiveDefaultForegroundColor: style.usesAdaptiveDefaultForegroundColor
+      ),
       backgroundColor: backgroundColor,
       internalColorScheme: ClipRecordRichTextThemeResolver.contentColorScheme(
         for: backgroundColor,
         usesReadabilityBackground: background?.usesReadabilityBackground == true
       ),
-      footerColorScheme: ClipRecordRichTextThemeResolver.footerColorScheme(for: backgroundColor)
+      footerColorScheme: background?.affectsFooterColorScheme == true
+        ? ClipRecordRichTextThemeResolver.footerColorScheme(for: backgroundColor)
+        : nil,
+      usesAdaptiveDefaultForegroundColor: style.usesAdaptiveDefaultForegroundColor
     )
   }
 }
@@ -312,4 +325,5 @@ private struct RichTextCardPayload {
   let backgroundColor: NSColor?
   let internalColorScheme: ColorScheme?
   let footerColorScheme: ColorScheme?
+  let usesAdaptiveDefaultForegroundColor: Bool
 }

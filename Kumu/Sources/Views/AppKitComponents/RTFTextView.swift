@@ -5,15 +5,18 @@ struct RTFTextView: NSViewRepresentable {
   let attributedString: NSAttributedString
   let backgroundColor: NSColor?
   let colorScheme: ColorScheme?
+  let usesAdaptiveDefaultForegroundColor: Bool
 
   init(
     attributedString: NSAttributedString,
     backgroundColor: NSColor? = nil,
-    colorScheme: ColorScheme? = nil
+    colorScheme: ColorScheme? = nil,
+    usesAdaptiveDefaultForegroundColor: Bool = false
   ) {
     self.attributedString = attributedString
     self.backgroundColor = backgroundColor
     self.colorScheme = colorScheme
+    self.usesAdaptiveDefaultForegroundColor = usesAdaptiveDefaultForegroundColor
   }
 
   func makeNSView(context: Context) -> NSScrollView {
@@ -50,7 +53,12 @@ struct RTFTextView: NSViewRepresentable {
       return
     }
 
-    textView.textStorage?.setAttributedString(attributedString)
+    textView.textStorage?.setAttributedString(
+      ClipRecordRichTextDefaultForegroundResolver.attributedString(
+        from: attributedString,
+        usesAdaptiveDefaultForegroundColor: usesAdaptiveDefaultForegroundColor
+      )
+    )
     scrollView.drawsBackground = backgroundColor != nil
     scrollView.backgroundColor = backgroundColor ?? .clear
     textView.drawsBackground = backgroundColor != nil

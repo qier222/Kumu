@@ -169,31 +169,111 @@ enum ClipRecordRichTextAttributedStringResolver {
 struct ClipRecordRichTextResolvedBackground {
   let color: NSColor
   let usesReadabilityBackground: Bool
+  let affectsFooterColorScheme: Bool
+}
+
+struct ClipRecordRichTextResolvedStyle {
+  let background: ClipRecordRichTextResolvedBackground?
+  let usesAdaptiveDefaultForegroundColor: Bool
 }
 
 enum ClipRecordRichTextBackgroundResolver {
   private static let dominantCoverageThreshold = 0.8
+  private static let inlineHTMLBackgroundTagNames: Set<String> = [
+    "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "font", "i", "kbd",
+    "mark", "q", "rp", "rt", "ruby", "s", "samp", "small", "span", "strong", "sub", "sup",
+    "time", "u", "var", "wbr",
+  ]
 
   static func backgroundColor(for richText: String, format: RichTextFormat) -> NSColor? {
-    switch format {
-    case .rtf:
-      return rtfBackgroundColor(in: richText)
-    case .html:
-      return htmlBackgroundColor(in: richText)
-    }
+    explicitBackground(for: richText, format: format)?.color
   }
 
   static func backgroundColor(
     in attributedString: NSAttributedString,
     documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil
   ) -> NSColor? {
+    attributedBackground(
+      in: attributedString,
+      documentAttributes: documentAttributes
+    )?.color
+  }
+
+  private static func attributedBackground(
+    in attributedString: NSAttributedString,
+    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil,
+    dominantBackgroundAffectsFooter: Bool = false
+  ) -> ClipRecordRichTextResolvedBackground? {
     if let documentColor = documentAttributes?[.backgroundColor] as? NSColor,
       let color = visibleColor(from: documentColor)
     {
-      return color
+      return ClipRecordRichTextResolvedBackground(
+        color: color,
+        usesReadabilityBackground: false,
+        affectsFooterColorScheme: true
+      )
     }
 
-    return dominantAttributedBackgroundColor(in: attributedString)
+    return dominantAttributedBackgroundColor(in: attributedString).map {
+      ClipRecordRichTextResolvedBackground(
+        color: $0,
+        usesReadabilityBackground: false,
+        affectsFooterColorScheme: dominantBackgroundAffectsFooter
+      )
+    }
+  }
+
+  static func resolvedStyle(
+    for attributedString: NSAttributedString,
+    richText: String,
+    format: RichTextFormat,
+    documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil
+  ) -> ClipRecordRichTextResolvedStyle {
+    if let explicitBackground = explicitBackground(
+      for: attributedString,
+      richText: richText,
+      format: format,
+      documentAttributes: documentAttributes
+    ) {
+      return ClipRecordRichTextResolvedStyle(
+        background: explicitBackground,
+        usesAdaptiveDefaultForegroundColor: false
+      )
+    }
+
+    let hasDeclaredTextColor = ClipRecordRichTextTextColorResolver.hasDeclaredTextColor(
+      in: richText,
+      format: format
+    )
+    if !hasDeclaredTextColor
+      && !ClipRecordRichTextReadabilityResolver.hasForegroundColor(in: attributedString)
+    {
+      return ClipRecordRichTextResolvedStyle(
+        background: nil,
+        usesAdaptiveDefaultForegroundColor: true
+      )
+    }
+
+    guard
+      let readabilityBackgroundColor = ClipRecordRichTextReadabilityResolver.backgroundColor(
+        for: attributedString,
+        usesDefaultForegroundColorWhenMissing: hasDeclaredTextColor
+      )
+    else {
+      return ClipRecordRichTextResolvedStyle(
+        background: nil,
+        usesAdaptiveDefaultForegroundColor: false
+      )
+    }
+
+    return ClipRecordRichTextResolvedStyle(
+      background: ClipRecordRichTextResolvedBackground(
+        color: readabilityBackgroundColor,
+        usesReadabilityBackground: true,
+        affectsFooterColorScheme: true
+      ),
+      usesAdaptiveDefaultForegroundColor: false
+    )
   }
 
   static func resolvedBackground(
@@ -202,28 +282,12 @@ enum ClipRecordRichTextBackgroundResolver {
     format: RichTextFormat,
     documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]? = nil
   ) -> ClipRecordRichTextResolvedBackground? {
-    if let explicitBackgroundColor = explicitBackgroundColor(
+    resolvedStyle(
       for: attributedString,
       richText: richText,
       format: format,
       documentAttributes: documentAttributes
-    ) {
-      return ClipRecordRichTextResolvedBackground(
-        color: explicitBackgroundColor,
-        usesReadabilityBackground: false
-      )
-    }
-
-    guard let readabilityBackgroundColor = ClipRecordRichTextReadabilityResolver.backgroundColor(
-      for: attributedString
-    ) else {
-      return nil
-    }
-
-    return ClipRecordRichTextResolvedBackground(
-      color: readabilityBackgroundColor,
-      usesReadabilityBackground: true
-    )
+    ).background
   }
 
   static func cssString(for color: NSColor?) -> String? {
@@ -237,31 +301,44 @@ enum ClipRecordRichTextBackgroundResolver {
     return ColorUtils.rgbaString(from: sRGBColor)
   }
 
-  private static func explicitBackgroundColor(
+  private static func explicitBackground(
     for attributedString: NSAttributedString,
     richText: String,
     format: RichTextFormat,
     documentAttributes: [NSAttributedString.DocumentAttributeKey: Any]?
-  ) -> NSColor? {
+  ) -> ClipRecordRichTextResolvedBackground? {
     switch format {
     case .rtf:
-      return backgroundColor(
+      return attributedBackground(
         in: attributedString,
-        documentAttributes: documentAttributes
+        documentAttributes: documentAttributes,
+        dominantBackgroundAffectsFooter: true
       )
     case .html:
-      return backgroundColor(
+      return explicitBackground(
         for: richText,
         format: format
       )
-        ?? backgroundColor(
+        ?? attributedBackground(
           in: attributedString,
           documentAttributes: documentAttributes
         )
     }
   }
 
-  private static func rtfBackgroundColor(in richText: String) -> NSColor? {
+  private static func explicitBackground(
+    for richText: String,
+    format: RichTextFormat
+  ) -> ClipRecordRichTextResolvedBackground? {
+    switch format {
+    case .rtf:
+      return rtfBackground(in: richText)
+    case .html:
+      return htmlBackground(in: richText)
+    }
+  }
+
+  private static func rtfBackground(in richText: String) -> ClipRecordRichTextResolvedBackground? {
     guard let attributedString = ClipRecordRichTextAttributedStringResolver.attributedString(
       from: richText,
       format: .rtf
@@ -269,9 +346,10 @@ enum ClipRecordRichTextBackgroundResolver {
       return nil
     }
 
-    return backgroundColor(
+    return attributedBackground(
       in: attributedString.value,
-      documentAttributes: attributedString.documentAttributes
+      documentAttributes: attributedString.documentAttributes,
+      dominantBackgroundAffectsFooter: true
     )
   }
 
@@ -315,21 +393,35 @@ enum ClipRecordRichTextBackgroundResolver {
     return dominantCoverage.color
   }
 
-  private static func htmlBackgroundColor(in html: String) -> NSColor? {
+  private static func htmlBackground(in html: String) -> ClipRecordRichTextResolvedBackground? {
     guard let document = try? SwiftSoup.parse(html) else {
-      return fallbackCSSBackgroundColor(in: html)
+      return fallbackCSSBackgroundColor(in: html).map {
+        ClipRecordRichTextResolvedBackground(
+          color: $0,
+          usesReadabilityBackground: false,
+          affectsFooterColorScheme: false
+        )
+      }
     }
 
     if let color = pageLevelInlineBackgroundColor(in: document) {
-      return color
+      return ClipRecordRichTextResolvedBackground(
+        color: color,
+        usesReadabilityBackground: false,
+        affectsFooterColorScheme: true
+      )
     }
 
     if let color = pageLevelStyleBackgroundColor(in: document) {
-      return color
+      return ClipRecordRichTextResolvedBackground(
+        color: color,
+        usesReadabilityBackground: false,
+        affectsFooterColorScheme: true
+      )
     }
 
-    if let color = dominantInlineBackgroundColor(in: document) {
-      return color
+    if let background = dominantElementBackground(in: document) {
+      return background
     }
 
     return nil
@@ -367,7 +459,9 @@ enum ClipRecordRichTextBackgroundResolver {
     return nil
   }
 
-  private static func dominantInlineBackgroundColor(in document: Document) -> NSColor? {
+  private static func dominantElementBackground(
+    in document: Document
+  ) -> ClipRecordRichTextResolvedBackground? {
     guard let elements = try? document.select("[style]").array() else {
       return nil
     }
@@ -379,20 +473,63 @@ enum ClipRecordRichTextBackgroundResolver {
     }
 
     let minimumLength = Int(ceil(Double(totalLength) * dominantCoverageThreshold))
+    var coverages: [String: ElementBackgroundCoverage] = [:]
     for element in elements {
       guard let color = inlineBackgroundColor(in: element) else {
         continue
       }
 
       let text = (try? element.text()) ?? ""
-      guard meaningfulCharacterCount(in: text) >= minimumLength else {
+      let length = meaningfulCharacterCount(in: text)
+      guard length > 0 else {
         continue
       }
 
-      return color
+      let affectsFooterColorScheme = elementBackgroundAffectsFooterColorScheme(element)
+      let key = "\(colorKey(for: color))-\(affectsFooterColorScheme)"
+      var coverage = coverages[key] ?? ElementBackgroundCoverage(
+        color: color,
+        length: 0,
+        affectsFooterColorScheme: affectsFooterColorScheme
+      )
+      coverage.length += length
+      coverages[key] = coverage
     }
 
-    return nil
+    guard let dominantCoverage = coverages.values.max(by: { $0.length < $1.length }),
+      dominantCoverage.length >= minimumLength
+    else {
+      return nil
+    }
+
+    return ClipRecordRichTextResolvedBackground(
+      color: dominantCoverage.color,
+      usesReadabilityBackground: false,
+      affectsFooterColorScheme: dominantCoverage.affectsFooterColorScheme
+    )
+  }
+
+  private static func elementBackgroundAffectsFooterColorScheme(_ element: Element) -> Bool {
+    !isInlineHTMLBackgroundElement(element)
+  }
+
+  private static func isInlineHTMLBackgroundElement(_ element: Element) -> Bool {
+    if let display = inlineStyleValue(named: "display", in: element) {
+      let normalizedDisplay = display
+        .replacingOccurrences(of: "!important", with: "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .lowercased()
+
+      if normalizedDisplay.hasPrefix("inline") {
+        return true
+      }
+
+      if ["block", "flow-root", "flex", "grid", "table", "list-item"].contains(normalizedDisplay) {
+        return false
+      }
+    }
+
+    return inlineHTMLBackgroundTagNames.contains(element.tagName().lowercased())
   }
 
   private static func inlineBackgroundColor(in element: Element) -> NSColor? {
@@ -409,6 +546,17 @@ enum ClipRecordRichTextBackgroundResolver {
     }
 
     return nil
+  }
+
+  private static func inlineStyleValue(named name: String, in element: Element) -> String? {
+    guard let style = try? element.attr("style") else {
+      return nil
+    }
+
+    return styleDeclarationValue(
+      named: name,
+      in: style.split(separator: ";").map(String.init)
+    )
   }
 
   private static func pageLevelStyleBackgroundColor(inCSS css: String) -> NSColor? {
@@ -462,6 +610,14 @@ enum ClipRecordRichTextBackgroundResolver {
   }
 
   private static func backgroundColor(named name: String, in declarations: [String]) -> NSColor? {
+    guard let value = styleDeclarationValue(named: name, in: declarations) else {
+      return nil
+    }
+
+    return cssColor(from: value)
+  }
+
+  private static func styleDeclarationValue(named name: String, in declarations: [String]) -> String? {
     for declaration in declarations {
       let parts = declaration.split(separator: ":", maxSplits: 1).map(String.init)
       guard parts.count == 2,
@@ -470,9 +626,7 @@ enum ClipRecordRichTextBackgroundResolver {
         continue
       }
 
-      if let color = cssColor(from: parts[1]) {
-        return color
-      }
+      return parts[1]
     }
 
     return nil
@@ -662,6 +816,12 @@ enum ClipRecordRichTextBackgroundResolver {
     let color: NSColor
     var length: Int
   }
+
+  private struct ElementBackgroundCoverage {
+    let color: NSColor
+    var length: Int
+    let affectsFooterColorScheme: Bool
+  }
 }
 
 enum ClipRecordRichTextThemeResolver {
@@ -691,6 +851,105 @@ enum ClipRecordRichTextThemeResolver {
   }
 }
 
+enum ClipRecordRichTextDefaultForegroundResolver {
+  static func attributedString(
+    from attributedString: NSAttributedString,
+    usesAdaptiveDefaultForegroundColor: Bool
+  ) -> NSAttributedString {
+    guard usesAdaptiveDefaultForegroundColor, attributedString.length > 0 else {
+      return attributedString
+    }
+
+    let mutableString = NSMutableAttributedString(attributedString: attributedString)
+    let fullRange = NSRange(location: 0, length: mutableString.length)
+    mutableString.enumerateAttribute(.foregroundColor, in: fullRange) { value, range, _ in
+      guard value == nil else {
+        return
+      }
+
+      mutableString.addAttribute(.foregroundColor, value: NSColor.labelColor, range: range)
+    }
+
+    return mutableString
+  }
+
+  static func cssColor(for colorScheme: ColorScheme?) -> String {
+    colorScheme == .dark ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)"
+  }
+}
+
+enum ClipRecordRichTextTextColorResolver {
+  static func hasDeclaredTextColor(in richText: String, format: RichTextFormat) -> Bool {
+    switch format {
+    case .html:
+      return htmlHasDeclaredTextColor(in: richText)
+    case .rtf:
+      return rtfHasDeclaredTextColor(in: richText)
+    }
+  }
+
+  private static func htmlHasDeclaredTextColor(in html: String) -> Bool {
+    guard let document = try? SwiftSoup.parse(html) else {
+      return containsCSSColorDeclaration(in: html)
+    }
+
+    if let styledElements = try? document.select("[style]").array() {
+      for element in styledElements {
+        guard let style = try? element.attr("style") else {
+          continue
+        }
+
+        if containsCSSColorDeclaration(in: style) {
+          return true
+        }
+      }
+    }
+
+    if let colorElements = try? document.select("[color], font[color]").array(),
+      !colorElements.isEmpty
+    {
+      return true
+    }
+
+    if let styleElements = try? document.select("style").array() {
+      for element in styleElements {
+        guard let css = try? element.html() else {
+          continue
+        }
+
+        if containsCSSColorDeclaration(in: css) {
+          return true
+        }
+      }
+    }
+
+    return false
+  }
+
+  private static func rtfHasDeclaredTextColor(in rtf: String) -> Bool {
+    firstMatch(in: rtf, pattern: #"\\cf[1-9]\d*"#) != nil
+  }
+
+  private static func containsCSSColorDeclaration(in css: String) -> Bool {
+    firstMatch(in: css, pattern: #"(?is)(^|[;{])\s*color\s*:"#) != nil
+  }
+
+  private static func firstMatch(in string: String, pattern: String) -> String? {
+    guard let expression = try? NSRegularExpression(pattern: pattern) else {
+      return nil
+    }
+
+    let range = NSRange(string.startIndex..., in: string)
+    guard let match = expression.firstMatch(in: string, range: range),
+      let matchRange = Range(match.range, in: string)
+    else {
+      return nil
+    }
+
+    return String(string[matchRange])
+  }
+}
+
 enum ClipRecordRichTextReadabilityResolver {
   private static let fallbackLightBackground = NSColor(
     srgbRed: 0.97,
@@ -704,9 +963,21 @@ enum ClipRecordRichTextReadabilityResolver {
     blue: 0.08,
     alpha: 1
   )
+  private static let defaultForegroundColor = NSColor(
+    srgbRed: 0,
+    green: 0,
+    blue: 0,
+    alpha: 1
+  )
 
-  static func backgroundColor(for attributedString: NSAttributedString) -> NSColor? {
-    let foregroundColors = foregroundColorCoverages(in: attributedString)
+  static func backgroundColor(
+    for attributedString: NSAttributedString,
+    usesDefaultForegroundColorWhenMissing: Bool = false
+  ) -> NSColor? {
+    let foregroundColors = resolvedForegroundColorCoverages(
+      in: attributedString,
+      usesDefaultForegroundColorWhenMissing: usesDefaultForegroundColorWhenMissing
+    )
     guard !foregroundColors.isEmpty else {
       return nil
     }
@@ -721,6 +992,25 @@ enum ClipRecordRichTextReadabilityResolver {
     )
 
     return darkScore > lightScore ? fallbackDarkBackground : fallbackLightBackground
+  }
+
+  static func hasForegroundColor(in attributedString: NSAttributedString) -> Bool {
+    !foregroundColorCoverages(in: attributedString).isEmpty
+  }
+
+  private static func resolvedForegroundColorCoverages(
+    in attributedString: NSAttributedString,
+    usesDefaultForegroundColorWhenMissing: Bool
+  ) -> [ForegroundColorCoverage] {
+    let foregroundColors = foregroundColorCoverages(in: attributedString)
+    guard usesDefaultForegroundColorWhenMissing,
+      foregroundColors.isEmpty,
+      let defaultForegroundCoverage = defaultForegroundColorCoverage(in: attributedString)
+    else {
+      return foregroundColors
+    }
+
+    return [defaultForegroundCoverage]
   }
 
   private static func foregroundColorCoverages(
@@ -749,6 +1039,17 @@ enum ClipRecordRichTextReadabilityResolver {
     return coverages
   }
 
+  private static func defaultForegroundColorCoverage(
+    in attributedString: NSAttributedString
+  ) -> ForegroundColorCoverage? {
+    let length = meaningfulCharacterCount(in: attributedString.string)
+    guard length > 0 else {
+      return nil
+    }
+
+    return ForegroundColorCoverage(color: defaultForegroundColor, length: length)
+  }
+
   private static func contrastScore(
     for foregroundColors: [ForegroundColorCoverage],
     backgroundColor: NSColor
@@ -765,6 +1066,12 @@ enum ClipRecordRichTextReadabilityResolver {
       )
       return partialResult + contrast * CGFloat(coverage.length)
     } / CGFloat(totalLength)
+  }
+
+  private static func meaningfulCharacterCount(in string: String) -> Int {
+    string.unicodeScalars.filter {
+      !CharacterSet.whitespacesAndNewlines.contains($0)
+    }.count
   }
 
   private static func meaningfulCharacterCount(in string: String, range: NSRange) -> Int {

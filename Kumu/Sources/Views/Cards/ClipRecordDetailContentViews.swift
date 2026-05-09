@@ -26,6 +26,8 @@ struct ClipRecordDetailTextContent: View {
 }
 
 struct ClipRecordDetailRichTextContent: View {
+  @Environment(\.colorScheme) private var colorScheme
+
   let clipRecord: ClipRecord
 
   var body: some View {
@@ -34,21 +36,23 @@ struct ClipRecordDetailRichTextContent: View {
       let payload = htmlPayload
       ClipRecordDetailHTMLWebView(
         html: payload.html,
-        backgroundColor: payload.background?.color,
-        colorScheme: contentColorScheme(for: payload.background),
-        isMonospaced: isMonospacedSource
+        backgroundColor: payload.style.background?.color,
+        colorScheme: contentColorScheme(for: payload.style),
+        isMonospaced: isMonospacedSource,
+        usesAdaptiveDefaultForegroundColor: payload.style.usesAdaptiveDefaultForegroundColor
       )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(backgroundFill(for: payload.background?.color))
+        .background(backgroundFill(for: payload.style.background?.color))
     case .rtf:
       if let rtfPayload {
         RTFTextView(
           attributedString: rtfPayload.attributedString,
-          backgroundColor: rtfPayload.background?.color,
-          colorScheme: contentColorScheme(for: rtfPayload.background)
+          backgroundColor: rtfPayload.style.background?.color,
+          colorScheme: contentColorScheme(for: rtfPayload.style),
+          usesAdaptiveDefaultForegroundColor: rtfPayload.style.usesAdaptiveDefaultForegroundColor
         )
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(backgroundFill(for: rtfPayload.background?.color))
+          .background(backgroundFill(for: rtfPayload.style.background?.color))
       } else {
         ClipRecordDetailTextContent(
           text: clipRecord.text ?? clipRecord.richText ?? "",
@@ -74,11 +78,15 @@ struct ClipRecordDetailRichTextContent: View {
   private var htmlPayload: HTMLPayload {
     let content = clipRecord.richText ?? clipRecord.text ?? ""
     let convertedRichText = convertedRichText(from: content, format: .html)
-    let background = convertedRichText.flatMap {
-      resolvedBackground(for: $0, richText: content, format: .html)
-    } ?? explicitBackground(for: content, format: .html)
+    let style = convertedRichText.map {
+      resolvedStyle(for: $0, richText: content, format: .html)
+    } ?? explicitBackgroundStyle(for: content, format: .html)
+      ?? ClipRecordRichTextResolvedStyle(
+        background: nil,
+        usesAdaptiveDefaultForegroundColor: false
+      )
 
-    return HTMLPayload(html: content, background: background)
+    return HTMLPayload(html: content, style: style)
   }
 
   private var rtfPayload: RTFPayload? {
@@ -88,7 +96,7 @@ struct ClipRecordDetailRichTextContent: View {
       return nil
     }
 
-    let background = resolvedBackground(
+    let style = resolvedStyle(
       for: convertedRichText,
       richText: content,
       format: .rtf
@@ -96,7 +104,7 @@ struct ClipRecordDetailRichTextContent: View {
 
     return RTFPayload(
       attributedString: convertedRichText.attributedString,
-      background: background
+      style: style
     )
   }
 
@@ -122,12 +130,12 @@ struct ClipRecordDetailRichTextContent: View {
     )
   }
 
-  private func resolvedBackground(
+  private func resolvedStyle(
     for convertedRichText: ConvertedRichText,
     richText: String,
     format: RichTextFormat
-  ) -> ClipRecordRichTextResolvedBackground? {
-    ClipRecordRichTextBackgroundResolver.resolvedBackground(
+  ) -> ClipRecordRichTextResolvedStyle {
+    ClipRecordRichTextBackgroundResolver.resolvedStyle(
       for: convertedRichText.attributedString,
       richText: richText,
       format: format,
@@ -135,10 +143,10 @@ struct ClipRecordDetailRichTextContent: View {
     )
   }
 
-  private func explicitBackground(
+  private func explicitBackgroundStyle(
     for richText: String,
     format: RichTextFormat
-  ) -> ClipRecordRichTextResolvedBackground? {
+  ) -> ClipRecordRichTextResolvedStyle? {
     guard let backgroundColor = ClipRecordRichTextBackgroundResolver.backgroundColor(
       for: richText,
       format: format
@@ -146,10 +154,19 @@ struct ClipRecordDetailRichTextContent: View {
       return nil
     }
 
-    return ClipRecordRichTextResolvedBackground(
-      color: backgroundColor,
-      usesReadabilityBackground: false
+    return ClipRecordRichTextResolvedStyle(
+      background: ClipRecordRichTextResolvedBackground(
+        color: backgroundColor,
+        usesReadabilityBackground: false,
+        affectsFooterColorScheme: true
+      ),
+      usesAdaptiveDefaultForegroundColor: false
     )
+  }
+
+  private func contentColorScheme(for style: ClipRecordRichTextResolvedStyle) -> ColorScheme? {
+    contentColorScheme(for: style.background)
+      ?? (style.usesAdaptiveDefaultForegroundColor ? colorScheme : nil)
   }
 
   private func contentColorScheme(
@@ -163,12 +180,12 @@ struct ClipRecordDetailRichTextContent: View {
 
   private struct HTMLPayload {
     let html: String
-    let background: ClipRecordRichTextResolvedBackground?
+    let style: ClipRecordRichTextResolvedStyle
   }
 
   private struct RTFPayload {
     let attributedString: NSAttributedString
-    let background: ClipRecordRichTextResolvedBackground?
+    let style: ClipRecordRichTextResolvedStyle
   }
 
   private struct ConvertedRichText {

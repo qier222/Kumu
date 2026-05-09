@@ -101,17 +101,20 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
   let backgroundColor: NSColor?
   let colorScheme: ColorScheme?
   let isMonospaced: Bool
+  let usesAdaptiveDefaultForegroundColor: Bool
 
   init(
     html: String,
     backgroundColor: NSColor? = nil,
     colorScheme: ColorScheme? = nil,
-    isMonospaced: Bool = false
+    isMonospaced: Bool = false,
+    usesAdaptiveDefaultForegroundColor: Bool = false
   ) {
     self.html = html
     self.backgroundColor = backgroundColor
     self.colorScheme = colorScheme
     self.isMonospaced = isMonospaced
+    self.usesAdaptiveDefaultForegroundColor = usesAdaptiveDefaultForegroundColor
   }
 
   func makeNSView(context: Context) -> WKWebView {
@@ -132,6 +135,10 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
       isMonospaced
       ? #"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace"#
       : #"-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif"#
+    let defaultTextColorRule =
+      usesAdaptiveDefaultForegroundColor
+      ? "color: \(ClipRecordRichTextDefaultForegroundResolver.cssColor(for: colorScheme));"
+      : ""
     let htmlWithSystemFont = """
       <html>
       <head>
@@ -151,6 +158,7 @@ struct ClipRecordDetailHTMLWebView: NSViewRepresentable {
         font-family: \(fontFamily);
         font-size: 14px;
         line-height: 1.45;
+        \(defaultTextColorRule)
       }
       pre, code, kbd, samp, tt {
         font-family: inherit;
