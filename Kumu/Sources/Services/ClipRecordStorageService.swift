@@ -233,11 +233,12 @@ actor ClipRecordStorageService {
     return record.id
   }
 
-  func deleteRecord(id: UUID, mode: ClipRecordDeleteMode) async {
+  @discardableResult
+  func deleteRecord(id: UUID, mode: ClipRecordDeleteMode) async -> Bool {
     do {
       let modelContext = ModelContext(modelContainer)
       guard let item = try fetchRecord(id: id, in: modelContext) else {
-        return
+        return false
       }
 
       if mode == .history, item.space != nil {
@@ -245,7 +246,7 @@ actor ClipRecordStorageService {
           item.hiddenInHistory = true
         }
         logger.info("🗑️ 剪贴板项目已从历史记录隐藏")
-        return
+        return true
       }
 
       if mode == .removeFromSpace {
@@ -253,7 +254,7 @@ actor ClipRecordStorageService {
           item.space = nil
         }
         logger.info("🗑️ 剪贴板项目已从空间移除")
-        return
+        return true
       }
 
       let deletedRecordID = item.id
@@ -263,8 +264,10 @@ actor ClipRecordStorageService {
 
       LinkFaviconFileStorage.shared.deleteFavicon(for: deletedRecordID)
       logger.info("🗑️ 剪贴板项目已删除")
+      return true
     } catch {
       logger.error("❌ 删除剪贴板项目失败: \(error)")
+      return false
     }
   }
 

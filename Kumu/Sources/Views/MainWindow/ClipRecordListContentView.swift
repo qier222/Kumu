@@ -142,14 +142,14 @@ private struct ContentView: View {
           HorizontalList(
             records: records,
             onDelete: { record in
-              deleteClipRecord(record, proxy: proxy, isHorizontal: isHorizontal)
+              deleteClipRecord(record)
             }
           )
         } else {
           VerticalList(
             records: records,
             onDelete: { record in
-              deleteClipRecord(record, proxy: proxy, isHorizontal: isHorizontal)
+              deleteClipRecord(record)
             }
           )
         }
@@ -212,7 +212,7 @@ private struct ContentView: View {
       .onShortcut("Enter") { pasteSelectedClipRecord() }
       .onShortcut("Delete") {
         guard let selectedClipRecord = appState.selectedClipRecord else { return }
-        deleteClipRecord(selectedClipRecord, proxy: proxy, isHorizontal: isHorizontal)
+        deleteClipRecord(selectedClipRecord)
       }
     }
 
@@ -364,11 +364,7 @@ private struct ContentView: View {
     appState.toggleDetailPopover(for: selectedClipRecord)
   }
 
-  private func deleteClipRecord(
-    _ clipRecord: ClipRecord,
-    proxy: ScrollViewProxy,
-    isHorizontal: Bool
-  ) {
+  private func deleteClipRecord(_ clipRecord: ClipRecord) {
     let records = displayedRecords
     let recordID = clipRecord.id
     var deleteMode: ClipRecordDeleteMode =
@@ -378,25 +374,26 @@ private struct ContentView: View {
     if isInSpace && isHistorySpace {
       deleteMode = .removeFromSpace
     }
-    updateSelectionAfterDeletingRecord(
-      id: recordID,
-      in: records,
-      proxy: proxy,
-      isHorizontal: isHorizontal
-    )
-    Task {
-      await Services.shared.clipRecordStorageService.deleteRecord(id: recordID, mode: deleteMode)
+
+    let targetRecordID = selectionTargetIDAfterDeletingRecord(id: recordID, in: records)
+    Task { @MainActor in
+      let didDelete = await Services.shared.clipRecordStorageService.deleteRecord(
+        id: recordID,
+        mode: deleteMode
+      )
+      guard didDelete else {
+        return
+      }
+      updateSelectionAfterDeletingRecord(id: recordID, targetRecordID: targetRecordID)
     }
   }
 
-  private func updateSelectionAfterDeletingRecord(
+  private func selectionTargetIDAfterDeletingRecord(
     id recordID: UUID,
-    in records: [ClipRecord],
-    proxy: ScrollViewProxy,
-    isHorizontal: Bool
-  ) {
+    in records: [ClipRecord]
+  ) -> UUID? {
     guard let currentIndex = records.firstIndex(where: { $0.id == recordID }) else {
-      return
+      return nil
     }
 
     let targetIndex: Int?
@@ -407,13 +404,23 @@ private struct ContentView: View {
     }
 
     guard let targetIndex else {
+      return nil
+    }
+
+    return records[targetIndex].id
+  }
+
+  private func updateSelectionAfterDeletingRecord(id recordID: UUID, targetRecordID: UUID?) {
+    guard appState.selectedClipRecord?.id == recordID else {
+      return
+    }
+
+    guard let targetRecordID else {
       appState.selectClipRecord(nil)
       return
     }
 
-    appState.selectClipRecord(records[targetIndex])
-    handleCrossRowScrollIfNeeded(
-      from: currentIndex, to: targetIndex, proxy: proxy, isHorizontal: isHorizontal)
+    appState.selectClipRecord(displayedRecords.first { $0.id == targetRecordID })
   }
 
   // MARK: - 跨行滚动辅助
