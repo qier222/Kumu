@@ -23,6 +23,7 @@ final class Services {
   let globalShortcutsService: GlobalShortcutsService
   let languageService: LanguageService
   let actionsPanelManager: ActionsPanelManager
+  let catCompanionWindowManager: CatCompanionWindowManager
 
   init(modelContainer: ModelContainer, appState: AppState) {
     logger.info("🔧 初始化服务容器")
@@ -39,6 +40,7 @@ final class Services {
     self.pasteboardMonitor = PasteboardMonitor()
     self.mainWindowManager = MainWindowManager(modelContext: modelContext, appState: appState)
     self.actionsPanelManager = ActionsPanelManager(modelContext: modelContext, appState: appState)
+    self.catCompanionWindowManager = CatCompanionWindowManager()
     self.pasteService = PasteService()
     self.mainWindowClickOutsideMonitor = MainWindowClickOutsideMonitor()
     self.menuBarService = MenuBarService()
@@ -64,6 +66,7 @@ final class Services {
     pasteboardMonitor.clipRecordStorageService = clipRecordStorageService
     pasteboardMonitor.usageStatsStorageService = usageStatsStorageService
     mainWindowManager.usageStatsStorageService = usageStatsStorageService
+    mainWindowManager.catCompanionWindowManager = catCompanionWindowManager
     mainWindowClickOutsideMonitor.mainWindowManager = mainWindowManager
   }
 }

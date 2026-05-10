@@ -20,6 +20,7 @@ final class MainWindowManager {
   private let appState: AppState
   private let edgeMargin: CGFloat = 4
   weak var usageStatsStorageService: UsageStatsStorageService?
+  weak var catCompanionWindowManager: CatCompanionWindowManager?
 
   init(modelContext: ModelContext, appState: AppState) {
     self.modelContext = modelContext
@@ -147,6 +148,7 @@ final class MainWindowManager {
       container.addSubview(hosting)
       panel.contentView = container
       contentContainer = container
+      catCompanionWindowManager?.attach(to: panel)
     }
     logger.info("🪟 主面板已创建/更新")
   }
@@ -177,6 +179,7 @@ final class MainWindowManager {
 
     // 仅让面板自身接收键盘事件，避免把 Kumu 整个应用抢到前台
     window.makeKeyAndOrderFront(nil)
+    catCompanionWindowManager?.show(attachedTo: window, animated: animated)
 
     isMainWindowVisible = true
     Services.shared.dockIconVisibilityService.refreshSoon()
@@ -236,6 +239,8 @@ final class MainWindowManager {
       logger.warning("⚠️ 主面板未初始化，无法隐藏")
       return
     }
+
+    catCompanionWindowManager?.hide(animated: animated)
 
     if hidesActionsPopover {
       Services.shared.actionsPanelManager.hide()
@@ -347,12 +352,27 @@ final class MainWindowManager {
   }
 
   private func setupDefaultsObserver() {
-    defaultsObserver = Task {
+    defaultsObserver = Task { @MainActor [weak self] in
       for await value in Defaults.updates(.panelDockEdge) {
+        guard let self else { return }
         panelDockEdge = value
         self.logger.info("🔁 停靠方向变化，更新窗口尺寸: \(value)")
+        self.updateVisibleWindowFrame()
       }
     }
+  }
+
+  private func updateVisibleWindowFrame() {
+    guard
+      let window,
+      window.isVisible,
+      let screen = window.screen ?? NSScreen.main
+    else {
+      return
+    }
+
+    window.setFrame(getWindowRect(on: screen), display: true)
+    catCompanionWindowManager?.attach(to: window)
   }
 
   static func getHorizontalCardCount() -> Int {

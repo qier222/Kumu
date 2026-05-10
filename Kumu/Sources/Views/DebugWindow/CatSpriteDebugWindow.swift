@@ -5,7 +5,7 @@ import SwiftUI
 public struct CatSpriteDebugWindow: View {
   @State private var spriteSheets: [CatSpriteSheet] = []
   @State private var previewScale: Double = 1
-  @State private var speedMultiplier: Double = 0.5
+  @State private var speedMultiplier: Double = CatSpriteCatalog.previewHalfSpeedMultiplier
   private let logger = Logger(label: "kumu.cat-sprite-debug-window")
   private let columns = [
     GridItem(.adaptive(minimum: 168, maximum: 220), spacing: 12, alignment: .top)
@@ -208,7 +208,10 @@ private struct AnimatedSpritePreview: View {
   }
 
   private var effectiveFrameDuration: TimeInterval {
-    max(0.04, frameDuration / speedMultiplier)
+    CatSpriteCatalog.effectiveFrameDuration(
+      frameDuration: frameDuration,
+      speedMultiplier: speedMultiplier
+    )
   }
 
   private func frame(at date: Date) -> NSImage? {

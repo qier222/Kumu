@@ -5,6 +5,9 @@ import Logging
 struct CatSpriteCatalog {
   static let resourceSubdirectory = "Sprites"
   static let frameSize = 32
+  static let previewHalfSpeedMultiplier = 0.5
+  static let minimumFrameDuration: TimeInterval = 0.04
+  static let idleBlinkActionID = 1
 
   static let sheets: [CatSpriteSheetDefinition] = [
     CatSpriteSheetDefinition(
@@ -189,6 +192,14 @@ struct CatSpriteCatalog {
       frameDuration: 0.16
     ),
   ]
+
+  static func effectiveFrameDuration(
+    frameDuration: TimeInterval,
+    speedMultiplier: Double
+  ) -> TimeInterval {
+    let normalizedMultiplier = max(speedMultiplier, Double.leastNonzeroMagnitude)
+    return max(minimumFrameDuration, frameDuration / normalizedMultiplier)
+  }
 }
 
 struct CatSpriteSheetDefinition: Identifiable {

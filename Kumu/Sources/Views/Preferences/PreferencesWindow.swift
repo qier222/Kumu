@@ -38,6 +38,8 @@ struct PreferencesWindow: View {
     switch tab {
     case .general:
       PreferencesGeneralView()
+    case .catCompanion:
+      PreferencesCatCompanionView()
     case .ignoreRules:
       PreferencesIgnoreRulesView()
     case .shortcuts:
@@ -52,12 +54,15 @@ enum PreferenceTab: String, CaseIterable, Hashable {
   case general = "general"
   case ignoreRules = "ignoreRules"
   case shortcuts = "shortcut"
+  case catCompanion = "catCompanion"
   case about = "about"
 
   var title: String {
     switch self {
     case .general:
       return L10n.shared["prefs.general"]
+    case .catCompanion:
+      return L10n.shared["prefs.cat_companion"]
     case .ignoreRules:
       return L10n.shared["prefs.ignore_rules"]
     case .shortcuts:
@@ -71,6 +76,8 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return "gearshape.fill"
+    case .catCompanion:
+      return "pawprint.fill"
     case .ignoreRules:
       return "slash.circle.fill"
     case .shortcuts:
@@ -84,6 +91,8 @@ enum PreferenceTab: String, CaseIterable, Hashable {
     switch self {
     case .general:
       return .gray
+    case .catCompanion:
+      return .pink
     case .ignoreRules:
       return .orange
     case .shortcuts:

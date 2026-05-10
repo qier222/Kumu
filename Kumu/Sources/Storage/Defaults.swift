@@ -11,6 +11,9 @@ extension Defaults.Keys {
   static let panelDockEdge = Key<PanelDockEdge>("panelDockEdge", default: .bottom)
   static let screenColorOutputFormat = Key<ColorFormat>(
     "screenColorOutputFormat", default: .hex)
+  static let showCatCompanion = Key<Bool>("showCatCompanion", default: true)
+  static let catCompanionVariant = Key<CatCompanionVariant>(
+    "catCompanionVariant", default: CatCompanionVariant.defaultVariant)
   static let ignoreApps = Key<[IgnoreApp]>(
     "ignoreApps",
     default: [
@@ -29,6 +32,71 @@ enum PanelDockEdge: String, Codable, Hashable, Defaults.Serializable {
 }
 
 extension ColorFormat: Defaults.Serializable {}
+
+enum CatCompanionVariant: String, Codable, CaseIterable, Hashable, Sendable, Defaults.Serializable {
+  case cream
+  case orange
+  case grey
+  case white
+
+  static let defaultVariant: CatCompanionVariant = .orange
+
+  var spriteSheetID: String {
+    switch self {
+    case .cream:
+      return "original"
+    case .orange:
+      return "orange"
+    case .grey:
+      return "grey"
+    case .white:
+      return "white"
+    }
+  }
+
+  var resourceName: String {
+    switch self {
+    case .cream:
+      return "CatActionsSprite"
+    case .orange:
+      return "CatOrangeSprite"
+    case .grey:
+      return "CatGreySprite"
+    case .white:
+      return "CatWhiteSprite"
+    }
+  }
+
+  var chineseName: String {
+    switch self {
+    case .cream:
+      return "奶糖"
+    case .orange:
+      return "皮皮"
+    case .grey:
+      return "灰豆"
+    case .white:
+      return "米粒"
+    }
+  }
+
+  var englishName: String {
+    switch self {
+    case .cream:
+      return "Toffee"
+    case .orange:
+      return "Pipi"
+    case .grey:
+      return "Ash"
+    case .white:
+      return "Mili"
+    }
+  }
+
+  func displayName(languageCode: String) -> String {
+    languageCode == "zh" ? chineseName : englishName
+  }
+}
 
 enum HistoryRetentionDuration: String, Codable, Hashable, CaseIterable, Sendable,
   Defaults.Serializable
