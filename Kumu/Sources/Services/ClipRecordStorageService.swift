@@ -100,7 +100,8 @@ actor ClipRecordStorageService {
         purpose: "save-image-record"
       )
 
-      guard let imageFromFilePath = NSImage(contentsOfFile: imageFileAccess?.url.path ?? imageURL.path)
+      guard
+        let imageFromFilePath = NSImage(contentsOfFile: imageFileAccess?.url.path ?? imageURL.path)
       else {
         logger.error(
           "❌ 无法从文件路径获取图片: \(imageURL.path), hasBookmark=\(imageSecurityScopedBookmarkData != nil), usedBookmark=\(imageFileAccess?.usedBookmark ?? false), securityScoped=\(imageFileAccess?.isAccessingSecurityScopedResource ?? false)"
@@ -129,7 +130,8 @@ actor ClipRecordStorageService {
         ImageFileStorage.shared.saveImageData(imageData, id: id, imageFormat: imageFormat)
         ?? ImageFileStorage.shared.saveImage(image, id: id)
     case .filePath(let sourceFilePath):
-      imageFilePath = imageFileAccess?.url.path ?? FileUtils.normalizedFileURL(fromPath: sourceFilePath).path
+      imageFilePath =
+        imageFileAccess?.url.path ?? FileUtils.normalizedFileURL(fromPath: sourceFilePath).path
     }
     logger.info(
       "🖼️ 图片文件路径: \(imageFilePath ?? "nil"), hasBookmark=\(imageSecurityScopedBookmarkData != nil)"
@@ -192,10 +194,10 @@ actor ClipRecordStorageService {
 
     let recordType: ClipRecordType =
       fileRecords.count == 1
-      && !fileRecords[0].isDirectory
-      && VideoThumbnailGenerator.canGenerateThumbnail(
-        for: FileUtils.normalizedFileURL(fromPath: fileRecords[0].path)
-      )
+        && !fileRecords[0].isDirectory
+        && VideoThumbnailGenerator.canGenerateThumbnail(
+          for: FileUtils.normalizedFileURL(fromPath: fileRecords[0].path)
+        )
       ? .video
       : .files
 
@@ -231,10 +233,6 @@ actor ClipRecordStorageService {
     return record.id
   }
 
-  func deleteRecord(id: UUID) async {
-    await deleteRecord(id: id, mode: .permanent)
-  }
-
   func deleteRecord(id: UUID, mode: ClipRecordDeleteMode) async {
     do {
       let modelContext = ModelContext(modelContainer)
@@ -247,6 +245,14 @@ actor ClipRecordStorageService {
           item.hiddenInHistory = true
         }
         logger.info("🗑️ 剪贴板项目已从历史记录隐藏")
+        return
+      }
+
+      if mode == .removeFromSpace {
+        try modelContext.transaction {
+          item.space = nil
+        }
+        logger.info("🗑️ 剪贴板项目已从空间移除")
         return
       }
 
@@ -507,8 +513,10 @@ actor ClipRecordStorageService {
       let thumbnailResult = await VideoThumbnailGenerator.makeThumbnail(for: url)
       let elapsedSeconds = Date().timeIntervalSince(startTime)
       let formattedElapsedSeconds = String(format: "%.3f", elapsedSeconds)
-      let result = thumbnailResult.data == nil && !thumbnailResult.metadata.hasDisplayValue ? "失败" : "成功"
-      self.logger.info("🎬 结束提取视频封面: \(url.lastPathComponent)，结果: \(result)，耗时: \(formattedElapsedSeconds) 秒")
+      let result =
+        thumbnailResult.data == nil && !thumbnailResult.metadata.hasDisplayValue ? "失败" : "成功"
+      self.logger.info(
+        "🎬 结束提取视频封面: \(url.lastPathComponent)，结果: \(result)，耗时: \(formattedElapsedSeconds) 秒")
 
       await self.applyVideoThumbnail(
         recordId: recordId,
@@ -681,4 +689,5 @@ struct LinkMetadataUpdate: Sendable {
 enum ClipRecordDeleteMode: Sendable {
   case permanent
   case history
+  case removeFromSpace
 }

@@ -196,7 +196,9 @@ private struct ContentView: View {
           scrollToTopNoAnimation(proxy)
         }
       }
-      .onShortcut("ArrowRight") { _ = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal) }
+      .onShortcut("ArrowRight") {
+        _ = selectNextClipRecord(proxy: proxy, isHorizontal: isHorizontal)
+      }
       .onShortcut("ArrowLeft") {
         selectPreviousClipRecord(proxy: proxy, isHorizontal: isHorizontal)
       }
@@ -222,9 +224,9 @@ private struct ContentView: View {
     }
     */
     content
-    .onAppear {
-      selectClipRecord(records.first)
-    }
+      .onAppear {
+        selectClipRecord(records.first)
+      }
   }
 
   private func scrollToTop(_ proxy: ScrollViewProxy, animated: Bool = true) {
@@ -369,8 +371,13 @@ private struct ContentView: View {
   ) {
     let records = displayedRecords
     let recordID = clipRecord.id
-    let deleteMode: ClipRecordDeleteMode =
+    var deleteMode: ClipRecordDeleteMode =
       selectedClipSpace.id == historyClipSpace.id ? .history : .permanent
+    let isInSpace = clipRecord.space != nil
+    let isHistorySpace = selectedClipSpace.id == historyClipSpace.id
+    if isInSpace && isHistorySpace {
+      deleteMode = .removeFromSpace
+    }
     updateSelectionAfterDeletingRecord(
       id: recordID,
       in: records,
