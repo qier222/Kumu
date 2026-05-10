@@ -8,7 +8,7 @@ struct CatCompanionWindowPlacement {
     width: CGFloat(CatSpriteCatalog.frameSize),
     height: CGFloat(CatSpriteCatalog.frameSize)
   )
-  static let rightInset: CGFloat = 18
+  static let rightInset: CGFloat = 38
   static let verticalGap: CGFloat = 0
 
   static func frame(
@@ -48,10 +48,41 @@ struct CatCompanionWindowPlacement {
   }
 }
 
+enum CatCompanionActionSelection {
+  static func availableActionIDs(for variant: CatCompanionVariant) -> [CatSpriteAction.ID] {
+    guard
+      let sheetDefinition = CatSpriteCatalog.sheets.first(where: { $0.id == variant.spriteSheetID })
+    else {
+      return [CatSpriteCatalog.idleBlinkActionID]
+    }
+
+    let expressiveActionIDs = sheetDefinition.actions.map(\.id).filter {
+      $0 != CatSpriteCatalog.idleActionID && $0 != CatSpriteCatalog.idleBlinkActionID
+    }
+
+    if expressiveActionIDs.isEmpty {
+      return sheetDefinition.actions.map(\.id)
+    }
+    return expressiveActionIDs
+  }
+
+  static func randomActionID(
+    for variant: CatCompanionVariant,
+    excluding excludedActionID: CatSpriteAction.ID?
+  ) -> CatSpriteAction.ID {
+    let actionIDs = availableActionIDs(for: variant)
+    let nonRepeatingActionIDs = actionIDs.filter { $0 != excludedActionID }
+    let candidates = nonRepeatingActionIDs.isEmpty ? actionIDs : nonRepeatingActionIDs
+
+    return candidates.randomElement() ?? CatSpriteCatalog.idleBlinkActionID
+  }
+}
+
 final class CatCompanionWindowManager {
   private let logger = Logger(label: Constants.loggerLabel("cat-companion.window"))
   private var showCatCompanion = Defaults[.showCatCompanion]
   private var variant = Defaults[.catCompanionVariant]
+  private var actionID = CatSpriteCatalog.idleBlinkActionID
   private var window: CatCompanionPanel?
   private weak var parentWindow: NSWindow?
   private var defaultsObservers: [Task<Void, Never>] = []
@@ -77,7 +108,15 @@ final class CatCompanionWindowManager {
     updatePosition(relativeTo: parentWindow)
   }
 
-  func show(attachedTo parentWindow: NSWindow, animated: Bool = true) {
+  func show(
+    attachedTo parentWindow: NSWindow,
+    animated: Bool = true,
+    selectsNewAction: Bool = true
+  ) {
+    if selectsNewAction {
+      selectRandomAction()
+    }
+
     attach(to: parentWindow)
     refreshVisibility(animated: animated, movesFromBottom: true)
   }
@@ -127,7 +166,9 @@ final class CatCompanionWindowManager {
     panel.ignoresMouseEvents = true
     panel.animationBehavior = .none
     panel.alphaValue = 0
-    panel.contentView = NSHostingView(rootView: CatCompanionView(variant: variant))
+    panel.contentView = NSHostingView(
+      rootView: CatCompanionView(variant: variant, actionID: actionID)
+    )
     window = panel
     return panel
   }
@@ -136,9 +177,24 @@ final class CatCompanionWindowManager {
     let companionWindow = ensureWindow()
 
     if let hostingView = companionWindow.contentView as? NSHostingView<CatCompanionView> {
-      hostingView.rootView = CatCompanionView(variant: variant)
+      hostingView.rootView = CatCompanionView(variant: variant, actionID: actionID)
     } else {
-      companionWindow.contentView = NSHostingView(rootView: CatCompanionView(variant: variant))
+      companionWindow.contentView = NSHostingView(
+        rootView: CatCompanionView(variant: variant, actionID: actionID)
+      )
+    }
+  }
+
+  private func selectRandomAction() {
+    let nextActionID = CatCompanionActionSelection.randomActionID(
+      for: variant,
+      excluding: actionID
+    )
+    guard nextActionID != actionID else { return }
+
+    actionID = nextActionID
+    if window != nil {
+      updateContent()
     }
   }
 

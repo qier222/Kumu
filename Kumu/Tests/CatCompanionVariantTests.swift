@@ -54,4 +54,26 @@ final class CatCompanionVariantTests: XCTestCase {
     XCTAssertEqual(CatSpriteCatalog.previewHalfSpeedMultiplier, 0.5)
     XCTAssertEqual(frameDuration, 0.24, accuracy: 0.0001)
   }
+
+  func test_randomCompanionActionsExcludeIdleActions() {
+    for variant in CatCompanionVariant.allCases {
+      let actionIDs = CatCompanionActionSelection.availableActionIDs(for: variant)
+
+      XCTAssertFalse(actionIDs.isEmpty)
+      XCTAssertFalse(actionIDs.contains(CatSpriteCatalog.idleActionID))
+      XCTAssertFalse(actionIDs.contains(CatSpriteCatalog.idleBlinkActionID))
+    }
+  }
+
+  func test_randomCompanionActionAvoidsImmediateRepeatWhenPossible() {
+    for variant in CatCompanionVariant.allCases {
+      let previousActionID = CatCompanionActionSelection.availableActionIDs(for: variant)[0]
+      let nextActionID = CatCompanionActionSelection.randomActionID(
+        for: variant,
+        excluding: previousActionID
+      )
+
+      XCTAssertNotEqual(nextActionID, previousActionID)
+    }
+  }
 }

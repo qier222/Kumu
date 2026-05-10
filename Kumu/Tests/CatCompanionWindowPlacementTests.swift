@@ -20,7 +20,11 @@ final class CatCompanionWindowPlacementTests: XCTestCase {
       companionSize: companionSize
     )
 
-    XCTAssertEqual(frame.origin.x, parentFrame.maxX - 18 - companionSize.width, accuracy: 0.001)
+    XCTAssertEqual(
+      frame.origin.x,
+      parentFrame.maxX - CatCompanionWindowPlacement.rightInset - companionSize.width,
+      accuracy: 0.001
+    )
     XCTAssertEqual(frame.origin.y, parentFrame.maxY, accuracy: 0.001)
     XCTAssertFalse(frame.intersects(parentFrame))
     XCTAssertTrue(visibleFrame.contains(frame))
@@ -66,7 +70,11 @@ final class CatCompanionWindowPlacementTests: XCTestCase {
     )
 
     XCTAssertEqual(frame.origin.y, visibleFrame.maxY - companionSize.height, accuracy: 0.001)
-    XCTAssertEqual(frame.origin.x, parentFrame.maxX - 18 - companionSize.width, accuracy: 0.001)
+    XCTAssertEqual(
+      frame.origin.x,
+      parentFrame.maxX - CatCompanionWindowPlacement.rightInset - companionSize.width,
+      accuracy: 0.001
+    )
     XCTAssertTrue(visibleFrame.contains(frame))
   }
 }

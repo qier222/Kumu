@@ -4,9 +4,11 @@ import SwiftUI
 
 struct CatCompanionView: View {
   let variant: CatCompanionVariant
+  let actionID: CatSpriteAction.ID
 
   @State private var frames: [NSImage] = []
   @State private var frameDuration: TimeInterval = CatCompanionAnimation.defaultFrameDuration
+  @State private var animationStartDate = Date()
   private let logger = Logger(label: Constants.loggerLabel("cat-companion.view"))
   private let sideLength = CGFloat(CatSpriteCatalog.frameSize)
 
@@ -23,15 +25,20 @@ struct CatCompanionView: View {
       }
     }
     .frame(width: sideLength, height: sideLength)
-    .task(id: variant) {
+    .task(id: animationKey) {
       loadFrames()
     }
+  }
+
+  private var animationKey: CatCompanionAnimationKey {
+    CatCompanionAnimationKey(variant: variant, actionID: actionID)
   }
 
   private func frame(at date: Date) -> NSImage? {
     guard !frames.isEmpty else { return nil }
 
-    let index = Int(date.timeIntervalSinceReferenceDate / frameDuration) % frames.count
+    let elapsedTime = max(0, date.timeIntervalSince(animationStartDate))
+    let index = Int(elapsedTime / frameDuration) % frames.count
     return frames[index]
   }
 
@@ -45,18 +52,23 @@ struct CatCompanionView: View {
     }
 
     guard
-      let idleBlinkAction = spriteSheet.actions.first(where: {
-        $0.id == CatSpriteCatalog.idleBlinkActionID
-      })
+      let action = spriteSheet.actions.first(where: { $0.id == actionID })
+        ?? spriteSheet.actions.first(where: { $0.id == CatSpriteCatalog.idleBlinkActionID })
     else {
       frames = []
-      logger.error("小猫雪碧图缺少待机眨眼动作: \(variant.resourceName)")
+      logger.error("小猫雪碧图缺少目标动作: \(variant.resourceName), actionID: \(actionID)")
       return
     }
 
-    frameDuration = CatCompanionAnimation.frameDuration(for: idleBlinkAction)
-    frames = spriteSheet.frames(for: idleBlinkAction)
+    animationStartDate = .now
+    frameDuration = CatCompanionAnimation.frameDuration(for: action)
+    frames = spriteSheet.frames(for: action)
   }
+}
+
+private struct CatCompanionAnimationKey: Equatable {
+  let variant: CatCompanionVariant
+  let actionID: CatSpriteAction.ID
 }
 
 private enum CatCompanionAnimation {

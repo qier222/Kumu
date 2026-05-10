@@ -179,7 +179,11 @@ final class MainWindowManager {
 
     // 仅让面板自身接收键盘事件，避免把 Kumu 整个应用抢到前台
     window.makeKeyAndOrderFront(nil)
-    catCompanionWindowManager?.show(attachedTo: window, animated: animated)
+    catCompanionWindowManager?.show(
+      attachedTo: window,
+      animated: animated,
+      selectsNewAction: !wasVisible
+    )
 
     isMainWindowVisible = true
     Services.shared.dockIconVisibilityService.refreshSoon()

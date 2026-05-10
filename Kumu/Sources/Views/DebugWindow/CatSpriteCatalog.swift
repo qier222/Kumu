@@ -7,6 +7,7 @@ struct CatSpriteCatalog {
   static let frameSize = 32
   static let previewHalfSpeedMultiplier = 0.5
   static let minimumFrameDuration: TimeInterval = 0.04
+  static let idleActionID = 0
   static let idleBlinkActionID = 1
 
   static let sheets: [CatSpriteSheetDefinition] = [
