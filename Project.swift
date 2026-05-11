@@ -42,6 +42,7 @@ let project = Project(
         .external(name: "KeyboardShortcuts"),
         .external(name: "SwiftUIIntrospect"),
         .external(name: "LaunchAtLogin"),
+        .external(name: "PermissionFlow"),
       ],
       settings: .settings(
         base: [
