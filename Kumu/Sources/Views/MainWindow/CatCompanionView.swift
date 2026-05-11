@@ -5,12 +5,22 @@ import SwiftUI
 struct CatCompanionView: View {
   let variant: CatCompanionVariant
   let actionID: CatSpriteAction.ID
+  private let sideLength: CGFloat
 
   @State private var frames: [NSImage] = []
   @State private var frameDuration: TimeInterval = CatCompanionAnimation.defaultFrameDuration
   @State private var animationStartDate = Date()
   private let logger = Logger(label: Constants.loggerLabel("cat-companion.view"))
-  private let sideLength = CGFloat(CatSpriteCatalog.frameSize)
+
+  init(
+    variant: CatCompanionVariant,
+    actionID: CatSpriteAction.ID,
+    sideLength: CGFloat = CGFloat(CatSpriteCatalog.frameSize)
+  ) {
+    self.variant = variant
+    self.actionID = actionID
+    self.sideLength = sideLength
+  }
 
   var body: some View {
     TimelineView(.animation(minimumInterval: frameDuration)) { timeline in
@@ -87,7 +97,7 @@ private enum CatCompanionAnimation {
   static func frameDuration(for action: CatSpriteAction) -> TimeInterval {
     CatSpriteCatalog.effectiveFrameDuration(
       frameDuration: action.frameDuration,
-      speedMultiplier: CatSpriteCatalog.previewHalfSpeedMultiplier
+      speedMultiplier: CatSpriteCatalog.companionSpeedMultiplier
     )
   }
 }

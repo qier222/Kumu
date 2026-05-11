@@ -5,10 +5,16 @@ import Logging
 struct CatSpriteCatalog {
   static let resourceSubdirectory = "Sprites"
   static let frameSize = 32
-  static let previewHalfSpeedMultiplier = 0.5
+  static let companionSpeedMultiplier = 0.5
   static let minimumFrameDuration: TimeInterval = 0.04
   static let idleActionID = 0
   static let idleBlinkActionID = 1
+  static let sleepyActionID = 4
+  static let boxPeekOutActionID = 9
+  static let boxWagTailActionID = 11
+  static let eatingActionID = 13
+  static let boxLyingDownActionID = 10
+  static let lickingActionID = 19
 
   static let sheets: [CatSpriteSheetDefinition] = [
     CatSpriteSheetDefinition(

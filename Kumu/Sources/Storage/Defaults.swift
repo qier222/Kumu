@@ -11,9 +11,14 @@ extension Defaults.Keys {
   static let panelDockEdge = Key<PanelDockEdge>("panelDockEdge", default: .bottom)
   static let screenColorOutputFormat = Key<ColorFormat>(
     "screenColorOutputFormat", default: .hex)
-  static let showCatCompanion = Key<Bool>("showCatCompanion", default: true)
+  static let showCatCompanion = Key<Bool>("showCatCompanion", default: false)
   static let catCompanionVariant = Key<CatCompanionVariant>(
     "catCompanionVariant", default: CatCompanionVariant.defaultVariant)
+  static let pixelCatDonationInstalledAt = Key<Date?>(
+    "pixelCatDonationInstalledAt", default: nil)
+  static let pixelCatDonationLastPromptAt = Key<Date?>(
+    "pixelCatDonationLastPromptAt", default: nil)
+  static let hasAdoptedPixelCat = Key<Bool>("hasAdoptedPixelCat", default: false)
   static let ignoreApps = Key<[IgnoreApp]>(
     "ignoreApps",
     default: [

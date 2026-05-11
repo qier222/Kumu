@@ -33,6 +33,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // 启动点击 MainWindow 外部时隐藏主面板的监控
     Services.shared.mainWindowClickOutsideMonitor.start()
 
+    // 根据安装与领养状态延后显示捐赠弹窗，避免打断启动流程。
+    PixelCatDonationPromptPresenter.shared.scheduleAutomaticPromptIfNeeded()
+
   }
 
   func applicationWillTerminate(_ notification: Notification) {

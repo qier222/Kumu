@@ -1,0 +1,203 @@
+import Defaults
+import Foundation
+import Logging
+import Observation
+import StoreKit
+
+enum PixelCatDonationProduct {
+  static let productID = "kumu_pixel_cat_companion"
+  static let displayName = "Pixel Cat Companion"
+  static let fallbackPriceDescription = "$4.99 / ¥28"
+}
+
+enum PixelCatDonationPromptSchedule {
+  static let firstPromptDelay: TimeInterval = 7 * 24 * 60 * 60
+  static let repeatPromptDelay: TimeInterval = 30 * 24 * 60 * 60
+
+  static func shouldPresent(
+    now: Date,
+    installedAt: Date?,
+    lastPromptAt: Date?,
+    hasAdopted: Bool
+  ) -> Bool {
+    guard !hasAdopted, let installedAt else { return false }
+    guard now.timeIntervalSince(installedAt) >= firstPromptDelay else { return false }
+
+    guard let lastPromptAt else { return true }
+    return now.timeIntervalSince(lastPromptAt) >= repeatPromptDelay
+  }
+}
+
+enum PixelCatDonationStoreError: LocalizedError {
+  case productUnavailable
+  case unverifiedTransaction
+
+  var errorDescription: String? {
+    switch self {
+    case .productUnavailable:
+      return "Pixel Cat Companion is unavailable"
+    case .unverifiedTransaction:
+      return "The transaction could not be verified"
+    }
+  }
+}
+
+@MainActor
+@Observable
+final class PixelCatDonationStore {
+  static let shared = PixelCatDonationStore()
+
+  private let logger = Logger(label: Constants.loggerLabel("pixel-cat-donation.store"))
+
+  @ObservationIgnored private var transactionUpdatesTask: Task<Void, Never>?
+  private(set) var product: Product?
+  private(set) var isLoadingProduct = false
+  private(set) var isPurchasing = false
+  private(set) var isRestoring = false
+  private(set) var isAdopted = Defaults[.hasAdoptedPixelCat]
+  private(set) var errorMessage: String?
+
+  var displayPrice: String {
+    product?.displayPrice ?? PixelCatDonationProduct.fallbackPriceDescription
+  }
+
+  private init() {
+    transactionUpdatesTask = Task { [weak self] in
+      await self?.observeTransactionUpdates()
+    }
+  }
+
+  deinit {
+    transactionUpdatesTask?.cancel()
+  }
+
+  func loadProductIfNeeded() async {
+    guard product == nil, !isLoadingProduct else { return }
+
+    isLoadingProduct = true
+    errorMessage = nil
+    defer { isLoadingProduct = false }
+
+    do {
+      let products = try await Product.products(for: [PixelCatDonationProduct.productID])
+      product = products.first
+
+      if product == nil {
+        errorMessage = PixelCatDonationStoreError.productUnavailable.localizedDescription
+        logger.error("未找到内购产品: \(PixelCatDonationProduct.productID)")
+      }
+    } catch {
+      errorMessage = error.localizedDescription
+      logger.error("加载内购产品失败: \(error.localizedDescription)")
+    }
+  }
+
+  func refreshCurrentEntitlements() async {
+    for await result in Transaction.currentEntitlements {
+      guard let transaction = try? verifiedTransaction(from: result) else {
+        continue
+      }
+
+      guard transaction.productID == PixelCatDonationProduct.productID else {
+        continue
+      }
+
+      markAdopted()
+      return
+    }
+  }
+
+  func purchase() async -> Bool {
+    if product == nil {
+      await loadProductIfNeeded()
+    }
+
+    guard let product else {
+      errorMessage = PixelCatDonationStoreError.productUnavailable.localizedDescription
+      return false
+    }
+
+    isPurchasing = true
+    errorMessage = nil
+    defer { isPurchasing = false }
+
+    do {
+      let result = try await product.purchase()
+
+      switch result {
+      case .success(let verificationResult):
+        let transaction = try verifiedTransaction(from: verificationResult)
+        markAdopted()
+        await transaction.finish()
+        logger.info("已完成 Pixel Cat Companion 内购")
+        return true
+      case .pending:
+        errorMessage = nil
+        logger.info("Pixel Cat Companion 内购等待 App Store 处理")
+        return false
+      case .userCancelled:
+        logger.info("用户取消 Pixel Cat Companion 内购")
+        return false
+      @unknown default:
+        logger.warning("Pixel Cat Companion 内购返回未知状态")
+        return false
+      }
+    } catch {
+      errorMessage = error.localizedDescription
+      logger.error("Pixel Cat Companion 内购失败: \(error.localizedDescription)")
+      return false
+    }
+  }
+
+  func restorePurchases() async -> Bool {
+    isRestoring = true
+    errorMessage = nil
+    defer { isRestoring = false }
+
+    do {
+      try await AppStore.sync()
+      await refreshCurrentEntitlements()
+      logger.info("已请求恢复 Pixel Cat Companion 购买")
+      return isAdopted
+    } catch {
+      errorMessage = error.localizedDescription
+      logger.error("恢复 Pixel Cat Companion 购买失败: \(error.localizedDescription)")
+      return false
+    }
+  }
+
+  private func observeTransactionUpdates() async {
+    for await result in Transaction.updates {
+      guard let transaction = try? verifiedTransaction(from: result) else {
+        errorMessage = PixelCatDonationStoreError.unverifiedTransaction.localizedDescription
+        logger.error("Pixel Cat Companion 交易校验失败")
+        continue
+      }
+
+      guard transaction.productID == PixelCatDonationProduct.productID else {
+        continue
+      }
+
+      markAdopted()
+      await transaction.finish()
+    }
+  }
+
+  private func verifiedTransaction(
+    from result: VerificationResult<Transaction>
+  ) throws -> Transaction {
+    switch result {
+    case .verified(let transaction):
+      return transaction
+    case .unverified:
+      throw PixelCatDonationStoreError.unverifiedTransaction
+    }
+  }
+
+  private func markAdopted() {
+    Defaults[.hasAdoptedPixelCat] = true
+    Defaults[.pixelCatDonationLastPromptAt] = nil
+    isAdopted = true
+    errorMessage = nil
+  }
+}

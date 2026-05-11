@@ -36,7 +36,7 @@ final class CatCompanionVariantTests: XCTestCase {
     XCTAssertEqual(CatCompanionVariant.grey.displayName(languageCode: "de"), "Ash")
   }
 
-  func test_halfSpeedPreviewUsesIdleBlinkFrameDuration() {
+  func test_companionAnimationUsesMainWindowFrameDuration() {
     guard
       let idleBlinkAction = CatSpriteCatalog.actions.first(where: {
         $0.id == CatSpriteCatalog.idleBlinkActionID
@@ -48,10 +48,10 @@ final class CatCompanionVariantTests: XCTestCase {
 
     let frameDuration = CatSpriteCatalog.effectiveFrameDuration(
       frameDuration: idleBlinkAction.frameDuration,
-      speedMultiplier: CatSpriteCatalog.previewHalfSpeedMultiplier
+      speedMultiplier: CatSpriteCatalog.companionSpeedMultiplier
     )
 
-    XCTAssertEqual(CatSpriteCatalog.previewHalfSpeedMultiplier, 0.5)
+    XCTAssertEqual(CatSpriteCatalog.companionSpeedMultiplier, 0.5)
     XCTAssertEqual(frameDuration, 0.24, accuracy: 0.0001)
   }
 

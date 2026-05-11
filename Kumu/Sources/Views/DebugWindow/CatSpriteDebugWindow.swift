@@ -5,7 +5,7 @@ import SwiftUI
 public struct CatSpriteDebugWindow: View {
   @State private var spriteSheets: [CatSpriteSheet] = []
   @State private var previewScale: Double = 1
-  @State private var speedMultiplier: Double = CatSpriteCatalog.previewHalfSpeedMultiplier
+  @State private var speedMultiplier: Double = CatSpriteCatalog.companionSpeedMultiplier
   private let logger = Logger(label: "kumu.cat-sprite-debug-window")
   private let columns = [
     GridItem(.adaptive(minimum: 168, maximum: 220), spacing: 12, alignment: .top)
