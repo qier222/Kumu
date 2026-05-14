@@ -3,7 +3,7 @@ import SwiftUI
 
 private let fileIconColor = Color(red: 0.75, green: 0.75, blue: 0.75)
 
-private enum FilesCardLocalization {
+enum FilesCardLocalization {
 
   /// 使用数字占位符构造多文件标题，避免格式化参数类型不匹配导致崩溃。
   static func multipleFilesTitle(count: Int) -> String {
@@ -11,6 +11,24 @@ private enum FilesCardLocalization {
       L10n.shared["card.title_files_with_count"],
       Int64(count)
     )
+  }
+
+  static func multipleFileItemInfo(for file: FileRecord) -> String {
+    String(
+      format: L10n.shared["%@ · %@"],
+      fileKindLabel(for: file),
+      DataSizeUtils.formatBytesToReadableSize(file.size)
+    )
+  }
+
+  static func fileKindLabel(for file: FileRecord) -> String {
+    if file.isDirectory {
+      return L10n.shared["card.title_folder"]
+    }
+
+    let url = FileUtils.normalizedFileURL(fromPath: file.path)
+    let fileExtension = FileUtils.fileExtension(of: url).uppercased()
+    return fileExtension.isEmpty ? L10n.shared["card.title_file"] : fileExtension
   }
 }
 
@@ -133,7 +151,6 @@ struct MultipleFilesCardView: View {
       VStack(alignment: .leading, spacing: 8) {
         ForEach(files) { file in
           let filename = String(file.path.split(separator: "/").last ?? "")
-          let ext = String(filename.split(separator: ".").last ?? "")
           let icon = FileIconProvider.finderIcon(forPath: file.path, size: 24)
 
           HStack(alignment: .center, spacing: 5) {
@@ -148,7 +165,7 @@ struct MultipleFilesCardView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundColor(.primary)
-              Text("\(ext.uppercased()) · \(DataSizeUtils.formatBytesToReadableSize(file.size))")
+              Text(FilesCardLocalization.multipleFileItemInfo(for: file))
                 .font(.system(size: 9, weight: .medium))
                 .foregroundColor(.secondary)
             }
