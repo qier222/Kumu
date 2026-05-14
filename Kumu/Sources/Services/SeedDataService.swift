@@ -7,9 +7,11 @@ import SwiftData
 struct SeedDataService {
   private let logger = Logger(label: Constants.loggerLabel("seed-data-service"))
   private let modelContainer: ModelContainer
+  private let finalizeExampleRecords: Bool
 
-  init(modelContainer: ModelContainer) {
+  init(modelContainer: ModelContainer, finalizeExampleRecords: Bool = true) {
     self.modelContainer = modelContainer
+    self.finalizeExampleRecords = finalizeExampleRecords
   }
 
   @discardableResult
@@ -77,19 +79,22 @@ struct SeedDataService {
       guard
         let recordID = await clipRecordStorageService.addText(
           source: exampleRecord.source,
-          text: exampleRecord.text
+          text: exampleRecord.text,
+          hiddenInHistory: true
         )
       else {
         didCreateAllRecords = false
         continue
       }
 
-      _ = await clipRecordStorageService.finalizeTextRecordFromCopy(
-        recordID: recordID,
-        text: exampleRecord.text,
-        richText: exampleRecord.richText,
-        richTextFormat: exampleRecord.richTextFormat
-      )
+      if finalizeExampleRecords {
+        _ = await clipRecordStorageService.finalizeTextRecordFromCopy(
+          recordID: recordID,
+          text: exampleRecord.text,
+          richText: exampleRecord.richText,
+          richTextFormat: exampleRecord.richTextFormat
+        )
+      }
       await clipSpaceStorageService.moveRecordToSpace(recordID: recordID, spaceID: spaceID)
     }
 

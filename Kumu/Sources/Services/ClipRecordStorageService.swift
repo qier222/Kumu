@@ -18,7 +18,11 @@ actor ClipRecordStorageService {
     self.modelContainer = modelContainer
   }
 
-  func addText(source: ClipRecordSource, text: String) async -> UUID? {
+  func addText(
+    source: ClipRecordSource,
+    text: String,
+    hiddenInHistory: Bool = false
+  ) async -> UUID? {
     logger.info("💾 开始保存文本内容")
 
     let record = ClipRecord(
@@ -28,6 +32,7 @@ actor ClipRecordStorageService {
       sourceAppBundleId: source.bundleId,
       text: text,
       textCount: text.count,
+      hiddenInHistory: hiddenInHistory,
     )
 
     do {
