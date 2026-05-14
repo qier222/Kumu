@@ -71,7 +71,9 @@ struct SeedDataService {
     let clipSpaceStorageService = ClipSpaceStorageService(modelContainer: modelContainer)
     var didCreateAllRecords = true
 
-    for exampleRecord in Self.localizedExampleRecords.reversed() {
+    let randomizedExampleRecords = Self.localizedExampleRecords.shuffled()
+
+    for exampleRecord in randomizedExampleRecords.reversed() {
       guard
         let recordID = await clipRecordStorageService.addText(
           source: exampleRecord.source,
