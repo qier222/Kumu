@@ -33,6 +33,56 @@ final class ClipRecordDetailSupportTests: XCTestCase {
     XCTAssertNil(ClipRecordDetailAction.make(for: record))
   }
 
+  func testTextDetailFooterUsesSelectedLanguage() {
+    let previousLanguage = L10n.shared.language
+    L10n.shared.language = "zh"
+    defer { L10n.shared.language = previousLanguage }
+
+    XCTAssertEqual(
+      ClipRecordDetailFooterFormatter.textInfo(for: "hello world"),
+      ["11 个字符", "2 个词", "1 行"]
+    )
+  }
+
+  func testFilesDetailFooterUsesSelectedLanguage() {
+    let previousLanguage = L10n.shared.language
+    L10n.shared.language = "zh"
+    defer { L10n.shared.language = previousLanguage }
+
+    let files = [
+      FileRecord(path: "/tmp/one.txt", createdAt: Date(timeIntervalSince1970: 1)),
+      FileRecord(path: "/tmp/two.txt", createdAt: Date(timeIntervalSince1970: 2)),
+    ]
+
+    XCTAssertEqual(ClipRecordDetailFooterFormatter.filesInfo(for: files).first, "2 个文件")
+  }
+
+  func testDetailActionTitleUsesSelectedLanguage() {
+    let previousLanguage = L10n.shared.language
+    L10n.shared.language = "zh"
+    defer { L10n.shared.language = previousLanguage }
+
+    let record = ClipRecord(
+      type: .files,
+      files: [FileRecord(path: "/tmp/example.txt")]
+    )
+
+    XCTAssertEqual(ClipRecordDetailAction.make(for: record)?.title, "在 Finder 中显示")
+  }
+
+  func testVideoDetailTitleUsesSelectedLanguage() {
+    let previousLanguage = L10n.shared.language
+    L10n.shared.language = "zh"
+    defer { L10n.shared.language = previousLanguage }
+
+    let record = ClipRecord(
+      type: .video,
+      files: [FileRecord(path: "/tmp/example.mp4")]
+    )
+
+    XCTAssertEqual(ClipRecordDetailPresentation.title(for: record), "MP4 视频")
+  }
+
   func testColorInfoUsesStoredTextAndFormat() {
     let record = ClipRecord(
       type: .color,

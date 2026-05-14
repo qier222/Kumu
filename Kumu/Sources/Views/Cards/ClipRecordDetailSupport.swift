@@ -72,7 +72,7 @@ struct ClipRecordDetailPresentation {
       return L10n.shared["card.title_video"]
     }
 
-    return "\(fileExtension) \(L10n.shared["card.title_video"])"
+    return String(format: L10n.shared["card.title_video_with_format"], fileExtension)
   }
 }
 
@@ -87,14 +87,17 @@ struct ClipRecordDetailAction {
         return nil
       }
 
-      let browserName = ClipRecordDetailWorkspace.defaultAppName(for: url, fallback: "Browser")
-      return .init(title: "Open in \(browserName)") {
+      let browserName = ClipRecordDetailWorkspace.defaultAppName(
+        for: url,
+        fallback: L10n.shared["card.detail.browser_app"]
+      )
+      return .init(title: String(format: L10n.shared["card.detail.open_in_app"], browserName)) {
         ClipRecordDetailWorkspace.open(url)
       }
     case .files:
       let fileReferences = (record.files ?? []).map { ClipRecordDetailFileReference(file: $0) }
       guard !fileReferences.isEmpty else { return nil }
-      return .init(title: "Reveal in Finder") {
+      return .init(title: L10n.shared["card.detail.reveal_in_finder"]) {
         if ClipRecordDetailWorkspace.reveal(fileReferences) {
           Services.shared.mainWindowManager.hide(animated: false)
         }
@@ -104,7 +107,7 @@ struct ClipRecordDetailAction {
         return nil
       }
 
-      return .init(title: "Reveal in Finder") {
+      return .init(title: L10n.shared["card.detail.reveal_in_finder"]) {
         if ClipRecordDetailWorkspace.reveal([fileReference]) {
           Services.shared.mainWindowManager.hide(animated: false)
         }
@@ -116,8 +119,11 @@ struct ClipRecordDetailAction {
 
       let fileReference = ClipRecordDetailFileReference(file: file)
       let url = fileReference.normalizedURL
-      let playerName = ClipRecordDetailWorkspace.defaultAppName(for: url, fallback: "Player")
-      return .init(title: "Open in \(playerName)") {
+      let playerName = ClipRecordDetailWorkspace.defaultAppName(
+        for: url,
+        fallback: L10n.shared["card.detail.player_app"]
+      )
+      return .init(title: String(format: L10n.shared["card.detail.open_in_app"], playerName)) {
         ClipRecordDetailWorkspace.open(fileReference)
       }
     case .text, .richText, .color:
@@ -1163,9 +1169,21 @@ enum ClipRecordDetailFooterFormatter {
       : normalizedText.split(separator: "\n", omittingEmptySubsequences: false).count
 
     return [
-      "\(characterCount) characters",
-      "\(wordCount) words",
-      "\(lineCount) lines",
+      localizedCount(
+        characterCount,
+        oneKey: "card.detail.character_count.one",
+        otherKey: "card.detail.character_count.other"
+      ),
+      localizedCount(
+        wordCount,
+        oneKey: "card.detail.word_count.one",
+        otherKey: "card.detail.word_count.other"
+      ),
+      localizedCount(
+        lineCount,
+        oneKey: "card.detail.line_count.one",
+        otherKey: "card.detail.line_count.other"
+      ),
     ]
   }
 
@@ -1202,7 +1220,11 @@ enum ClipRecordDetailFooterFormatter {
 
     let totalSize = sortedFiles.reduce(Int64(0)) { $0 + $1.size }
     return [
-      "\(sortedFiles.count) files",
+      localizedCount(
+        sortedFiles.count,
+        oneKey: "card.detail.file_count.one",
+        otherKey: "card.detail.file_count.other"
+      ),
       DataSizeUtils.formatBytesToReadableSize(totalSize),
     ]
   }
@@ -1284,6 +1306,11 @@ enum ClipRecordDetailFooterFormatter {
     }
 
     return ""
+  }
+
+  private static func localizedCount(_ count: Int, oneKey: String, otherKey: String) -> String {
+    let key = count == 1 ? oneKey : otherKey
+    return String.localizedStringWithFormat(L10n.shared[key], count)
   }
 }
 
@@ -1523,7 +1550,10 @@ enum ClipRecordDetailWorkspace {
     return reveal(accesses.map(\.url))
   }
 
-  static func defaultAppName(for url: URL, fallback: String = "Default App") -> String {
+  static func defaultAppName(
+    for url: URL,
+    fallback: String = L10n.shared["card.detail.default_app"]
+  ) -> String {
     guard let appURL = NSWorkspace.shared.urlForApplication(toOpen: url) else {
       return fallback
     }
