@@ -237,7 +237,7 @@ echo "Configuring minimal FFmpeg..."
 
 cp "$INSTALL_DIR/bin/ffmpeg" "$OUTPUT_DIR/ffmpeg"
 strip -x "$OUTPUT_DIR/ffmpeg" || true
-codesign --force --sign - "$OUTPUT_DIR/ffmpeg"
+codesign --force --sign - --options runtime "$OUTPUT_DIR/ffmpeg"
 
 echo "Built: $OUTPUT_DIR/ffmpeg"
 "$OUTPUT_DIR/ffmpeg" -hide_banner -version | head -n 1
