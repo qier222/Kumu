@@ -1,3 +1,4 @@
+import AppKit
 import SwiftData
 import SwiftUI
 import Logging
@@ -856,6 +857,8 @@ private struct SpaceNameView: View {
   let onEditingIdChanged: (UUID?) -> Void
   // 正在编辑中的名称草稿
   @State private var newName: String = ""
+  // 当前编辑流程是否已经提交或取消，避免失焦、按钮和快捷键重复触发保存
+  @State private var didFinishEditing = false
   // 名称输入框的焦点控制
   @FocusState private var isTextFieldFocused: Bool
 
@@ -879,6 +882,11 @@ private struct SpaceNameView: View {
             .onKeyPress(.escape) {
               cancelEditing()
               return .handled
+            }
+            .background {
+              SpaceNameOutsideClickMonitor(isEnabled: isEditing) {
+                saveName()
+              }
             }
         } else {
           Text(space.name)
@@ -913,6 +921,10 @@ private struct SpaceNameView: View {
         saveName()
       }
     }
+    .onChange(of: isTextFieldFocused) { _, isFocused in
+      guard isEditing, !isFocused else { return }
+      saveName()
+    }
     .onAppear {
       // 如果初始化时就已经是编辑状态，需要立即开始编辑
       if isEditing {
@@ -922,34 +934,132 @@ private struct SpaceNameView: View {
   }
 
   private func startEditing() {
+    didFinishEditing = false
     // 将输入框初始化为当前名称
     newName = space.name
     // 使用 Task 确保在下一个 runloop 中设置聚焦，避免与动画冲突
     Task { @MainActor in
+      guard isEditing, !didFinishEditing else { return }
       isTextFieldFocused = true
     }
   }
 
   private func saveName() {
+    guard !didFinishEditing else { return }
+    didFinishEditing = true
+
+    // 被更新的 Space ID
+    let spaceID = space.id
+    // 提交给存储层的新名称
+    let updatedName = newName
+
+    isTextFieldFocused = false
     withAnimation(.easeInOut(duration: 0.2)) {
       onEditingIdChanged(nil)
-      guard !newName.isEmpty else {
-        return
-      }
-      // 被更新的 Space ID
-      let spaceID = space.id
-      // 提交给存储层的新名称
-      let updatedName = newName
-      Task {
-        await Services.shared.clipSpaceStorageService.updateSpace(id: spaceID, name: updatedName)
-      }
+    }
+
+    guard !updatedName.isEmpty, updatedName != space.name else {
+      return
+    }
+
+    Task {
+      await Services.shared.clipSpaceStorageService.updateSpace(id: spaceID, name: updatedName)
     }
   }
 
   private func cancelEditing() {
+    guard !didFinishEditing else { return }
+    didFinishEditing = true
+    isTextFieldFocused = false
+    newName = space.name
     withAnimation(.easeInOut(duration: 0.2)) {
       onEditingIdChanged(nil)
-      newName = space.name
+    }
+  }
+}
+
+private struct SpaceNameOutsideClickMonitor: NSViewRepresentable {
+  // 当前是否需要监听输入框外部点击
+  let isEnabled: Bool
+  // 点击输入框外部时提交编辑
+  let onClickOutside: () -> Void
+
+  func makeCoordinator() -> Coordinator {
+    Coordinator(onClickOutside: onClickOutside)
+  }
+
+  func makeNSView(context: Context) -> PassthroughView {
+    let view = PassthroughView()
+    context.coordinator.view = view
+    context.coordinator.isEnabled = isEnabled
+    context.coordinator.installMonitorIfNeeded()
+    return view
+  }
+
+  func updateNSView(_ nsView: PassthroughView, context: Context) {
+    context.coordinator.view = nsView
+    context.coordinator.isEnabled = isEnabled
+    context.coordinator.onClickOutside = onClickOutside
+    context.coordinator.installMonitorIfNeeded()
+  }
+
+  static func dismantleNSView(_ nsView: PassthroughView, coordinator: Coordinator) {
+    coordinator.removeMonitor()
+    coordinator.view = nil
+  }
+}
+
+extension SpaceNameOutsideClickMonitor {
+  final class Coordinator {
+    weak var view: PassthroughView?
+    var isEnabled = false
+    var onClickOutside: () -> Void
+    private var monitor: Any?
+
+    init(onClickOutside: @escaping () -> Void) {
+      self.onClickOutside = onClickOutside
+    }
+
+    func installMonitorIfNeeded() {
+      guard monitor == nil else { return }
+      monitor = NSEvent.addLocalMonitorForEvents(
+        matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+      ) { [weak self] event in
+        self?.handle(event)
+        return event
+      }
+    }
+
+    func removeMonitor() {
+      guard let monitor else { return }
+      NSEvent.removeMonitor(monitor)
+      self.monitor = nil
+    }
+
+    private func handle(_ event: NSEvent) {
+      guard isEnabled, isEventOutsideView(event) else { return }
+      onClickOutside()
+    }
+
+    private func isEventOutsideView(_ event: NSEvent) -> Bool {
+      guard
+        let view,
+        let window = view.window,
+        event.window === window,
+        !view.isHidden,
+        view.superview != nil
+      else {
+        return false
+      }
+
+      let location = view.convert(event.locationInWindow, from: nil)
+      return !view.bounds.contains(location)
+    }
+  }
+
+  final class PassthroughView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+      nil
     }
   }
 }
