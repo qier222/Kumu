@@ -8,4 +8,4 @@ script = ""
 [[actions]]
 name = "运行"
 icon = "run"
-command = "./scripts/buildDebugAndRun.sh"
+command = "mise run dev"
