@@ -252,29 +252,13 @@ final class PasteboardMonitor {
       return
     }
 
-    var finalContentType: ClipRecordType = .text
-    let isColorUpdated = await convertClipRecordToColorIfNeeded(recordID: textRecordID, text: text)
-    if isColorUpdated {
-      finalContentType = .color
-    }
-
-    if finalContentType == .text {
-      let isLinkUpdated = await convertClipRecordToLinkIfNeeded(recordID: textRecordID, text: text)
-      if isLinkUpdated {
-        finalContentType = .link
-      }
-    }
-
-    if finalContentType == .text {
-      let isRichTextUpdated = await convertClipRecordToRichTextIfNeeded(
+    let finalContentType =
+      await clipRecordStorageService?.finalizeTextRecordFromCopy(
         recordID: textRecordID,
+        text: text,
         richText: snapshot.richText,
-        format: snapshot.richTextFormat
-      )
-      if isRichTextUpdated {
-        finalContentType = .richText
-      }
-    }
+        richTextFormat: snapshot.richTextFormat
+      ) ?? .text
 
     await usageStatsStorageService?.recordCopy(
       source: snapshot.source,
@@ -389,88 +373,5 @@ final class PasteboardMonitor {
     }
 
     soundEffectService?.playCopySoundEffect()
-  }
-
-  private func convertClipRecordToColorIfNeeded(recordID: UUID, text: String) async -> Bool {
-    let color = text.toColor()
-
-    guard let color = color else {
-      return false
-    }
-
-    let colorString = color.toRGBAString()
-    guard let clipRecordStorageService = clipRecordStorageService else {
-      logger.error("❌ clipRecordStorageService 服务未初始化")
-      return false
-    }
-
-    return await clipRecordStorageService.updateRecordToColor(id: recordID, color: colorString)
-  }
-
-  private func convertClipRecordToLinkIfNeeded(recordID: UUID, text: String) async -> Bool {
-    let url = URL(string: text)
-
-    guard let url = url else {
-      return false
-    }
-
-    guard url.scheme == "http" || url.scheme == "https" else {
-      return false
-    }
-
-    let meta: WebpageMetadata?
-    if MetadataSpider.shouldUseURLSession(url.absoluteString) {
-      meta = await MetadataSpider.getWebpageMetaViaURLSession(url: url.absoluteString)
-    } else {
-      meta = await MetadataSpiderWebView.getWebpageMetaViaWebview(
-        url: url.absoluteString, timeout: 10)
-    }
-    logger.info("🌐 获取到 meta 信息: \(String(describing: meta))")
-
-    guard let clipRecordStorageService = clipRecordStorageService else {
-      logger.error("❌ clipRecordStorageService 服务未初始化")
-      return false
-    }
-
-    let metadata = LinkMetadataUpdate(
-      title: meta?.title,
-      image: resizeOGImage(meta?.image),
-      favicon: meta?.favicon
-    )
-    let updated = await clipRecordStorageService.updateRecordToLink(id: recordID, metadata: metadata)
-    if updated {
-      logger.info("✅ 更新链接成功: \(url.absoluteString)")
-    }
-    return updated
-  }
-
-  private func convertClipRecordToRichTextIfNeeded(
-    recordID: UUID,
-    richText: String?,
-    format: RichTextFormat?
-  ) async -> Bool {
-    guard let richText = richText, let format = format else {
-      logger.info("⚠️ 没有找到富文本数据")
-      return false
-    }
-
-    guard let clipRecordStorageService = clipRecordStorageService else {
-      logger.error("❌ clipRecordStorageService 服务未初始化")
-      return false
-    }
-
-    return await clipRecordStorageService.updateRecordToRichText(
-      id: recordID,
-      richText: richText,
-      format: format
-    )
-  }
-
-  private func resizeOGImage(_ imageData: Data?) -> Data? {
-    guard let imageData else {
-      return nil
-    }
-
-    return ThumbnailDataFactory.linkPreviewData(from: imageData)
   }
 }

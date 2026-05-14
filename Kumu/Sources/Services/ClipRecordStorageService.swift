@@ -43,6 +43,39 @@ actor ClipRecordStorageService {
     }
   }
 
+  func finalizeTextRecordFromCopy(
+    recordID: UUID,
+    text: String,
+    richText: String? = nil,
+    richTextFormat: RichTextFormat? = nil
+  ) async -> ClipRecordType {
+    var finalContentType: ClipRecordType = .text
+    let isColorUpdated = await convertRecordToColorIfNeeded(recordID: recordID, text: text)
+    if isColorUpdated {
+      finalContentType = .color
+    }
+
+    if finalContentType == .text {
+      let isLinkUpdated = await convertRecordToLinkIfNeeded(recordID: recordID, text: text)
+      if isLinkUpdated {
+        finalContentType = .link
+      }
+    }
+
+    if finalContentType == .text {
+      let isRichTextUpdated = await convertRecordToRichTextIfNeeded(
+        recordID: recordID,
+        richText: richText,
+        format: richTextFormat
+      )
+      if isRichTextUpdated {
+        finalContentType = .richText
+      }
+    }
+
+    return finalContentType
+  }
+
   func addColor(
     source: ClipRecordSource,
     text: String,
@@ -657,11 +690,99 @@ actor ClipRecordStorageService {
     }
     return savedPath
   }
+
+  private func convertRecordToColorIfNeeded(recordID: UUID, text: String) async -> Bool {
+    let color = text.toColor()
+
+    guard let color = color else {
+      return false
+    }
+
+    let colorString = color.toRGBAString()
+    return await updateRecordToColor(id: recordID, color: colorString)
+  }
+
+  private func convertRecordToLinkIfNeeded(recordID: UUID, text: String) async -> Bool {
+    let url = URL(string: text)
+
+    guard let url = url else {
+      return false
+    }
+
+    guard url.scheme == "http" || url.scheme == "https" else {
+      return false
+    }
+
+    let meta: WebpageMetadata?
+    if MetadataSpider.shouldUseURLSession(url.absoluteString) {
+      meta = await MetadataSpider.getWebpageMetaViaURLSession(url: url.absoluteString)
+    } else {
+      meta = await MetadataSpiderWebView.getWebpageMetaViaWebview(
+        url: url.absoluteString, timeout: 10)
+    }
+    logger.info("🌐 获取到 meta 信息: \(String(describing: meta))")
+
+    let metadata = LinkMetadataUpdate(
+      title: meta?.title,
+      image: resizeOGImage(meta?.image),
+      favicon: meta?.favicon
+    )
+    let updated = await updateRecordToLink(id: recordID, metadata: metadata)
+    if updated {
+      logger.info("✅ 更新链接成功: \(url.absoluteString)")
+    }
+    return updated
+  }
+
+  private func convertRecordToRichTextIfNeeded(
+    recordID: UUID,
+    richText: String?,
+    format: RichTextFormat?
+  ) async -> Bool {
+    guard let richText = richText, let format = format else {
+      logger.info("⚠️ 没有找到富文本数据")
+      return false
+    }
+
+    return await updateRecordToRichText(
+      id: recordID,
+      richText: richText,
+      format: format
+    )
+  }
+
+  private func resizeOGImage(_ imageData: Data?) -> Data? {
+    guard let imageData else {
+      return nil
+    }
+
+    return ThumbnailDataFactory.linkPreviewData(from: imageData)
+  }
 }
 
 struct ClipRecordSource: Sendable {
   let name: String
   let bundleId: String
+
+  static let kumu = ClipRecordSource(
+    name: Constants.appName,
+    bundleId: Constants.bundleIdentifier
+  )
+
+  static let safari = ClipRecordSource(
+    name: "Safari",
+    bundleId: "com.apple.Safari"
+  )
+
+  static let textEdit = ClipRecordSource(
+    name: "文本编辑",
+    bundleId: "com.apple.TextEdit"
+  )
+
+  static let terminal = ClipRecordSource(
+    name: "终端",
+    bundleId: "com.apple.Terminal"
+  )
 
   static let universalClipboard = ClipRecordSource(
     name: Constants.universalClipboardSourceName,

@@ -25,7 +25,7 @@ struct KumuApp: App {
   var body: some Scene {
     #if DEBUG
       Window("调试", id: "debug") {
-        DebugWindow()
+        DebugWindow(modelContainer: modelContainer)
           .environment(appState)
           .environment(\.modelContext, ModelContext(modelContainer))
       }

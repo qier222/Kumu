@@ -11,14 +11,18 @@ public struct DebugWindow: View {
   private var items: [ClipRecord]
   @State private var accessibilityStatus: Bool?
   @State private var frontmostApplicationDescription: String = Self.makeFrontmostApplicationDescription()
+  @State private var isSeeding = false
+  @State private var seedStatusText: String?
   @State private var languageService: LanguageService = Services.shared.languageService
   @ObservedObject private var l10n = L10n.shared
   private let logger = Logger(label: Constants.loggerLabel("debug-window"))
+  private let modelContainer: ModelContainer
   private let actionColumns = [
     GridItem(.adaptive(minimum: 180, maximum: 240), spacing: 10, alignment: .leading)
   ]
 
-  public init() {
+  public init(modelContainer: ModelContainer) {
+    self.modelContainer = modelContainer
     logger.info("🔒 检查辅助功能权限 \(AXIsProcessTrusted())")
     self.accessibilityStatus = AccessibilityPermissionService.shared.checkAccessibilityPermission()
   }
@@ -117,11 +121,25 @@ public struct DebugWindow: View {
           }
         }
 
+        DebugActionButton(
+          title: isSeeding ? "Seed Data 执行中…" : "执行 Seed Data",
+          systemImage: "tray.and.arrow.down"
+        ) {
+          runSeedData()
+        }
+        .disabled(isSeeding)
+
         DebugActionButton(title: "清空 UserDefaults", systemImage: "trash.slash") {
           Defaults.removeAll()
         }
       }
       .buttonStyle(.bordered)
+
+      if let seedStatusText {
+        Text(seedStatusText)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
     }
   }
 
@@ -184,6 +202,23 @@ public struct DebugWindow: View {
       logger.info("📂 打开应用数据目录: \(Constants.appSupportURL.path)")
     } catch {
       logger.error("❌ 打开应用数据目录失败: \(error.localizedDescription)")
+    }
+  }
+
+  private func runSeedData() {
+    guard !isSeeding else { return }
+
+    isSeeding = true
+    seedStatusText = "Seed Data 执行中…"
+
+    let seeder = SeedDataService(modelContainer: modelContainer)
+    Task {
+      let didSeed = await seeder.seed(force: true)
+
+      await MainActor.run {
+        isSeeding = false
+        seedStatusText = didSeed ? "Seed Data 已写入。" : "Seed Data 执行失败，请查看日志。"
+      }
     }
   }
 
