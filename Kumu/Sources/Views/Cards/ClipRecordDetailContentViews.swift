@@ -553,6 +553,8 @@ struct ClipRecordDetailImageContent: View {
 }
 
 struct ClipRecordDetailVideoContent: View {
+  @ObservedObject private var l10n = L10n.shared
+
   let file: FileRecord
   let metadata: VideoFileMetadata?
 
@@ -584,7 +586,7 @@ struct ClipRecordDetailVideoContent: View {
           ClipRecordDetailVideoPoster(thumbnailData: thumbnailData)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Open in \(ClipRecordDetailWorkspace.defaultAppName(for: fileURL))")
+        .accessibilityLabel(Text(openInDefaultAppLabel))
       }
     }
     .background(.black)
@@ -617,6 +619,14 @@ struct ClipRecordDetailVideoContent: View {
     if let thumbnail = VideoThumbnailCache.thumbnail(for: file) {
       thumbnailData = thumbnail
     }
+  }
+
+  private var openInDefaultAppLabel: String {
+    let appName = ClipRecordDetailWorkspace.defaultAppName(
+      for: fileURL,
+      fallback: l10n["card.detail.player_app"]
+    )
+    return String(format: l10n["card.detail.open_in_app"], appName)
   }
 }
 
@@ -731,6 +741,7 @@ private struct ClipRecordDetailFileInfo {
 
     let fileExtension = FileUtils.fileExtension(of: url).uppercased()
     return fileExtension.isEmpty
-      ? L10n.shared["card.title_file"] : "\(fileExtension) \(L10n.shared["card.title_file"])"
+      ? L10n.shared["card.title_file"]
+      : String(format: L10n.shared["card.title_file_with_format"], fileExtension)
   }
 }
