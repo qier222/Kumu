@@ -167,11 +167,20 @@ private struct RichTextCardAttributedTextView: NSViewRepresentable {
       NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
     }
     textView.textContainer?.containerSize = NSSize(
-      width: max(textView.bounds.width, UISizes.CardSize.width),
+      width: textContainerWidth(for: textView),
       height: CGFloat.greatestFiniteMagnitude
     )
     textView.invalidateIntrinsicContentSize()
     resetVisiblePosition(of: textView)
+  }
+
+  private func textContainerWidth(for textView: NSTextView) -> CGFloat {
+    let availableWidth = textView.bounds.width - textContainerInset.width * 2
+    if availableWidth > 0 {
+      return availableWidth
+    }
+
+    return max(UISizes.CardSize.width - textContainerInset.width * 2, 0)
   }
 
   private func resetVisiblePosition(of textView: NSTextView) {
