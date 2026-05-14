@@ -6,22 +6,40 @@ Kumu 是一个 macOS 剪贴板工具，当前项目使用 Tuist 管理工程，�
 
 ## 快速开始
 
+项目提供了 mise 任务，可以像 `npm run dev` 一样使用：
+
+```bash
+mise trust
+mise run dev
+```
+
+首次使用时需要先执行一次 `mise trust`，确认信任本项目的 `mise.toml`。
+
+常用任务：
+
+```bash
+mise run generate
+mise run build
+mise run release
+mise run test
+```
+
 生成工程：
 
 ```bash
-tuist generate
+mise run generate
 ```
 
 Debug 构建：
 
 ```bash
-./scripts/buildDebug.sh
+mise run build
 ```
 
 Release 构建：
 
 ```bash
-./scripts/buildRelease.sh
+mise run release
 ```
 
 ## 数据存储目录
