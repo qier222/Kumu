@@ -7,6 +7,7 @@ struct EmojiPicker {
   private init() {}
   private static var emojiToKeywords: [String: [String]]?
   private static var keywordToEmojis: [String: Set<String>] = [:]
+  private static let keywordTermSeparators = CharacterSet.alphanumerics.inverted
   private static let loadQueue = DispatchQueue(
     label: Constants.loggerLabel("emojipicker.load"), qos: .userInitiated)
 
@@ -63,17 +64,39 @@ struct EmojiPicker {
   }
 
   private static func emojis(for token: String) -> Set<String> {
-    var result: Set<String> = []
-    if let exact = keywordToEmojis[token] {
-      result.formUnion(exact)
+    let exactTermResults = matchingEmojis { keyword($0, hasExactTerm: token) }
+    if !exactTermResults.isEmpty {
+      return exactTermResults
     }
-    let matchedKeys = keywordToEmojis.keys.filter { $0.contains(token) }
+
+    return matchingEmojis { keyword($0, hasTermPrefix: token) }
+  }
+
+  private static func matchingEmojis(where matchesKeyword: (String) -> Bool) -> Set<String> {
+    var result: Set<String> = []
+    let matchedKeys = keywordToEmojis.keys.filter(matchesKeyword)
     for key in matchedKeys {
       if let set = keywordToEmojis[key] {
         result.formUnion(set)
       }
     }
     return result
+  }
+
+  private static func keyword(_ keyword: String, hasExactTerm token: String) -> Bool {
+    keywordTerms(keyword).contains(token)
+  }
+
+  private static func keyword(_ keyword: String, hasTermPrefix token: String) -> Bool {
+    keywordTerms(keyword).contains { term in
+      term.hasPrefix(token)
+    }
+  }
+
+  private static func keywordTerms(_ keyword: String) -> [String] {
+    keyword
+      .components(separatedBy: keywordTermSeparators)
+      .filter { !$0.isEmpty }
   }
 
   static func search(keyword: String) -> [String] {
