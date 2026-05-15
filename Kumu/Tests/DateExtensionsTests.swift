@@ -5,6 +5,21 @@ import XCTest
 
 final class DateExtensionsTests: XCTestCase {
   private var calendar: Calendar = Calendar.current
+  private var originalLanguage: String?
+
+  override func setUp() {
+    super.setUp()
+    originalLanguage = L10n.shared.language
+    L10n.shared.language = "en"
+  }
+
+  override func tearDown() {
+    if let originalLanguage {
+      L10n.shared.language = originalLanguage
+    }
+    originalLanguage = nil
+    super.tearDown()
+  }
 
   private func adding(_ component: Calendar.Component, value: Int, to base: Date) -> Date {
     return calendar.date(byAdding: component, value: value, to: base)!

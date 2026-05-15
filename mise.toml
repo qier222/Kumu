@@ -21,4 +21,4 @@ run = "bash ./scripts/buildRelease.sh"
 [tasks.test]
 description = "Run the test suite"
 dir = "{{config_root}}"
-run = "bash ./scripts/bootstrapWorktree.sh -- tuist test"
+run = "bash ./scripts/test.sh"
