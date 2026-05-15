@@ -1,7 +1,9 @@
+import Defaults
 import SwiftUI
 
 struct TextCardView: View {
   @ObservedObject private var l10n = L10n.shared
+  @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
   let clipRecord: ClipRecord
 
   private var displayText: String {
@@ -13,27 +15,60 @@ struct TextCardView: View {
   }
 
   var body: some View {
-    ScrollView {
-      Text(displayText)
-        .font(.body)
-        .foregroundColor(.primary)
+    switch CardContentPresentation.presentation(edgeFadeEnabled: enableCardContentEdgeFade) {
+    case .fixed:
+      fixedCard
+    case .scrollEdgeFade:
+      scrollEdgeFadeCard
+    }
+  }
+
+  private var textContent: some View {
+    Text(displayText)
+      .font(.body)
+      .foregroundColor(.primary)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .monospaced(MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? ""))
+      .padding([.top, .horizontal], 10)
+  }
+
+  private var fixedCard: some View {
+    ZStack(alignment: .bottomLeading) {
+      textContent
+        .frame(
+          width: UISizes.CardSize.width,
+          height: CardPreviewLayout.contentHeight,
+          alignment: .topLeading
+        )
+        .clipped()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .monospaced(MonospacedApps.isMonospaced(bundleId: clipRecord.sourceAppBundleId ?? ""))
-        .padding([.top, .horizontal], 10)
+
+      bottomView
+    }
+    .allowsHitTesting(false)
+  }
+
+  private var scrollEdgeFadeCard: some View {
+    ScrollView {
+      textContent
     }
     .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
       scrollView.verticalScroller = nil
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectHidden(true, for: .all)
+    .scrollEdgeEffectHidden(false, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {
-        let extraInfo = String(
-          format: L10n.shared["card.info_characters"], clipRecord.textCount ?? 0)
-        CardBottomView(
-          clipRecord: clipRecord, title: L10n.shared["card.title_text"], extraInfo: extraInfo)
+        bottomView
       }
     )
+  }
+
+  private var bottomView: some View {
+    let extraInfo = String(
+      format: L10n.shared["card.info_characters"], clipRecord.textCount ?? 0)
+    return CardBottomView(
+      clipRecord: clipRecord, title: L10n.shared["card.title_text"], extraInfo: extraInfo)
   }
 }

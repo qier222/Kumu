@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import SwiftUI
 
 private let fileIconColor = Color(red: 0.75, green: 0.75, blue: 0.75)
@@ -138,6 +139,7 @@ struct SingleFileCardView: View {
 
 struct MultipleFilesCardView: View {
   @ObservedObject private var l10n = L10n.shared
+  @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
   let clipRecord: ClipRecord
   let files: [FileRecord]
 
@@ -147,49 +149,82 @@ struct MultipleFilesCardView: View {
   }
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 8) {
-        ForEach(files) { file in
-          let filename = String(file.path.split(separator: "/").last ?? "")
-          let icon = FileIconProvider.finderIcon(forPath: file.path, size: 24)
+    switch CardContentPresentation.presentation(edgeFadeEnabled: enableCardContentEdgeFade) {
+    case .fixed:
+      fixedCard
+    case .scrollEdgeFade:
+      scrollEdgeFadeCard
+    }
+  }
 
-          HStack(alignment: .center, spacing: 5) {
-            Image(nsImage: icon)
-              .resizable()
-              .scaledToFit()
-              .frame(width: 24, height: 24)
+  private var fileList: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ForEach(files) { file in
+        let filename = String(file.path.split(separator: "/").last ?? "")
+        let icon = FileIconProvider.finderIcon(forPath: file.path, size: 24)
 
-            VStack(alignment: .leading, spacing: 0) {
-              Text(filename)
-                .font(.system(size: 12, weight: .medium))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .foregroundColor(.primary)
-              Text(FilesCardLocalization.multipleFileItemInfo(for: file))
-                .font(.system(size: 9, weight: .medium))
-                .foregroundColor(.secondary)
-            }
+        HStack(alignment: .center, spacing: 5) {
+          Image(nsImage: icon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 24, height: 24)
 
-            Spacer(minLength: 0)
+          VStack(alignment: .leading, spacing: 0) {
+            Text(filename)
+              .font(.system(size: 12, weight: .medium))
+              .lineLimit(1)
+              .truncationMode(.tail)
+              .foregroundColor(.primary)
+            Text(FilesCardLocalization.multipleFileItemInfo(for: file))
+              .font(.system(size: 9, weight: .medium))
+              .foregroundColor(.secondary)
           }
+
+          Spacer(minLength: 0)
         }
       }
+    }
+    .padding(.horizontal, 10)
+    .padding(.top, 10)
+  }
+
+  private var fixedCard: some View {
+    ZStack(alignment: .bottomLeading) {
+      fileList
+        .frame(
+          width: UISizes.CardSize.width,
+          height: CardPreviewLayout.contentHeight,
+          alignment: .topLeading
+        )
+        .clipped()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+      bottomView
+    }
+    .allowsHitTesting(false)
+  }
+
+  private var scrollEdgeFadeCard: some View {
+    ScrollView {
+      fileList
       .frame(maxHeight: UISizes.CardSize.height - UISizes.CardPadding, alignment: .top)
-      .padding(.horizontal, 10)
-      .padding(.top, 10)
     }
     .introspect(.scrollView, on: .macOS(.v26)) { scrollView in
       scrollView.verticalScroller = nil
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectHidden(true, for: .all)
+    .scrollEdgeEffectHidden(false, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {
-        let title = FilesCardLocalization.multipleFilesTitle(count: files.count)
-        let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
-        CardBottomView(clipRecord: clipRecord, title: title, extraInfo: extraInfo)
+        bottomView
       }
     )
+  }
+
+  private var bottomView: some View {
+    let title = FilesCardLocalization.multipleFilesTitle(count: files.count)
+    let extraInfo = DataSizeUtils.formatBytesToReadableSize(files.reduce(0) { $0 + $1.size })
+    return CardBottomView(clipRecord: clipRecord, title: title, extraInfo: extraInfo)
   }
 }

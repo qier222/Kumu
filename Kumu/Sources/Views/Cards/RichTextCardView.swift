@@ -1,16 +1,47 @@
 import AppKit
+import Defaults
 import SwiftUI
 
 struct RichTextCardView: View {
   @Environment(\.colorScheme) private var colorScheme
   @ObservedObject private var l10n = L10n.shared
+  @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
   let clipRecord: ClipRecord
 
   var body: some View {
     let payload = RichTextCardPayloadResolver.payload(for: clipRecord)
 
+    switch CardContentPresentation.presentation(edgeFadeEnabled: enableCardContentEdgeFade) {
+    case .fixed:
+      fixedCard(payload)
+    case .scrollEdgeFade:
+      scrollEdgeFadeCard(payload)
+    }
+  }
+
+  private func fixedCard(_ payload: RichTextCardPayload?) -> some View {
+    ZStack(alignment: .bottomLeading) {
+      clippedFixedContent(payload)
+
+      bottomView
+    }
+    .allowsHitTesting(false)
+  }
+
+  private func clippedFixedContent(_ payload: RichTextCardPayload?) -> some View {
+    return cardContent(payload, presentation: .fixed)
+      .frame(
+        width: UISizes.CardSize.width,
+        height: CardPreviewLayout.contentHeight,
+        alignment: .topLeading
+      )
+      .clipped()
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private func scrollEdgeFadeCard(_ payload: RichTextCardPayload?) -> some View {
     ScrollView {
-      cardContent(payload)
+      cardContent(payload, presentation: .scrollEdgeFade)
     }
     .background(
       backgroundFill(for: payload?.backgroundColor)
@@ -21,18 +52,23 @@ struct RichTextCardView: View {
       RichTextCardScrollPosition.resetToTop(scrollView)
     }
     .allowsHitTesting(false)
-    .scrollEdgeEffectHidden(true, for: .all)
+    .scrollEdgeEffectHidden(false, for: .all)
     .safeAreaBar(
       edge: .bottom,
       content: {
-        if let payload {
-          bottomView
-            .modifier(RichTextCardInternalThemeModifier(colorScheme: payload.footerColorScheme))
-        } else {
-          bottomView
-        }
+        themedBottomView(for: payload)
       }
     )
+  }
+
+  @ViewBuilder
+  private func themedBottomView(for payload: RichTextCardPayload?) -> some View {
+    if let payload {
+      bottomView
+        .modifier(RichTextCardInternalThemeModifier(colorScheme: payload.footerColorScheme))
+    } else {
+      bottomView
+    }
   }
 
   private var bottomView: some View {
@@ -45,23 +81,32 @@ struct RichTextCardView: View {
     )
   }
 
-  private func richTextContent(_ payload: RichTextCardPayload) -> some View {
+  private func richTextContent(
+    _ payload: RichTextCardPayload,
+    presentation: CardContentPresentation
+  ) -> some View {
     RichTextCardAttributedTextView(
       attributedString: payload.attributedString,
       backgroundColor: payload.backgroundColor,
       colorScheme: effectiveColorScheme(for: payload),
       textContainerInset: RichTextCardLayout.textContainerInset,
-      minimumHeight: RichTextCardLayout.minimumTextHeight
+      minimumHeight: RichTextCardLayout.minimumTextHeight(for: presentation)
     )
     .frame(width: UISizes.CardSize.width, alignment: .topLeading)
-    .frame(minHeight: RichTextCardLayout.minimumTextHeight, alignment: .topLeading)
+    .frame(
+      minHeight: RichTextCardLayout.minimumTextHeight(for: presentation),
+      alignment: .topLeading
+    )
     .allowsHitTesting(false)
   }
 
   @ViewBuilder
-  private func cardContent(_ payload: RichTextCardPayload?) -> some View {
+  private func cardContent(
+    _ payload: RichTextCardPayload?,
+    presentation: CardContentPresentation
+  ) -> some View {
     if let payload {
-      richTextContent(payload)
+      richTextContent(payload, presentation: presentation)
     } else {
       plainTextContent
     }
@@ -99,7 +144,15 @@ struct RichTextCardView: View {
 private enum RichTextCardLayout {
   static let previewLineLimit = 15
   static let textContainerInset = NSSize(width: 10, height: 10)
-  static let minimumTextHeight = UISizes.CardSize.height
+
+  static func minimumTextHeight(for presentation: CardContentPresentation) -> CGFloat {
+    switch presentation {
+    case .fixed:
+      return CardPreviewLayout.contentHeight
+    case .scrollEdgeFade:
+      return UISizes.CardSize.height
+    }
+  }
 }
 
 private final class RichTextCardNSTextView: NSTextView {

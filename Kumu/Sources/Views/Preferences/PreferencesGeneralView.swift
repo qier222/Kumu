@@ -6,6 +6,7 @@ struct PreferencesGeneralView: View {
     @ObservedObject private var l10n = L10n.shared
     @Default(.showInMenuBar) private var showInMenuBar: Bool
     @Default(.playSound) private var playSound: Bool
+    @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
     @Default(.historyRetentionDuration) private var historyRetentionDuration: HistoryRetentionDuration
     @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
     @Default(.screenColorOutputFormat) private var screenColorOutputFormat: ColorFormat
@@ -28,6 +29,8 @@ struct PreferencesGeneralView: View {
                 Toggle(l10n["prefs.show_in_menu_bar"], isOn: $showInMenuBar)
 
                 Toggle(l10n["prefs.sound_effects"], isOn: $playSound)
+
+                Toggle(l10n["prefs.card_edge_fade"], isOn: $enableCardContentEdgeFade)
 
                 Picker(l10n["prefs.color_picker_output_format"], selection: $screenColorOutputFormat) {
                     ForEach(ColorFormat.allCases, id: \.self) { format in

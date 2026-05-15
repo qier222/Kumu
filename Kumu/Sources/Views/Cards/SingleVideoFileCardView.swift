@@ -64,7 +64,7 @@ struct SingleVideoFileCardView: View {
         let nsImage = NSImage(data: thumbnail)
       {
         VideoCoverView(image: nsImage, duration: displayedDuration)
-          .padding(.top, 8)
+          .padding(.top, 6)
       } else {
         Image(nsImage: icon)
           .resizable()
