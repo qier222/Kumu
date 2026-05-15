@@ -92,6 +92,12 @@ public struct DebugWindow: View {
           openWindow(id: "cat-sprite-debug")
         }
 
+        #if DEBUG
+          DebugActionButton(title: "重置小猫未购买", systemImage: "arrow.counterclockwise") {
+            PixelCatDonationStore.shared.resetAdoptionStateForDebug()
+          }
+        #endif
+
         DebugActionButton(title: "打开数据库", systemImage: "cylinder.split.1x2") {
           openWindow(id: "database")
         }

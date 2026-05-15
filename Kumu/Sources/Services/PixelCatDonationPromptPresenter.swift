@@ -58,6 +58,7 @@ final class PixelCatDonationPromptPresenter: NSObject, NSWindowDelegate {
       store: PixelCatDonationStore.shared,
       onAdopted: { [weak self] in
         self?.dismiss()
+        self?.showAdoptionSuccessAlert()
       }
     )
     let hostingView = NSHostingView(
@@ -97,6 +98,18 @@ final class PixelCatDonationPromptPresenter: NSObject, NSWindowDelegate {
 
   private func dismiss() {
     window?.close()
+  }
+
+  private func showAdoptionSuccessAlert() {
+    let l10n = L10n.shared
+    let alert = NSAlert()
+    alert.messageText = l10n["prefs.pixel_cat_adoption_adopted_title"]
+    alert.informativeText = l10n["prefs.pixel_cat_adoption_adopted_desc"]
+    alert.alertStyle = .informational
+    alert.addButton(withTitle: l10n["donation.pixel_cat.success_button"])
+
+    NSApp.activate(ignoringOtherApps: true)
+    alert.runModal()
   }
 
   private func fittingContentSize<Content: View>(for hostingView: NSHostingView<Content>) -> NSSize {

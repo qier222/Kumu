@@ -12,6 +12,10 @@ struct KumuApp: App {
   let modelContainer: ModelContainer
 
   init() {
+    #if DEBUG
+      DebugStoreKitBootstrap.activateIfNeeded()
+    #endif
+
     self.modelContainer = createModelContainer()
 
     appDelegate.modelContainer = self.modelContainer

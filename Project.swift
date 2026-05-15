@@ -66,6 +66,7 @@ let project = Project(
               "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
               "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development",
               "ENABLE_HARDENED_RUNTIME": "YES",
+              "EXCLUDED_SOURCE_FILE_NAMES": "KumuDebug.storekit",
             ],
             xcconfig: "Configs/Release.xcconfig"
           ),
@@ -88,6 +89,30 @@ let project = Project(
           .release(name: "Release", xcconfig: "Configs/Release.xcconfig"),
         ]
       )
+    ),
+  ],
+  schemes: [
+    .scheme(
+      name: "Kumu",
+      shared: true,
+      buildAction: .buildAction(targets: [.target("Kumu")]),
+      testAction: .targets(
+        [.testableTarget(target: .target("KumuTests"))],
+        configuration: .debug
+      ),
+      runAction: .runAction(
+        configuration: .debug,
+        executable: .executable(.target("Kumu")),
+        options: .options(
+          storeKitConfigurationPath: .relativeToRoot("Kumu/Resources/StoreKit/KumuDebug.storekit")
+        )
+      ),
+      archiveAction: .archiveAction(configuration: .release),
+      profileAction: .profileAction(
+        configuration: .release,
+        executable: .executable(.target("Kumu"))
+      ),
+      analyzeAction: .analyzeAction(configuration: .debug)
     ),
   ]
 )

@@ -166,6 +166,22 @@ final class PixelCatDonationStore {
     }
   }
 
+  #if DEBUG
+    func resetAdoptionStateForDebug(clearStoreKitTransactions: Bool = true) {
+      Defaults[.hasAdoptedPixelCat] = false
+      Defaults[.showCatCompanion] = false
+      Defaults[.pixelCatDonationLastPromptAt] = nil
+      isAdopted = false
+      errorMessage = nil
+
+      if clearStoreKitTransactions {
+        DebugStoreKitBootstrap.clearTransactionsIfPossible()
+      }
+
+      logger.info("已重置 Pixel Cat Companion 为未购买状态")
+    }
+  #endif
+
   private func observeTransactionUpdates() async {
     for await result in Transaction.updates {
       guard let transaction = try? verifiedTransaction(from: result) else {
@@ -196,6 +212,7 @@ final class PixelCatDonationStore {
 
   private func markAdopted() {
     Defaults[.hasAdoptedPixelCat] = true
+    Defaults[.showCatCompanion] = true
     Defaults[.pixelCatDonationLastPromptAt] = nil
     isAdopted = true
     errorMessage = nil

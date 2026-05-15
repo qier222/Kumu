@@ -1,0 +1,39 @@
+{
+  "identifier": "8f8a94b0-a89a-4c99-9da0-b4f1c7775ad4",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "5567691833",
+      "localizations": [
+        {
+          "description": "Adopt Pixel Cat Companion for Kumu.",
+          "displayName": "Pixel Cat Companion",
+          "locale": "en_US"
+        },
+        {
+          "description": "领养 Kumu 的像素猫伙伴。",
+          "displayName": "Pixel Cat Companion",
+          "locale": "zh_Hans"
+        }
+      ],
+      "productID": "kumu_pixel_cat_companion",
+      "referenceName": "Pixel Cat Companion",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_askToBuyEnabled": false,
+    "_billingRetryEnabled": false,
+    "_disableDialogs": false,
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
