@@ -644,7 +644,10 @@ private struct SpaceTabItem: View {
         .frame(width: 20, height: 20)
         .layoutPriority(1)
       SpaceNameView(
-        space: space, isEditing: isEditing, onEditingIdChanged: onEditingIdChanged
+        space: space,
+        isEditing: isEditing,
+        isEmojiPickerPresented: isShowEmojiPicker,
+        onEditingIdChanged: onEditingIdChanged
       )
       .layoutPriority(0)
     }
@@ -853,6 +856,8 @@ private struct SpaceNameView: View {
   let space: ClipSpace
   // 当前名称输入框是否处于编辑态
   let isEditing: Bool
+  // 当前 Space 图标的表情选择器是否已打开
+  let isEmojiPickerPresented: Bool
   // 通知父视图切换编辑态
   let onEditingIdChanged: (UUID?) -> Void
   // 正在编辑中的名称草稿
@@ -884,7 +889,10 @@ private struct SpaceNameView: View {
               return .handled
             }
             .background {
-              SpaceNameOutsideClickMonitor(isEnabled: isEditing) {
+              SpaceNameOutsideClickMonitor(
+                isEnabled: isEditing,
+                isEmojiPickerPresented: isEmojiPickerPresented
+              ) {
                 saveName()
               }
             }
@@ -923,7 +931,21 @@ private struct SpaceNameView: View {
     }
     .onChange(of: isTextFieldFocused) { _, isFocused in
       guard isEditing, !isFocused else { return }
-      saveName()
+      Task { @MainActor in
+        await Task.yield()
+        guard
+          SpaceNameEditingPolicy.shouldSaveAfterFocusChange(
+            isEditing: isEditing,
+            isFocused: isTextFieldFocused,
+            isEmojiPickerPresented: isEmojiPickerPresented
+          )
+        else { return }
+        saveName()
+      }
+    }
+    .onChange(of: isEmojiPickerPresented) { _, isPresented in
+      guard isEditing, !didFinishEditing, !isPresented else { return }
+      isTextFieldFocused = true
     }
     .onAppear {
       // 如果初始化时就已经是编辑状态，需要立即开始编辑
@@ -981,17 +1003,23 @@ private struct SpaceNameView: View {
 private struct SpaceNameOutsideClickMonitor: NSViewRepresentable {
   // 当前是否需要监听输入框外部点击
   let isEnabled: Bool
+  // 当前 Space 图标的表情选择器是否已打开
+  let isEmojiPickerPresented: Bool
   // 点击输入框外部时提交编辑
   let onClickOutside: () -> Void
 
   func makeCoordinator() -> Coordinator {
-    Coordinator(onClickOutside: onClickOutside)
+    Coordinator(
+      isEmojiPickerPresented: isEmojiPickerPresented,
+      onClickOutside: onClickOutside
+    )
   }
 
   func makeNSView(context: Context) -> PassthroughView {
     let view = PassthroughView()
     context.coordinator.view = view
     context.coordinator.isEnabled = isEnabled
+    context.coordinator.isEmojiPickerPresented = isEmojiPickerPresented
     context.coordinator.installMonitorIfNeeded()
     return view
   }
@@ -999,6 +1027,7 @@ private struct SpaceNameOutsideClickMonitor: NSViewRepresentable {
   func updateNSView(_ nsView: PassthroughView, context: Context) {
     context.coordinator.view = nsView
     context.coordinator.isEnabled = isEnabled
+    context.coordinator.isEmojiPickerPresented = isEmojiPickerPresented
     context.coordinator.onClickOutside = onClickOutside
     context.coordinator.installMonitorIfNeeded()
   }
@@ -1011,12 +1040,17 @@ private struct SpaceNameOutsideClickMonitor: NSViewRepresentable {
 
 extension SpaceNameOutsideClickMonitor {
   final class Coordinator {
+    private static let leadingEmojiHitRegionWidth: CGFloat = 32
+    private static let verticalEmojiHitRegionOutset: CGFloat = 10
+
     weak var view: PassthroughView?
     var isEnabled = false
+    var isEmojiPickerPresented: Bool
     var onClickOutside: () -> Void
     private var monitor: Any?
 
-    init(onClickOutside: @escaping () -> Void) {
+    init(isEmojiPickerPresented: Bool, onClickOutside: @escaping () -> Void) {
+      self.isEmojiPickerPresented = isEmojiPickerPresented
       self.onClickOutside = onClickOutside
     }
 
@@ -1038,10 +1072,45 @@ extension SpaceNameOutsideClickMonitor {
 
     private func handle(_ event: NSEvent) {
       guard isEnabled, isEventOutsideView(event) else { return }
-      onClickOutside()
+      let isInsideEmojiHitRegion = isEventInsideLeadingEmojiHitRegion(event)
+      Task { @MainActor [weak self, isInsideEmojiHitRegion] in
+        await Task.yield()
+        guard
+          let self,
+          self.isEnabled,
+          SpaceNameEditingPolicy.shouldSaveAfterDeferredOutsideClick(
+            isEmojiPickerPresented: self.isEmojiPickerPresented,
+            isInsideEmojiHitRegion: isInsideEmojiHitRegion
+          )
+        else { return }
+        self.onClickOutside()
+      }
     }
 
     private func isEventOutsideView(_ event: NSEvent) -> Bool {
+      guard let (view, location) = viewLocation(for: event) else {
+        return false
+      }
+
+      return !view.bounds.contains(location)
+    }
+
+    private func isEventInsideLeadingEmojiHitRegion(_ event: NSEvent) -> Bool {
+      guard let (view, location) = viewLocation(for: event) else {
+        return false
+      }
+
+      let bounds = view.bounds
+      let emojiHitRegion = CGRect(
+        x: bounds.minX - Self.leadingEmojiHitRegionWidth,
+        y: bounds.minY - Self.verticalEmojiHitRegionOutset,
+        width: Self.leadingEmojiHitRegionWidth,
+        height: bounds.height + Self.verticalEmojiHitRegionOutset * 2
+      )
+      return emojiHitRegion.contains(location)
+    }
+
+    private func viewLocation(for event: NSEvent) -> (PassthroughView, CGPoint)? {
       guard
         let view,
         let window = view.window,
@@ -1049,11 +1118,11 @@ extension SpaceNameOutsideClickMonitor {
         !view.isHidden,
         view.superview != nil
       else {
-        return false
+        return nil
       }
 
       let location = view.convert(event.locationInWindow, from: nil)
-      return !view.bounds.contains(location)
+      return (view, location)
     }
   }
 
