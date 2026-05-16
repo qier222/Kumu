@@ -57,7 +57,10 @@ enum ThumbnailDataFactory {
   }
 
   static func videoCoverData(from image: CGImage) -> Data? {
-    guard let fittedImage = aspectFit(image, maximumSize: videoCoverMaximumSize) else {
+    guard
+      let croppedImage = centerCrop(image, targetAspectRatio: videoCoverMaximumSize.aspectRatio),
+      let fittedImage = aspectFit(croppedImage, maximumSize: videoCoverMaximumSize)
+    else {
       return nil
     }
 

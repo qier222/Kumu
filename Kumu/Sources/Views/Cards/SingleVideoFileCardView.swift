@@ -124,25 +124,32 @@ struct SingleVideoFileCardView: View {
 
 private struct VideoCoverView: View {
   private let coverHeight: CGFloat = 128
+  private let cornerRadius: CGFloat = 10
 
   let image: NSImage
   let duration: TimeInterval?
 
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     ZStack {
-      Color.black
-
       Image(nsImage: image)
         .resizable()
-        .scaledToFit()
+        .interpolation(.high)
+        .scaledToFill()
         .frame(width: UISizes.CardContentWidth, height: coverHeight)
+        .clipped()
 
       VideoDurationBadge(duration: duration)
         .padding(4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
     .frame(width: UISizes.CardContentWidth, height: coverHeight)
-    .clipShape(.rect(cornerRadius: 6))
+    .clipShape(.rect(cornerRadius: cornerRadius))
+    .overlay(
+      RoundedRectangle(cornerRadius: cornerRadius)
+        .stroke(colorScheme == .light ? .white.opacity(0.8) : .white.opacity(0.1), lineWidth: 1)
+    )
   }
 }
 

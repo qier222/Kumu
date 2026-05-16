@@ -1,3 +1,5 @@
+import CoreGraphics
+import ImageIO
 import XCTest
 
 @testable import Kumu
@@ -156,4 +158,45 @@ final class VideoThumbnailGeneratorTests: XCTestCase {
     let file = FileRecord(id: fileID, path: "/tmp/example.webm")
     XCTAssertEqual(VideoThumbnailCache.thumbnail(for: file), notificationThumbnail)
   }
+
+  func testVideoCoverDataCropsToCardCoverAspectRatio() throws {
+    let image = try makeTestImage(width: 456, height: 900)
+
+    let data = try XCTUnwrap(ThumbnailDataFactory.videoCoverData(from: image))
+    let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+    let thumbnail = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+
+    XCTAssertEqual(
+      CGFloat(thumbnail.width) / CGFloat(thumbnail.height),
+      ThumbnailDataFactory.videoCoverMaximumSize.width
+        / ThumbnailDataFactory.videoCoverMaximumSize.height,
+      accuracy: 0.01
+    )
+  }
+}
+
+private func makeTestImage(width: Int, height: Int) throws -> CGImage {
+  let colorSpace = CGColorSpaceCreateDeviceRGB()
+  guard
+    let context = CGContext(
+      data: nil,
+      width: width,
+      height: height,
+      bitsPerComponent: 8,
+      bytesPerRow: 0,
+      space: colorSpace,
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )
+  else {
+    throw NSError(domain: "KumuTests", code: 1)
+  }
+
+  context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+  context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+
+  guard let image = context.makeImage() else {
+    throw NSError(domain: "KumuTests", code: 2)
+  }
+
+  return image
 }
