@@ -1,5 +1,5 @@
 {
-  "originHash" : "3785ad28ea0394be8741b8f76462c45f22cd9d92eb812d705c661d13db939aad",
+  "originHash" : "b80eebba131dc2cd1c97450fea08c218aefe068376249a3b676faa21b6873320",
   "pins" : [
     {
       "identity" : "defaults",
@@ -8,15 +8,6 @@
       "state" : {
         "revision" : "00c82eff4550c87cf9c547d7e5493a6a97837061",
         "version" : "9.0.3"
-      }
-    },
-    {
-      "identity" : "faviconfinder",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/will-lumley/FaviconFinder.git",
-      "state" : {
-        "revision" : "11c2b27fbdc5fdfe0bf3addac01d27c40299a819",
-        "version" : "5.1.5"
       }
     },
     {

@@ -62,28 +62,7 @@ struct MetadataSpiderWebView {
     }
 
     let faviconTask = Task<Data?, Never> {
-      if let document {
-        return await LinkFaviconFinder.fetchFaviconData(
-          url: effectiveURL,
-          prefetchedHTML: document
-        )
-      }
-
-      let faviconURLString: String? = {
-        if let favicon = meta.faviconUrlString, !favicon.isEmpty {
-          return favicon
-        }
-        if let scheme = effectiveURL.scheme, let host = effectiveURL.host {
-          return "\(scheme)://\(host)/favicon.ico"
-        }
-        return nil
-      }()
-
-      guard let faviconURLString else {
-        return nil
-      }
-
-      return await Request.fetchImage(faviconURLString, baseURL: effectiveURL.absoluteString)
+      await LinkFaviconFinder.fetchFaviconData(url: effectiveURL, prefetchedHTML: document)
     }
 
     let imageData = await imageTask?.value
