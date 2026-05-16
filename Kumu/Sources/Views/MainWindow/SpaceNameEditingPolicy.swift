@@ -7,6 +7,10 @@ enum SpaceNameEditingPolicy {
     isEditing && !isFocused && !isEmojiPickerPresented
   }
 
+  static func shouldSaveAfterReturnKey(hasMarkedText: Bool) -> Bool {
+    !hasMarkedText
+  }
+
   static func shouldSaveAfterDeferredOutsideClick(
     isEmojiPickerPresented: Bool,
     isInsideEmojiHitRegion: Bool

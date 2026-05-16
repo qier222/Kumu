@@ -23,6 +23,18 @@ final class SpaceNameEditingPolicyTests: XCTestCase {
     )
   }
 
+  func testReturnKeyWhileIMEHasMarkedTextDoesNotSaveName() {
+    XCTAssertFalse(
+      SpaceNameEditingPolicy.shouldSaveAfterReturnKey(hasMarkedText: true)
+    )
+  }
+
+  func testReturnKeyWithoutMarkedTextSavesName() {
+    XCTAssertTrue(
+      SpaceNameEditingPolicy.shouldSaveAfterReturnKey(hasMarkedText: false)
+    )
+  }
+
   func testDeferredOutsideClickThatOpenedEmojiPickerDoesNotSaveName() {
     XCTAssertFalse(
       SpaceNameEditingPolicy.shouldSaveAfterDeferredOutsideClick(

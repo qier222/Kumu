@@ -864,6 +864,8 @@ private struct SpaceNameView: View {
   @State private var newName: String = ""
   // 当前编辑流程是否已经提交或取消，避免失焦、按钮和快捷键重复触发保存
   @State private var didFinishEditing = false
+  // IME 组合词阶段的 Return 可能随后触发 onSubmit，需要跳过那一次提交回调
+  @State private var shouldSkipNextSubmitAfterMarkedTextReturn = false
   // 名称输入框的焦点控制
   @FocusState private var isTextFieldFocused: Bool
 
@@ -878,9 +880,19 @@ private struct SpaceNameView: View {
             .frame(maxWidth: 192)
             .fixedSize(horizontal: true, vertical: false)
             .onSubmit {
-              saveName()
+              saveNameAfterReturnKey()
             }
             .onKeyPress(.return) {
+              guard shouldSaveNameAfterReturnKey() else {
+                shouldSkipNextSubmitAfterMarkedTextReturn = true
+                Task { @MainActor in
+                  await Task.yield()
+                  shouldSkipNextSubmitAfterMarkedTextReturn = false
+                }
+                return .ignored
+              }
+
+              shouldSkipNextSubmitAfterMarkedTextReturn = false
               saveName()
               return .handled
             }
@@ -957,6 +969,7 @@ private struct SpaceNameView: View {
 
   private func startEditing() {
     didFinishEditing = false
+    shouldSkipNextSubmitAfterMarkedTextReturn = false
     // 将输入框初始化为当前名称
     newName = space.name
     // 使用 Task 确保在下一个 runloop 中设置聚焦，避免与动画冲突
@@ -964,6 +977,22 @@ private struct SpaceNameView: View {
       guard isEditing, !didFinishEditing else { return }
       isTextFieldFocused = true
     }
+  }
+
+  private func saveNameAfterReturnKey() {
+    if shouldSkipNextSubmitAfterMarkedTextReturn {
+      shouldSkipNextSubmitAfterMarkedTextReturn = false
+      return
+    }
+
+    guard shouldSaveNameAfterReturnKey() else { return }
+    saveName()
+  }
+
+  private func shouldSaveNameAfterReturnKey() -> Bool {
+    SpaceNameEditingPolicy.shouldSaveAfterReturnKey(
+      hasMarkedText: SpaceNameMarkedTextReader.hasMarkedTextInKeyWindow()
+    )
   }
 
   private func saveName() {
@@ -997,6 +1026,17 @@ private struct SpaceNameView: View {
     withAnimation(.easeInOut(duration: 0.2)) {
       onEditingIdChanged(nil)
     }
+  }
+}
+
+private enum SpaceNameMarkedTextReader {
+  static func hasMarkedTextInKeyWindow() -> Bool {
+    // SwiftUI TextField 的 IME 组合状态挂在 AppKit field editor 上。
+    guard let textInputClient = NSApp.keyWindow?.firstResponder as? NSTextInputClient else {
+      return false
+    }
+
+    return textInputClient.hasMarkedText()
   }
 }
 
