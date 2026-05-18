@@ -15,6 +15,7 @@ final class MainWindowManager {
 
   var isMainWindowVisible: Bool = false
   var window: NonactivatingPanel?
+  var mainWindowShortcutMonitor: Any?
   private var contentContainer: NSView?
   private let modelContext: ModelContext
   private let appState: AppState
@@ -126,6 +127,7 @@ final class MainWindowManager {
       // 初次创建主窗口时安装主菜单
       Task { @MainActor [weak self] in
         self?.installOrUpdateMainMenu()
+        self?.installMainWindowShortcutMonitor()
       }
     } else {
       window?.setFrame(windowRect, display: true)
@@ -394,6 +396,9 @@ final class MainWindowManager {
   deinit {
     clipRecordDragMonitorTimer?.invalidate()
     defaultsObserver?.cancel()
+    if let mainWindowShortcutMonitor {
+      NSEvent.removeMonitor(mainWindowShortcutMonitor)
+    }
   }
 
   private func handleClipRecordDragTick() {

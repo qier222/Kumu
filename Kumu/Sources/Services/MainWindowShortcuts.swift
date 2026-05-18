@@ -1,5 +1,42 @@
 import AppKit
+import KeyboardShortcuts
 import Logging
+
+struct MainWindowShortcutSet {
+  let nextSpace: KeyboardShortcuts.Shortcut?
+  let previousSpace: KeyboardShortcuts.Shortcut?
+
+  @MainActor
+  static var current: Self {
+    Self(
+      nextSpace: KeyboardShortcuts.Shortcut(name: .selectNextSpace),
+      previousSpace: KeyboardShortcuts.Shortcut(name: .selectPreviousSpace)
+    )
+  }
+}
+
+enum MainWindowShortcutCommand: Equatable {
+  case nextSpace
+  case previousSpace
+
+  static func matching(event: NSEvent, shortcuts: MainWindowShortcutSet) -> Self? {
+    guard event.type == .keyDown,
+      let eventShortcut = KeyboardShortcuts.Shortcut(event: event)
+    else {
+      return nil
+    }
+
+    if eventShortcut == shortcuts.nextSpace {
+      return .nextSpace
+    }
+
+    if eventShortcut == shortcuts.previousSpace {
+      return .previousSpace
+    }
+
+    return nil
+  }
+}
 
 extension MainWindowManager {
   @MainActor
@@ -65,26 +102,55 @@ extension MainWindowManager {
     logger.info("📋 MainWindow shortcuts installed/updated")
   }
 
-  @objc private func selectNextSpaceFromMenu() {
-    let isMainWindowVisible = Services.shared.mainWindowManager.isMainWindowVisible
-    guard isMainWindowVisible else {
-      logger.info("🔴 MainWindow is not visible, skip trigger next space")
-      return
+  @MainActor
+  func installMainWindowShortcutMonitor() {
+    guard mainWindowShortcutMonitor == nil else { return }
+
+    mainWindowShortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) {
+      [weak self] event in
+      guard let self, self.isMainWindowVisible else {
+        return event
+      }
+
+      let command = MainActor.assumeIsolated {
+        MainWindowShortcutCommand.matching(event: event, shortcuts: .current)
+      }
+
+      guard let command else {
+        return event
+      }
+
+      self.performSpaceShortcut(command, source: "local key monitor")
+      return nil
     }
-    let msg = Notifications.SelectNextSpace()
-    NotificationCenter.default.post(msg, subject: nil)
-    logger.info("➡️ Trigger next space from main window shortcuts")
+
+    logger.info("⌨️ MainWindow local shortcut monitor installed")
+  }
+
+  @objc private func selectNextSpaceFromMenu() {
+    performSpaceShortcut(.nextSpace, source: "main menu")
   }
 
   @objc private func selectPreviousSpaceFromMenu() {
-    let isMainWindowVisible = Services.shared.mainWindowManager.isMainWindowVisible
+    performSpaceShortcut(.previousSpace, source: "main menu")
+  }
+
+  private func performSpaceShortcut(_ command: MainWindowShortcutCommand, source: String) {
     guard isMainWindowVisible else {
-      logger.info("🔴 MainWindow is not visible, skip trigger previous space")
+      logger.info("🔴 MainWindow is not visible, skip trigger \(command)")
       return
     }
-    let msg = Notifications.SelectPreviousSpace()
-    NotificationCenter.default.post(msg, subject: nil)
-    logger.info("⬅️ Trigger previous space from main window shortcuts")
+
+    switch command {
+    case .nextSpace:
+      let msg = Notifications.SelectNextSpace()
+      NotificationCenter.default.post(msg, subject: nil)
+      logger.info("➡️ Trigger next space from \(source)")
+    case .previousSpace:
+      let msg = Notifications.SelectPreviousSpace()
+      NotificationCenter.default.post(msg, subject: nil)
+      logger.info("⬅️ Trigger previous space from \(source)")
+    }
   }
 
 }
