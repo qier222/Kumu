@@ -3,7 +3,7 @@ version = 1
 name = "Kumu"
 
 [setup]
-script = ""
+script = "mise trust"
 
 [[actions]]
 name = "运行"
