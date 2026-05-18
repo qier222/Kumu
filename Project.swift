@@ -9,6 +9,7 @@ let project = Project(
       product: .app,
       productName: "Kumu",
       bundleId: "${PRODUCT_BUNDLE_IDENTIFIER}",
+      deploymentTargets: .macOS("26.0"),
       infoPlist: .extendingDefault(
         with: [
           // 隐藏 Dock 图标
@@ -78,6 +79,7 @@ let project = Project(
       product: .unitTests,
       productName: "Kumu-Debug",
       bundleId: "KumuTests",
+      deploymentTargets: .macOS("26.0"),
       infoPlist: .default,
       sources: ["Kumu/Tests/**"],
       resources: [],
