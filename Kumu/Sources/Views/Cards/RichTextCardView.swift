@@ -5,13 +5,15 @@ import SwiftUI
 struct RichTextCardView: View {
   @Environment(\.colorScheme) private var colorScheme
   @ObservedObject private var l10n = L10n.shared
-  @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
+  @Default(.improveListScrollingPerformance) private var improveListScrollingPerformance: Bool
   let clipRecord: ClipRecord
 
   var body: some View {
     let payload = RichTextCardPayloadResolver.payload(for: clipRecord)
 
-    switch CardContentPresentation.presentation(edgeFadeEnabled: enableCardContentEdgeFade) {
+    switch CardContentPresentation.presentation(
+      improvesListScrollingPerformance: improveListScrollingPerformance
+    ) {
     case .fixed:
       fixedCard(payload)
     case .scrollEdgeFade:

@@ -4,6 +4,8 @@
 
 - `ffmpeg`
 
+`ffmpeg` 是嵌入到沙盒 App 里的独立 Mach-O。App Store Connect 会单独校验它的 sandbox entitlement 和 dSYM，因此项目在构建时会通过 `scripts/prepareFFmpegForDistribution.sh` 为拷贝到 `.app` 内的 `ffmpeg` 重签 `Kumu/FFmpeg.entitlements`，并生成匹配的 `ffmpeg.dSYM`。
+
 项目脚本 `scripts/buildMinimalFFmpeg.sh` 可编译一个裁剪版 `ffmpeg`，只保留 Kumu 当前需要的能力：
 
 - 读取 `mkv` / `webm` / `flv` / `avi`

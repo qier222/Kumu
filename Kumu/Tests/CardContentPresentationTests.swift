@@ -4,16 +4,33 @@ import XCTest
 @testable import Kumu
 
 final class CardContentPresentationTests: XCTestCase {
-  func testCardContentEdgeFadeDefaultsToDisabled() {
-    XCTAssertFalse(Defaults.Keys.enableCardContentEdgeFade.defaultValue)
+  func testListScrollingPerformanceImprovementDefaultsToEnabled() {
+    XCTAssertTrue(Defaults.Keys.improveListScrollingPerformance.defaultValue)
   }
 
-  func testFixedPresentationIsUsedWhenEdgeFadeIsDisabled() {
-    XCTAssertEqual(CardContentPresentation.presentation(edgeFadeEnabled: false), .fixed)
+  func testListScrollingPerformanceInfoPopoverHasLocalizedBody() {
+    let previousLanguage = L10n.shared.language
+    L10n.shared.language = "zh"
+    defer { L10n.shared.language = previousLanguage }
+
+    XCTAssertEqual(
+      L10n.shared["prefs.improve_list_scrolling_performance_help"],
+      "开启此选项后会禁用卡片的fade edge效果"
+    )
   }
 
-  func testScrollEdgeFadePresentationIsUsedWhenEdgeFadeIsEnabled() {
-    XCTAssertEqual(CardContentPresentation.presentation(edgeFadeEnabled: true), .scrollEdgeFade)
+  func testFixedPresentationIsUsedWhenListScrollingPerformanceIsImproved() {
+    XCTAssertEqual(
+      CardContentPresentation.presentation(improvesListScrollingPerformance: true),
+      .fixed
+    )
+  }
+
+  func testScrollEdgeFadePresentationIsUsedWhenListScrollingPerformanceIsNotImproved() {
+    XCTAssertEqual(
+      CardContentPresentation.presentation(improvesListScrollingPerformance: false),
+      .scrollEdgeFade
+    )
   }
 
   func testPreviewContentHeightLeavesRoomForCardBottomView() {

@@ -35,6 +35,17 @@ let project = Project(
       ),
       sources: ["Kumu/Sources/**"],
       resources: ["Kumu/Resources/**"],
+      scripts: [
+        .post(
+          path: "scripts/prepareFFmpegForDistribution.sh",
+          name: "Prepare FFmpeg for Distribution",
+          inputPaths: [
+            "Kumu/Resources/FFmpeg/ffmpeg",
+            "Kumu/FFmpeg.entitlements",
+          ],
+          basedOnDependencyAnalysis: false
+        ),
+      ],
       dependencies: [
         .external(name: "Logging"),
         .external(name: "SwiftSoup"),

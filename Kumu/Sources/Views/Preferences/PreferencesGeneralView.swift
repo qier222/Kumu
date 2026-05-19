@@ -6,11 +6,12 @@ struct PreferencesGeneralView: View {
     @ObservedObject private var l10n = L10n.shared
     @Default(.showInMenuBar) private var showInMenuBar: Bool
     @Default(.playSound) private var playSound: Bool
-    @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
+    @Default(.improveListScrollingPerformance) private var improveListScrollingPerformance: Bool
     @Default(.historyRetentionDuration) private var historyRetentionDuration: HistoryRetentionDuration
     @Default(.panelDockEdge) private var panelDockEdge: PanelDockEdge
     @Default(.screenColorOutputFormat) private var screenColorOutputFormat: ColorFormat
     @State private var isConfirmingClearHistory = false
+    @State private var isShowingListPerformanceInfo = false
 
     var body: some View {
         Form {
@@ -30,7 +31,29 @@ struct PreferencesGeneralView: View {
 
                 Toggle(l10n["prefs.sound_effects"], isOn: $playSound)
 
-                Toggle(l10n["prefs.card_edge_fade"], isOn: $enableCardContentEdgeFade)
+                HStack {
+                    HStack(spacing: 4) {
+                        Text(l10n["prefs.improve_list_scrolling_performance"])
+
+                        Button {
+                            isShowingListPerformanceInfo = true
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .imageScale(.small)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(l10n["prefs.improve_list_scrolling_performance"])
+                        .popover(isPresented: $isShowingListPerformanceInfo, arrowEdge: .bottom) {
+                            listPerformanceInfoPopover
+                        }
+                    }
+
+                    Spacer()
+
+                    Toggle("", isOn: $improveListScrollingPerformance)
+                        .labelsHidden()
+                }
 
                 Picker(l10n["prefs.color_picker_output_format"], selection: $screenColorOutputFormat) {
                     ForEach(ColorFormat.allCases, id: \.self) { format in
@@ -85,6 +108,15 @@ struct PreferencesGeneralView: View {
         Task {
             await Services.shared.clipRecordStorageService.eraseHistory()
         }
+    }
+
+    private var listPerformanceInfoPopover: some View {
+        Text(l10n["prefs.improve_list_scrolling_performance_help"])
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(12)
+            .frame(width: 240, alignment: .leading)
     }
 }
 

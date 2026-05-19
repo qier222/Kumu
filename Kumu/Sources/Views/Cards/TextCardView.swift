@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TextCardView: View {
   @ObservedObject private var l10n = L10n.shared
-  @Default(.enableCardContentEdgeFade) private var enableCardContentEdgeFade: Bool
+  @Default(.improveListScrollingPerformance) private var improveListScrollingPerformance: Bool
   let clipRecord: ClipRecord
 
   private var displayText: String {
@@ -15,7 +15,9 @@ struct TextCardView: View {
   }
 
   var body: some View {
-    switch CardContentPresentation.presentation(edgeFadeEnabled: enableCardContentEdgeFade) {
+    switch CardContentPresentation.presentation(
+      improvesListScrollingPerformance: improveListScrollingPerformance
+    ) {
     case .fixed:
       fixedCard
     case .scrollEdgeFade:

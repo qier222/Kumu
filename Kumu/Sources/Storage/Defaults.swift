@@ -4,7 +4,8 @@ import Foundation
 extension Defaults.Keys {
   static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
   static let playSound = Key<Bool>("playSound", default: true)
-  static let enableCardContentEdgeFade = Key<Bool>("enableCardContentEdgeFade", default: false)
+  static let improveListScrollingPerformance = Key<Bool>(
+    "improveListScrollingPerformance", default: true)
   static let saveRemoteClipboardContent = Key<Bool>("saveRemoteClipboardContent", default: true)
   static let historyRetentionDuration = Key<HistoryRetentionDuration>(
     "historyRetentionDuration", default: .oneYear)

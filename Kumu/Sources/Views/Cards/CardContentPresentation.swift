@@ -4,8 +4,8 @@ enum CardContentPresentation: Equatable {
   case fixed
   case scrollEdgeFade
 
-  static func presentation(edgeFadeEnabled: Bool) -> CardContentPresentation {
-    edgeFadeEnabled ? .scrollEdgeFade : .fixed
+  static func presentation(improvesListScrollingPerformance: Bool) -> CardContentPresentation {
+    improvesListScrollingPerformance ? .fixed : .scrollEdgeFade
   }
 }
 
