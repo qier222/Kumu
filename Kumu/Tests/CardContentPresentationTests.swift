@@ -4,8 +4,8 @@ import XCTest
 @testable import Kumu
 
 final class CardContentPresentationTests: XCTestCase {
-  func testListScrollingPerformanceImprovementDefaultsToEnabled() {
-    XCTAssertTrue(Defaults.Keys.improveListScrollingPerformance.defaultValue)
+  func testListScrollingPerformanceImprovementDefaultsToDisabled() {
+    XCTAssertFalse(Defaults.Keys.improveListScrollingPerformance.defaultValue)
   }
 
   func testListScrollingPerformanceInfoPopoverHasLocalizedBody() {

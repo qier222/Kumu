@@ -5,7 +5,7 @@ extension Defaults.Keys {
   static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
   static let playSound = Key<Bool>("playSound", default: true)
   static let improveListScrollingPerformance = Key<Bool>(
-    "improveListScrollingPerformance", default: true)
+    "improveListScrollingPerformance", default: false)
   static let saveRemoteClipboardContent = Key<Bool>("saveRemoteClipboardContent", default: true)
   static let historyRetentionDuration = Key<HistoryRetentionDuration>(
     "historyRetentionDuration", default: .oneYear)
