@@ -45,11 +45,14 @@ enum PixelCatDonationStoreError: LocalizedError {
 @MainActor
 @Observable
 final class PixelCatDonationStore {
+  typealias ProductLoader = ([String]) async throws -> [Product]
+
   static let shared = PixelCatDonationStore()
 
   private let logger = Logger(label: Constants.loggerLabel("pixel-cat-donation.store"))
 
   @ObservationIgnored private var transactionUpdatesTask: Task<Void, Never>?
+  @ObservationIgnored private let productLoader: ProductLoader
   private(set) var product: Product?
   private(set) var isLoadingProduct = false
   private(set) var isPurchasing = false
@@ -61,9 +64,16 @@ final class PixelCatDonationStore {
     product?.displayPrice ?? PixelCatDonationProduct.fallbackPriceDescription
   }
 
-  private init() {
-    transactionUpdatesTask = Task { [weak self] in
-      await self?.observeTransactionUpdates()
+  init(
+    productLoader: @escaping ProductLoader = { try await Product.products(for: $0) },
+    observesTransactions: Bool = true
+  ) {
+    self.productLoader = productLoader
+
+    if observesTransactions {
+      transactionUpdatesTask = Task { [weak self] in
+        await self?.observeTransactionUpdates()
+      }
     }
   }
 
@@ -72,6 +82,10 @@ final class PixelCatDonationStore {
   }
 
   func loadProductIfNeeded() async {
+    await loadProductIfNeeded(reportsErrors: false)
+  }
+
+  private func loadProductIfNeeded(reportsErrors: Bool) async {
     guard product == nil, !isLoadingProduct else { return }
 
     isLoadingProduct = true
@@ -79,15 +93,19 @@ final class PixelCatDonationStore {
     defer { isLoadingProduct = false }
 
     do {
-      let products = try await Product.products(for: [PixelCatDonationProduct.productID])
+      let products = try await productLoader([PixelCatDonationProduct.productID])
       product = products.first
 
       if product == nil {
-        errorMessage = PixelCatDonationStoreError.productUnavailable.localizedDescription
+        if reportsErrors {
+          errorMessage = PixelCatDonationStoreError.productUnavailable.localizedDescription
+        }
         logger.error("未找到内购产品: \(PixelCatDonationProduct.productID)")
       }
     } catch {
-      errorMessage = error.localizedDescription
+      if reportsErrors {
+        errorMessage = error.localizedDescription
+      }
       logger.error("加载内购产品失败: \(error.localizedDescription)")
     }
   }
@@ -109,7 +127,7 @@ final class PixelCatDonationStore {
 
   func purchase() async -> Bool {
     if product == nil {
-      await loadProductIfNeeded()
+      await loadProductIfNeeded(reportsErrors: true)
     }
 
     guard let product else {

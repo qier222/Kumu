@@ -6,6 +6,35 @@ import XCTest
 @testable import Kumu
 
 final class PixelCatDonationStoreKitConfigurationTests: XCTestCase {
+  @MainActor
+  func test_backgroundProductLoadDoesNotExposeUnavailableProductAsPromptError() async {
+    let store = PixelCatDonationStore(
+      productLoader: { _ in [] },
+      observesTransactions: false
+    )
+
+    await store.loadProductIfNeeded()
+
+    XCTAssertNil(store.product)
+    XCTAssertNil(store.errorMessage)
+  }
+
+  @MainActor
+  func test_purchaseShowsUnavailableErrorWhenProductIsMissing() async {
+    let store = PixelCatDonationStore(
+      productLoader: { _ in [] },
+      observesTransactions: false
+    )
+
+    let purchased = await store.purchase()
+
+    XCTAssertFalse(purchased)
+    XCTAssertEqual(
+      store.errorMessage,
+      PixelCatDonationStoreError.productUnavailable.localizedDescription
+    )
+  }
+
   func test_debugStoreKitConfigurationContainsPixelCatProduct() throws {
     let configuration = try loadDebugStoreKitConfiguration()
     let products = try XCTUnwrap(configuration["products"] as? [[String: Any]])
