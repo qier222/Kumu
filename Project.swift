@@ -16,6 +16,8 @@ let project = Project(
           "LSUIElement": true,
           // App Store 分类，Xcode 会在 App Category 中显示。
           "LSApplicationCategoryType": "public.app-category.productivity",
+          // 声明未使用非豁免加密，避免每次提交时重复填写出口合规问卷。
+          "ITSAppUsesNonExemptEncryption": false,
           // 基础显示信息
           "CFBundleDisplayName": "Kumu",
           "CFBundleName": "Kumu",
