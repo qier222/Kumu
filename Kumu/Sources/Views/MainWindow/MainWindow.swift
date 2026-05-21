@@ -5,13 +5,13 @@ public struct MainWindow: View {
   @Environment(AppState.self) private var appState
   private let logger = Logger(label: Constants.loggerLabel("main-window"))
   @Environment(\.openWindow) private var openWindow
-  private let cornerRadius: CGFloat = 26
+  private let cornerRadius: CGFloat = MainWindowAppearance.cornerRadius
 
   public var body: some View {
     ClipRecordListView()
       .background(.clear)
       .background(
-        VisualEffectView(material: .menu, blendingMode: .behindWindow)
+        MainWindowBackdropView()
       )
       .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
       .onTapGesture {

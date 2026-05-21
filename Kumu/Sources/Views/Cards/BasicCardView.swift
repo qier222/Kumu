@@ -49,6 +49,7 @@ struct BasicCardView<Content: View>: View {
     .background(colorScheme == .light ? .white.opacity(0.75) : .black.opacity(0.3))
     .frame(alignment: .topLeading)
     .cornerRadius(20)
+    .shadow(color: .black.opacity(0.06), radius: 10, x: 0, y: 5)
     .overlay(
       RoundedRectangle(cornerRadius: 20)
         .stroke(isSelected ? Color.accentColor : .clear, lineWidth: 2)

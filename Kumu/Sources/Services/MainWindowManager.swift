@@ -112,16 +112,12 @@ final class MainWindowManager {
     if window == nil {
       let panel = NonactivatingPanel(
         contentRect: windowRect,
-        styleMask: [.borderless, .utilityWindow, .nonactivatingPanel],
+        styleMask: MainWindowAppearance.panelStyleMask,
         backing: .buffered,
         defer: false
       )
 
-      panel.level = .statusBar
-      panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-      panel.isOpaque = false
-      panel.backgroundColor = .clear
-      panel.hasShadow = true
+      MainWindowAppearance.configure(panel)
       window = panel
 
       // 初次创建主窗口时安装主菜单
@@ -140,6 +136,9 @@ final class MainWindowManager {
     if let panel = window {
       let container = NSView(frame: NSRect(origin: .zero, size: windowRect.size))
       container.wantsLayer = true
+      container.layer?.backgroundColor = NSColor.clear.cgColor
+      container.layer?.cornerRadius = MainWindowAppearance.cornerRadius
+      container.layer?.cornerCurve = .continuous
       container.layer?.masksToBounds = true
       container.autoresizingMask = [.width, .height]
 
