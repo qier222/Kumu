@@ -3,7 +3,7 @@ import SwiftUI
 
 enum MainWindowAppearance {
   static let cornerRadius: CGFloat = 26
-  static let outerBorderWidth: CGFloat = 1
+  static let outerBorderWidth: CGFloat = 0.5
   static let insideBorderWidth: CGFloat = 1
   static let panelStyleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
   static let backdropMaterial: NSVisualEffectView.Material = .menu
@@ -20,10 +20,33 @@ enum MainWindowAppearance {
   static let dottedGridDotDiameter: CGFloat = 2.4
   static let dottedGridEdgeInset: CGFloat = 8
   static let dottedGridOpacity: CGFloat = 0.04
+  static let darkDottedGridOpacity: CGFloat = 0.04
 
-  private static let backdropTintColor = NSColor.white.withAlphaComponent(0.64)
-  private static let outerBorderColor = NSColor.black.withAlphaComponent(0.04)
-  private static let insideBorderColor = NSColor.white.withAlphaComponent(0.16)
+  static func backdropTintColor(for appearance: NSAppearance) -> NSColor {
+    isDarkAppearance(appearance)
+      ? NSColor.black.withAlphaComponent(0.42)
+      : NSColor.white.withAlphaComponent(0.64)
+  }
+
+  static func outerBorderColor(for appearance: NSAppearance) -> NSColor {
+    isDarkAppearance(appearance)
+      ? NSColor.white.withAlphaComponent(0.10)
+      : NSColor.black.withAlphaComponent(0.04)
+  }
+
+  static func insideBorderColor(for appearance: NSAppearance) -> NSColor {
+    isDarkAppearance(appearance)
+      ? NSColor.white.withAlphaComponent(0.08)
+      : NSColor.white.withAlphaComponent(0.16)
+  }
+
+  static func dottedGridColor(for appearance: NSAppearance) -> NSColor {
+    isDarkAppearance(appearance) ? .white : .black
+  }
+
+  static func dottedGridOpacity(for appearance: NSAppearance) -> CGFloat {
+    isDarkAppearance(appearance) ? darkDottedGridOpacity : dottedGridOpacity
+  }
 
   static func configure(_ panel: NSPanel) {
     panel.styleMask = panelStyleMask
@@ -36,37 +59,40 @@ enum MainWindowAppearance {
     panel.titlebarAppearsTransparent = true
   }
 
-  static func configure(_ backdropView: MainWindowBackdropAppKitView) {
+  static func configure(_ backdropView: MainWindowBackdropAppKitView, appearance: NSAppearance) {
     backdropView.wantsLayer = true
     backdropView.layer?.cornerRadius = cornerRadius
     backdropView.layer?.cornerCurve = .continuous
     backdropView.layer?.masksToBounds = true
     backdropView.layer?.borderWidth = outerBorderWidth
-    backdropView.layer?.borderColor = outerBorderColor.cgColor
+    backdropView.layer?.borderColor = outerBorderColor(for: appearance).cgColor
   }
 
-  static func configure(_ visualEffectView: NSVisualEffectView) {
+  static func configure(_ visualEffectView: NSVisualEffectView, appearance: NSAppearance) {
     visualEffectView.material = backdropMaterial
     visualEffectView.blendingMode = .behindWindow
     visualEffectView.state = .active
-    visualEffectView.appearance = NSAppearance(named: .aqua)
+    visualEffectView.appearance = NSAppearance(
+      named: isDarkAppearance(appearance) ? .darkAqua : .aqua
+    )
   }
 
-  static func configureBackdropTint(_ tintView: NSView) {
+  static func configureBackdropTint(_ tintView: NSView, appearance: NSAppearance) {
     tintView.identifier = backdropTintViewIdentifier
     tintView.wantsLayer = true
-    tintView.layer?.backgroundColor = backdropTintColor.cgColor
+    tintView.layer?.backgroundColor = backdropTintColor(for: appearance).cgColor
   }
 
-  static func configureDottedGrid(_ gridView: MainWindowDottedGridView) {
+  static func configureDottedGrid(_ gridView: MainWindowDottedGridView, appearance: NSAppearance) {
     gridView.identifier = dottedGridViewIdentifier
     gridView.spacing = dottedGridSpacing
     gridView.dotDiameter = dottedGridDotDiameter
-    gridView.alphaValue = dottedGridOpacity
+    gridView.dotColor = dottedGridColor(for: appearance)
+    gridView.alphaValue = dottedGridOpacity(for: appearance)
     gridView.needsDisplay = true
   }
 
-  static func configureInsideBorder(_ borderView: NSView) {
+  static func configureInsideBorder(_ borderView: NSView, appearance: NSAppearance) {
     borderView.identifier = insideBorderViewIdentifier
     borderView.wantsLayer = true
     borderView.layer?.backgroundColor = NSColor.clear.cgColor
@@ -74,7 +100,11 @@ enum MainWindowAppearance {
     borderView.layer?.cornerCurve = .continuous
     borderView.layer?.masksToBounds = true
     borderView.layer?.borderWidth = insideBorderWidth
-    borderView.layer?.borderColor = insideBorderColor.cgColor
+    borderView.layer?.borderColor = insideBorderColor(for: appearance).cgColor
+  }
+
+  private static func isDarkAppearance(_ appearance: NSAppearance) -> Bool {
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
   }
 }
 
@@ -84,6 +114,10 @@ final class MainWindowDottedGridView: NSView {
   }
 
   var dotDiameter: CGFloat = MainWindowAppearance.dottedGridDotDiameter {
+    didSet { needsDisplay = true }
+  }
+
+  var dotColor: NSColor = .black {
     didSet { needsDisplay = true }
   }
 
@@ -129,7 +163,7 @@ final class MainWindowDottedGridView: NSView {
       return
     }
 
-    NSColor.black.setFill()
+    dotColor.setFill()
 
     let radius = dotDiameter / 2
     let visibleRect = dirtyRect.insetBy(dx: -radius, dy: -radius)
@@ -207,11 +241,17 @@ final class MainWindowBackdropAppKitView: NSView {
   }
 
   func updateAppearance() {
-    MainWindowAppearance.configure(self)
-    MainWindowAppearance.configure(visualEffectView)
-    MainWindowAppearance.configureBackdropTint(tintView)
-    MainWindowAppearance.configureDottedGrid(dottedGridView)
-    MainWindowAppearance.configureInsideBorder(insideBorderView)
+    let appearance = effectiveAppearance
+    MainWindowAppearance.configure(self, appearance: appearance)
+    MainWindowAppearance.configure(visualEffectView, appearance: appearance)
+    MainWindowAppearance.configureBackdropTint(tintView, appearance: appearance)
+    MainWindowAppearance.configureDottedGrid(dottedGridView, appearance: appearance)
+    MainWindowAppearance.configureInsideBorder(insideBorderView, appearance: appearance)
+  }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    updateAppearance()
   }
 
   private func setup() {

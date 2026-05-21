@@ -25,9 +25,7 @@ final class MainWindowAppearanceTests: XCTestCase {
   }
 
   func testBackdropViewUsesActiveBehindWindowBlurWithCssWhiteTint() throws {
-    let backdropView = MainWindowBackdropAppKitView(
-      frame: NSRect(x: 0, y: 0, width: 200, height: 100)
-    )
+    let backdropView = makeBackdropView(appearanceName: .aqua)
 
     let effectView = try XCTUnwrap(
       backdropView.subviews.compactMap { $0 as? NSVisualEffectView }.first
@@ -35,6 +33,7 @@ final class MainWindowAppearanceTests: XCTestCase {
     XCTAssertEqual(effectView.material, MainWindowAppearance.backdropMaterial)
     XCTAssertEqual(effectView.blendingMode, .behindWindow)
     XCTAssertEqual(effectView.state, .active)
+    XCTAssertEqual(effectView.appearance?.bestMatch(from: [.darkAqua, .aqua]), .aqua)
     XCTAssertEqual(effectView.frame, backdropView.bounds)
 
     let tintView = try XCTUnwrap(
@@ -44,28 +43,73 @@ final class MainWindowAppearanceTests: XCTestCase {
     )
     let tintCGColor = try XCTUnwrap(tintView.layer?.backgroundColor)
     let tintColor = try XCTUnwrap(NSColor(cgColor: tintCGColor)?.usingColorSpace(.sRGB))
+    let expectedTintColor = MainWindowAppearance.backdropTintColor(
+      for: try XCTUnwrap(NSAppearance(named: .aqua))
+    )
 
-    XCTAssertEqual(tintColor.redComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(tintColor.greenComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(tintColor.blueComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(tintColor.alphaComponent, 0.64, accuracy: 0.001)
+    assertColor(tintColor, matches: expectedTintColor)
     XCTAssertEqual(backdropView.layer?.cornerRadius ?? 0, MainWindowAppearance.cornerRadius)
     XCTAssertTrue(backdropView.layer?.masksToBounds ?? false)
     XCTAssertEqual(backdropView.layer?.borderWidth ?? 0, MainWindowAppearance.outerBorderWidth)
 
     let borderCGColor = try XCTUnwrap(backdropView.layer?.borderColor)
     let borderColor = try XCTUnwrap(NSColor(cgColor: borderCGColor)?.usingColorSpace(.sRGB))
-    XCTAssertEqual(borderColor.redComponent, 0, accuracy: 0.001)
-    XCTAssertEqual(borderColor.greenComponent, 0, accuracy: 0.001)
-    XCTAssertEqual(borderColor.blueComponent, 0, accuracy: 0.001)
-    XCTAssertEqual(borderColor.alphaComponent, 0.04, accuracy: 0.001)
+    let expectedBorderColor = MainWindowAppearance.outerBorderColor(
+      for: try XCTUnwrap(NSAppearance(named: .aqua))
+    )
+    assertColor(borderColor, matches: expectedBorderColor)
+  }
+
+  func testBackdropViewUsesDarkModeColors() throws {
+    let backdropView = makeBackdropView(appearanceName: .darkAqua)
+    let darkAppearance = try XCTUnwrap(NSAppearance(named: .darkAqua))
+
+    let effectView = try XCTUnwrap(
+      backdropView.subviews.compactMap { $0 as? NSVisualEffectView }.first
+    )
+    XCTAssertEqual(effectView.appearance?.bestMatch(from: [.darkAqua, .aqua]), .darkAqua)
+
+    let tintView = try XCTUnwrap(
+      backdropView.subviews.first {
+        $0.identifier == MainWindowAppearance.backdropTintViewIdentifier
+      }
+    )
+    let tintCGColor = try XCTUnwrap(tintView.layer?.backgroundColor)
+    let tintColor = try XCTUnwrap(NSColor(cgColor: tintCGColor)?.usingColorSpace(.sRGB))
+    assertColor(tintColor, matches: MainWindowAppearance.backdropTintColor(for: darkAppearance))
+
+    let borderCGColor = try XCTUnwrap(backdropView.layer?.borderColor)
+    let borderColor = try XCTUnwrap(NSColor(cgColor: borderCGColor)?.usingColorSpace(.sRGB))
+    assertColor(borderColor, matches: MainWindowAppearance.outerBorderColor(for: darkAppearance))
+
+    let dottedGridView = try XCTUnwrap(
+      backdropView.subviews.first {
+        $0.identifier == MainWindowAppearance.dottedGridViewIdentifier
+      } as? MainWindowDottedGridView
+    )
+    assertColor(
+      dottedGridView.dotColor,
+      matches: MainWindowAppearance.dottedGridColor(for: darkAppearance)
+    )
+    XCTAssertEqual(dottedGridView.alphaValue, MainWindowAppearance.darkDottedGridOpacity)
+
+    let insideBorderView = try XCTUnwrap(
+      backdropView.subviews.first {
+        $0.identifier == MainWindowAppearance.insideBorderViewIdentifier
+      }
+    )
+    let insideBorderCGColor = try XCTUnwrap(insideBorderView.layer?.borderColor)
+    let insideBorderColor = try XCTUnwrap(
+      NSColor(cgColor: insideBorderCGColor)?.usingColorSpace(.sRGB)
+    )
+    assertColor(
+      insideBorderColor,
+      matches: MainWindowAppearance.insideBorderColor(for: darkAppearance)
+    )
   }
 
   func testBackdropViewAddsDottedGridTextureBetweenTintAndInsideBorder() throws {
-    let backdropView = MainWindowBackdropAppKitView(
-      frame: NSRect(x: 0, y: 0, width: 200, height: 100)
-    )
-    backdropView.layoutSubtreeIfNeeded()
+    let backdropView = makeBackdropView(appearanceName: .aqua)
 
     let tintIndex = try XCTUnwrap(
       backdropView.subviews.firstIndex {
@@ -157,10 +201,8 @@ final class MainWindowAppearanceTests: XCTestCase {
   }
 
   func testBackdropViewKeepsWhiteInsideBorderInsetFromOuterBorder() throws {
-    let backdropView = MainWindowBackdropAppKitView(
-      frame: NSRect(x: 0, y: 0, width: 200, height: 100)
-    )
-    backdropView.layoutSubtreeIfNeeded()
+    let backdropView = makeBackdropView(appearanceName: .aqua)
+    let lightAppearance = try XCTUnwrap(NSAppearance(named: .aqua))
 
     let insideBorderView = try XCTUnwrap(
       backdropView.subviews.first {
@@ -183,9 +225,58 @@ final class MainWindowAppearanceTests: XCTestCase {
 
     let borderCGColor = try XCTUnwrap(insideBorderView.layer?.borderColor)
     let borderColor = try XCTUnwrap(NSColor(cgColor: borderCGColor)?.usingColorSpace(.sRGB))
-    XCTAssertEqual(borderColor.redComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(borderColor.greenComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(borderColor.blueComponent, 1, accuracy: 0.001)
-    XCTAssertEqual(borderColor.alphaComponent, 0.16, accuracy: 0.001)
+    assertColor(
+      borderColor,
+      matches: MainWindowAppearance.insideBorderColor(for: lightAppearance)
+    )
+  }
+
+  private func makeBackdropView(appearanceName: NSAppearance.Name) -> MainWindowBackdropAppKitView {
+    let backdropView = MainWindowBackdropAppKitView(
+      frame: NSRect(x: 0, y: 0, width: 200, height: 100)
+    )
+    backdropView.appearance = NSAppearance(named: appearanceName)
+    backdropView.updateAppearance()
+    backdropView.layoutSubtreeIfNeeded()
+    return backdropView
+  }
+
+  private func assertColor(
+    _ color: NSColor,
+    matches expectedColor: NSColor,
+    file: StaticString = #filePath,
+    line: UInt = #line
+  ) {
+    let actual = color.usingColorSpace(.sRGB)
+    let expected = expectedColor.usingColorSpace(.sRGB)
+
+    XCTAssertEqual(
+      actual?.redComponent ?? -1,
+      expected?.redComponent ?? -2,
+      accuracy: 0.001,
+      file: file,
+      line: line
+    )
+    XCTAssertEqual(
+      actual?.greenComponent ?? -1,
+      expected?.greenComponent ?? -2,
+      accuracy: 0.001,
+      file: file,
+      line: line
+    )
+    XCTAssertEqual(
+      actual?.blueComponent ?? -1,
+      expected?.blueComponent ?? -2,
+      accuracy: 0.001,
+      file: file,
+      line: line
+    )
+    XCTAssertEqual(
+      actual?.alphaComponent ?? -1,
+      expected?.alphaComponent ?? -2,
+      accuracy: 0.001,
+      file: file,
+      line: line
+    )
   }
 }
