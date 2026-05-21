@@ -35,6 +35,46 @@ final class PixelCatDonationStoreKitConfigurationTests: XCTestCase {
     )
   }
 
+  @MainActor
+  func test_purchaseWaitsForInFlightProductLoadBeforeReportingUnavailable() async {
+    let loadStarted = expectation(description: "product load started")
+    let purchaseFinished = expectation(description: "purchase finished before load resolved")
+    purchaseFinished.isInverted = true
+    let gate = ProductLoadGate(startedExpectation: loadStarted)
+    let store = PixelCatDonationStore(
+      productLoader: { _ in
+        await gate.load()
+      },
+      observesTransactions: false
+    )
+
+    let preloadTask = Task {
+      await store.loadProductIfNeeded()
+    }
+
+    await fulfillment(of: [loadStarted], timeout: 1.0)
+
+    let purchaseTask = Task {
+      let purchased = await store.purchase()
+      purchaseFinished.fulfill()
+      return purchased
+    }
+
+    await fulfillment(of: [purchaseFinished], timeout: 0.1)
+    XCTAssertNil(store.errorMessage)
+
+    gate.resume(with: [])
+
+    let purchased = await purchaseTask.value
+    await preloadTask.value
+
+    XCTAssertFalse(purchased)
+    XCTAssertEqual(
+      store.errorMessage,
+      PixelCatDonationStoreError.productUnavailable.localizedDescription
+    )
+  }
+
   func test_debugStoreKitConfigurationContainsPixelCatProduct() throws {
     let configuration = try loadDebugStoreKitConfiguration()
     let products = try XCTUnwrap(configuration["products"] as? [[String: Any]])
@@ -167,5 +207,27 @@ final class PixelCatDonationStoreKitConfigurationTests: XCTestCase {
       .deletingLastPathComponent()
     return repositoryRootURL
       .appendingPathComponent("Kumu/Resources/StoreKit/KumuDebug.storekit")
+  }
+}
+
+@MainActor
+private final class ProductLoadGate {
+  private let startedExpectation: XCTestExpectation
+  private var continuation: CheckedContinuation<[Product], Never>?
+
+  init(startedExpectation: XCTestExpectation) {
+    self.startedExpectation = startedExpectation
+  }
+
+  func load() async -> [Product] {
+    startedExpectation.fulfill()
+    return await withCheckedContinuation { continuation in
+      self.continuation = continuation
+    }
+  }
+
+  func resume(with products: [Product]) {
+    continuation?.resume(returning: products)
+    continuation = nil
   }
 }
