@@ -51,6 +51,11 @@ struct PixelCatDonationPromptView: View {
         .padding(.horizontal, 28)
         .padding(.top, 24)
         .padding(.bottom, 20)
+        .overlay {
+          WindowDragRegion()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
+        }
 
         VStack(spacing: 8) {
           Button {

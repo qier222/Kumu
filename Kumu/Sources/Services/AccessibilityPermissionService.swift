@@ -4,6 +4,12 @@ import Logging
 import PermissionFlow
 
 final class AccessibilityPermissionService {
+  enum PastePermissionChoice {
+    case directPaste
+    case copyToPasteboard
+    case dismissed
+  }
+
   private let logger = Logger(label: Constants.loggerLabel("accessibility-permission"))
   private let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
 
@@ -27,42 +33,42 @@ final class AccessibilityPermissionService {
   ///
   /// - Returns: 当前进程是否已经获得辅助功能权限。
   func requestAccessibilityPermission() -> Bool {
+    requestPastePermissionChoice() == .directPaste
+  }
+
+  /// 让用户选择直接粘贴或仅复制到剪贴板。
+  ///
+  /// - Returns: 用户针对本次粘贴动作的选择。
+  func requestPastePermissionChoice() -> PastePermissionChoice {
     guard !checkAccessibilityPermission() else {
-      return true
+      return .directPaste
     }
 
     logger.info("🔒 显示辅助功能权限引导弹窗")
 
-    let alert = NSAlert()
-    alert.messageText = String(
-      format: L10n.shared["accessibility.permission.title"],
-      Constants.appName
-    )
-    alert.informativeText =
-      String(
-        format: L10n.shared["accessibility.permission.message"],
-        Constants.appName
-      )
-    alert.alertStyle = .warning
-    alert.addButton(withTitle: L10n.shared["accessibility.permission.grant"])
-    alert.addButton(withTitle: L10n.shared["general.cancel"])
-
-    // 设置弹窗图标
-    if let appIcon = NSApp.applicationIconImage {
-      alert.icon = appIcon
-    }
-
-    // 显示弹窗并处理用户选择
-    let response = alert.runModal()
-
-    if response == .alertFirstButtonReturn {
+    switch presentPastePermissionPrompt() {
+    case .directPaste:
       logger.info("✅ 用户确认打开辅助功能授权引导")
       openAccessibilityPermissionFlow()
-      return checkAccessibilityPermission()
+      return checkAccessibilityPermission() ? .directPaste : .dismissed
+    case .copyToPasteboard:
+      logger.info("📋 用户选择复制内容到剪贴板")
+      return .copyToPasteboard
+    case .dismissed:
+      logger.info("❌ 用户关闭辅助功能权限引导弹窗")
+      return .dismissed
+    }
+  }
+
+  private func presentPastePermissionPrompt() -> PastePermissionChoice {
+    guard Thread.isMainThread else {
+      logger.error("辅助功能权限引导弹窗需要在主线程显示")
+      return .dismissed
     }
 
-    logger.info("❌ 用户取消授权")
-    return false
+    return MainActor.assumeIsolated {
+      AccessibilityPermissionPromptPresenter().runModal()
+    }
   }
 
   private func openAccessibilityPermissionFlow() {

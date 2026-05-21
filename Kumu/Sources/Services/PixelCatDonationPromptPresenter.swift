@@ -80,7 +80,7 @@ final class PixelCatDonationPromptPresenter: NSObject, NSWindowDelegate {
     window.isOpaque = false
     window.backgroundColor = .clear
     window.hasShadow = true
-    window.isMovableByWindowBackground = true
+    window.isMovableByWindowBackground = false
     window.contentMinSize = contentSize
     window.contentMaxSize = contentSize
     window.collectionBehavior = [.fullScreenNone]

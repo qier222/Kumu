@@ -56,7 +56,17 @@ final class PasteService {
   }
 
   private func performPaste(_ record: ClipRecord, preparePasteboard: () -> Bool) {
-    guard AccessibilityPermissionService.shared.requestAccessibilityPermission() else {
+    switch AccessibilityPermissionService.shared.requestPastePermissionChoice() {
+    case .directPaste:
+      break
+    case .copyToPasteboard:
+      guard preparePasteboard() else {
+        logger.error("❌ 写入剪贴板失败，无法复制内容")
+        return
+      }
+      logger.info("📋 已复制内容到剪贴板，跳过直接粘贴")
+      return
+    case .dismissed:
       logger.warning("⚠️ 缺少辅助功能权限，取消粘贴")
       return
     }
@@ -96,11 +106,6 @@ final class PasteService {
 
   @discardableResult
   func copyToPasteboard(_ record: ClipRecord) -> Bool {
-    guard AccessibilityPermissionService.shared.checkAccessibilityPermission() else {
-      logger.error("❌ 缺少辅助功能权限，无法执行复制操作")
-      return false
-    }
-
     let didCopy: Bool
     switch record.type {
     case .text, .color, .link:

@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 @testable import Kumu
@@ -62,5 +63,16 @@ final class PasteServiceTests: XCTestCase {
 
     XCTAssertNil(sut.plainTextContent(for: record))
     XCTAssertFalse(sut.canPasteAsPlainText(record))
+  }
+
+  func testCopyToPasteboardDoesNotRequireAccessibilityPermissionForText() throws {
+    try XCTSkipIf(
+      AccessibilityPermissionService.shared.checkAccessibilityPermission(),
+      "This regression only exercises the no-accessibility-permission path."
+    )
+    let record = ClipRecord(type: .text, text: "Copy without paste permission")
+
+    XCTAssertTrue(sut.copyToPasteboard(record))
+    XCTAssertEqual(NSPasteboard.general.string(forType: .string), "Copy without paste permission")
   }
 }
