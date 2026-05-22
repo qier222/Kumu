@@ -59,5 +59,5 @@ Kumu 的主要数据保存在您的设备本地，包括应用数据目录、数
 
 如果您对本隐私政策有任何问题，请联系：
 
-- support@kumu.0xtangerine.com
+- hi@kumu.0xtangerine.com
 - [https://kumu.0xtangerine.com](https://kumu.0xtangerine.com)

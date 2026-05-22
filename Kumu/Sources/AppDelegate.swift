@@ -6,6 +6,14 @@ import SwiftUI
 class AppDelegate: NSObject, NSApplicationDelegate {
   private let logger = Logger(label: Constants.loggerLabel("app-delegate"))
   var modelContainer: ModelContainer?
+  private lazy var applicationIconActivationCoordinator = ApplicationIconActivationCoordinator(
+    createMainWindowIfNeeded: {
+      Services.shared.mainWindowManager.createIfNeeded()
+    },
+    showMainWindow: {
+      Services.shared.mainWindowManager.show(animated: false)
+    }
+  )
 
   func applicationDidFinishLaunching(_: Notification) {
     logger.info("🚀 \(Constants.appName) 应用已启动")
@@ -18,8 +26,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       }
     }
 
-    // 创建主面板，但不显示
-    Services.shared.mainWindowManager.createIfNeeded()
+    applicationIconActivationCoordinator.presentMainWindowAfterLaunch()
 
     // 设置菜单栏图标
     Services.shared.menuBarService.setup()
@@ -47,5 +54,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return false
+  }
+
+  func applicationShouldHandleReopen(
+    _ sender: NSApplication,
+    hasVisibleWindows flag: Bool
+  ) -> Bool {
+    logger.info("🪟 用户重新打开应用，展示主面板")
+    return applicationIconActivationCoordinator.presentMainWindowAfterReopen(
+      hasVisibleWindows: flag
+    )
   }
 }

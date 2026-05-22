@@ -140,5 +140,5 @@ Kumu 可能包含开源软件或第三方组件。相关组件受其各自许可
 
 如果您对本条款或 Kumu 有任何问题，请联系：
 
-- support@kumu.0xtangerine.com
+- hi@kumu.0xtangerine.com
 - [https://kumu.0xtangerine.com](https://kumu.0xtangerine.com)

@@ -8,7 +8,7 @@ struct Constants {
   static let universalClipboardBundleIdentifier = "\(defaultBundleIdentifier).universal-clipboard"
   static let universalClipboardSourceName = "Universal Clipboard"
   static let websiteURL = URL(string: "https://kumu.0xtangerine.com")!
-  static let supportEmail = "support@kumu.0xtangerine.com"
+  static let supportEmail = "hi@kumu.0xtangerine.com"
   static let supportEmailURL = URL(string: "mailto:\(supportEmail)")!
   static let privacyPolicyURL = URL(string: "https://kumu.0xtangerine.com/privacy-policy")!
 
