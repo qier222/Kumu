@@ -67,6 +67,8 @@ struct PreferencesWindow: View {
       PreferencesIgnoreRulesView()
     case .shortcuts:
       PreferencesShortcutsView()
+    case .friends:
+      PreferencesFriendsView()
     case .about:
       PreferencesAboutView()
     }
@@ -78,6 +80,7 @@ enum PreferenceTab: String, CaseIterable, Hashable {
   case ignoreRules = "ignoreRules"
   case shortcuts = "shortcut"
   case catCompanion = "catCompanion"
+  case friends = "friends"
   case about = "about"
 
   var title: String {
@@ -90,6 +93,8 @@ enum PreferenceTab: String, CaseIterable, Hashable {
       return L10n.shared["prefs.ignore_rules"]
     case .shortcuts:
       return L10n.shared["prefs.shortcuts"]
+    case .friends:
+      return L10n.shared["prefs.friends"]
     case .about:
       return String(format: L10n.shared["general.about_app"], Constants.appName)
     }
@@ -105,6 +110,8 @@ enum PreferenceTab: String, CaseIterable, Hashable {
       return "slash.circle.fill"
     case .shortcuts:
       return "command.circle.fill"
+    case .friends:
+      return "heart.fill"
     case .about:
       return "info.circle.fill"
     }
@@ -120,6 +127,8 @@ enum PreferenceTab: String, CaseIterable, Hashable {
       return .orange
     case .shortcuts:
       return .indigo
+    case .friends:
+      return .pink
     case .about:
       return .green
     }
