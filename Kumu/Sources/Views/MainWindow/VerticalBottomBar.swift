@@ -1,3 +1,4 @@
+import AppKit
 import Logging
 import SwiftData
 import SwiftUI
@@ -39,6 +40,23 @@ public struct VerticalBottomBar: View {
       .buttonStyle(.plain)
       .frame(maxWidth: .infinity, maxHeight: 36, alignment: .leading)
       .glassEffect(.regular.interactive(), in: .capsule)
+      .background {
+        ClipRecordDropTargetView(
+          isEnabled: true,
+          canAcceptPasteboard: { pasteboard in
+            ClipRecordInternalDrag.canAcceptDrop(from: pasteboard, appState: appState)
+          },
+          onDropTargetedChanged: { targeted in
+            guard targeted, !isPanelVisible else { return }
+            withAnimation(.easeInOut(duration: 0.2)) {
+              isPanelVisible = true
+            }
+          },
+          onPerformDrop: { pasteboard in
+            handleClipRecordDrop(pasteboard: pasteboard, targetSpace: appState.selectedClipSpace)
+          }
+        )
+      }
 
       // Plus Button
       Button(action: {
@@ -70,17 +88,28 @@ public struct VerticalBottomBar: View {
           SpaceSwitcherPanel(
             selectedSpace: appState.selectedClipSpace,
             availableSpaces: availableSpaces,
+            appState: appState,
             onSpaceSelected: { space in
               withAnimation(.easeInOut(duration: 0.2)) {
                 appState.selectClipSpace(space)
                 isPanelVisible = false
               }
+            },
+            onClipRecordDropped: { pasteboard, space in
+              let handled = handleClipRecordDrop(pasteboard: pasteboard, targetSpace: space)
+              if handled {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                  isPanelVisible = false
+                }
+              }
+              return handled
             }
           )
           .transition(.opacity.combined(with: .move(edge: .top)))
         }
       }
-      .offset(y: -70),  // 将 Panel 向上偏移，不占用内部空间
+      .padding(.leading, 8)
+      .offset(y: 52),  // 将 Panel 向下偏移到顶部栏下方，避免被窗口上边缘裁剪
       alignment: .topLeading
     )
     .overlay(
@@ -142,6 +171,35 @@ public struct VerticalBottomBar: View {
 
   // MARK: - Private Methods
 
+  private func handleClipRecordDrop(pasteboard: NSPasteboard, targetSpace: ClipSpace) -> Bool {
+    guard let recordID = ClipRecordInternalDrag.resolveRecordID(from: pasteboard, appState: appState)
+    else {
+      logger.error("❌ 竖排合集 drop 无法解析卡片 ID")
+      return false
+    }
+
+    let targetSpaceID = targetSpace.id
+    Task {
+      if targetSpaceID == historyClipSpace.id {
+        logger.info("📤 竖排将卡片移出 Space: recordID=\(recordID.uuidString)")
+        await Services.shared.clipSpaceStorageService.removeRecordFromSpace(recordID: recordID)
+      } else {
+        logger.info(
+          "📦 竖排准备移动卡片到 Space: recordID=\(recordID.uuidString), targetSpaceID=\(targetSpaceID.uuidString)"
+        )
+        await Services.shared.clipSpaceStorageService.moveRecordToSpace(
+          recordID: recordID,
+          spaceID: targetSpaceID
+        )
+      }
+      await MainActor.run {
+        appState.clearDraggingClipRecord()
+      }
+    }
+
+    return true
+  }
+
   private func createNewSpace() {
     let trimmedName = newSpaceName.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -175,15 +233,22 @@ public struct VerticalBottomBar: View {
 private struct SpaceSwitcherPanel: View {
   let selectedSpace: ClipSpace
   let availableSpaces: [ClipSpace]
+  let appState: AppState
   let onSpaceSelected: (ClipSpace) -> Void
+  let onClipRecordDropped: (NSPasteboard, ClipSpace) -> Bool
 
   var body: some View {
     VStack(spacing: 4) {
       // 剪贴板（默认空间）
       SpaceItem(
-        name: "剪贴板",
+        space: historyClipSpace,
+        name: historyClipSpace.name,
         isSelected: selectedSpace.id == historyClipSpace.id,
-        onTap: { onSpaceSelected(historyClipSpace) }
+        appState: appState,
+        onTap: { onSpaceSelected(historyClipSpace) },
+        onDropPasteboard: { pasteboard in
+          onClipRecordDropped(pasteboard, historyClipSpace)
+        }
       )
 
       // 分隔线（如果有自定义空间）
@@ -197,9 +262,14 @@ private struct SpaceSwitcherPanel: View {
       // 自定义 ClipSpace 列表
       ForEach(availableSpaces, id: \.id) { space in
         SpaceItem(
+          space: space,
           name: space.name,
           isSelected: selectedSpace.id == space.id,
-          onTap: { onSpaceSelected(space) }
+          appState: appState,
+          onTap: { onSpaceSelected(space) },
+          onDropPasteboard: { pasteboard in
+            onClipRecordDropped(pasteboard, space)
+          }
         )
       }
     }
@@ -212,9 +282,13 @@ private struct SpaceSwitcherPanel: View {
 // MARK: - SpaceItem
 
 private struct SpaceItem: View {
+  let space: ClipSpace
   let name: String
   let isSelected: Bool
+  let appState: AppState
   let onTap: () -> Void
+  let onDropPasteboard: (NSPasteboard) -> Bool
+  @State private var isDropTargeted = false
 
   var body: some View {
     Button(action: onTap) {
@@ -246,9 +320,29 @@ private struct SpaceItem: View {
       .padding(.horizontal, 8)
       .background(
         RoundedRectangle(cornerRadius: 8)
-          .fill(isSelected ? Color.primary.opacity(0.14) : Color.clear)
+          .fill(
+            isSelected
+              ? Color.primary.opacity(0.14)
+              : (isDropTargeted ? Color.primary.opacity(0.08) : Color.clear)
+          )
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 8)
+          .stroke(isDropTargeted ? Color.accentColor.opacity(0.85) : .clear, lineWidth: 1.5)
       )
     }
     .buttonStyle(.plain)
+    .background {
+      ClipRecordDropTargetView(
+        isEnabled: true,
+        canAcceptPasteboard: { pasteboard in
+          ClipRecordInternalDrag.canAcceptDrop(from: pasteboard, appState: appState)
+        },
+        onDropTargetedChanged: { targeted in
+          isDropTargeted = targeted
+        },
+        onPerformDrop: onDropPasteboard
+      )
+    }
   }
 }

@@ -1165,6 +1165,10 @@ private final class AppKitClipRecordCollectionItemView: NSView, NSDraggingSource
     mouseDownLocationInWindow = nil
   }
 
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+    true
+  }
+
   override func mouseDown(with event: NSEvent) {
     guard let record else { return }
 
@@ -1192,7 +1196,9 @@ private final class AppKitClipRecordCollectionItemView: NSView, NSDraggingSource
     appState?.beginDraggingClipRecord(id: record.id)
     Services.shared.mainWindowManager.beginClipRecordDragMonitoring()
 
-    let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem(for: record))
+    let draggingItem = NSDraggingItem(
+      pasteboardWriter: ClipRecordInternalDrag.makePasteboardItem(for: record)
+    )
     draggingItem.setDraggingFrame(bounds, contents: dragImage())
     isDragging = true
     beginDraggingSession(with: [draggingItem], event: event, source: self)
@@ -1630,59 +1636,6 @@ private final class AppKitClipRecordCollectionItemView: NSView, NSDraggingSource
     visualView.cacheDisplay(in: visualView.bounds, to: representation)
     image.addRepresentation(representation)
     return image
-  }
-
-  private func pasteboardItem(for record: ClipRecord) -> NSPasteboardItem {
-    let item = NSPasteboardItem()
-    item.setString(
-      record.id.uuidString,
-      forType: NSPasteboard.PasteboardType(ClipRecordInternalDrag.recordType.identifier)
-    )
-
-    switch record.type {
-    case .text, .color:
-      setString(record.text, on: item)
-    case .link:
-      setString(record.text, on: item)
-      if let text = record.text, let url = URL(string: text) {
-        item.setString(url.absoluteString, forType: .URL)
-      }
-    case .richText:
-      setString(record.text, on: item)
-      if let richText = record.richText {
-        switch record.richTextFormat ?? .rtf {
-        case .rtf:
-          item.setString(richText, forType: .rtf)
-        case .html:
-          item.setString(richText, forType: .html)
-        }
-      }
-    case .image:
-      if let imageFilePath = record.imageFilePath {
-        let url = URL(fileURLWithPath: imageFilePath)
-        item.setString(url.absoluteString, forType: .fileURL)
-      } else if let imageThumbnail = record.imageThumbnail,
-        let image = NSImage(data: imageThumbnail),
-        let data = image.tiffRepresentation
-      {
-        item.setData(data, forType: .tiff)
-      }
-    case .files, .video:
-      let urls = (record.files ?? []).map { URL(fileURLWithPath: $0.path) }
-      if let firstURL = urls.first {
-        item.setString(firstURL.absoluteString, forType: .fileURL)
-      }
-      setString(urls.map(\.path).joined(separator: "\n"), on: item)
-    }
-
-    return item
-  }
-
-  private func setString(_ text: String?, on item: NSPasteboardItem) {
-    guard let text, !text.isEmpty else {
-      return
-    }
-    item.setString(text, forType: .string)
   }
 
   private var firstVideoFile: FileRecord? {

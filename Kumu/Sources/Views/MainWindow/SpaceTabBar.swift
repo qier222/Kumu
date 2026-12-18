@@ -13,15 +13,6 @@ private enum SpaceTabBarMetrics {
   static let showsDebugSlotOverlay = false  // 是否显示调试用的 slot overlay
   // 应用内拖拽兜底 ID 的有效窗口
   static let clipRecordDragFallbackMaxAge = AppState.clipRecordDragFallbackMaxAge
-  static let clipRecordDropTypes: [UTType] = [
-    ClipRecordInternalDrag.recordType,
-    .plainText,
-    .url,
-    .rtf,
-    .html,
-    .image,
-    .fileURL,
-  ]
 }
 
 public struct SpaceTabBar: View {
@@ -678,6 +669,9 @@ private struct SpaceTabItem: View {
         if editingSpaceId == space.id {
           RoundedRectangle(cornerRadius: 99)
             .stroke(Color.accentColor, lineWidth: 2)
+        } else if isDropTargeted && !isReorderPreview {
+          RoundedRectangle(cornerRadius: 99)
+            .stroke(Color.accentColor.opacity(0.85), lineWidth: 1.5)
         }
       }
     )
@@ -694,7 +688,7 @@ private struct SpaceTabItem: View {
       }
     }
     .background {
-      SpaceTabContextMenuMonitor(
+      SpaceTabInteractionMonitor(
         isEnabled: !isReorderPreview,
         makeMenu: {
           SpaceTabItemContextMenuBuilder.makeMenu(
@@ -705,14 +699,14 @@ private struct SpaceTabItem: View {
               isShowEmojiPicker = true
             }
           )
-        }
+        },
+        canAcceptDrop: canAcceptClipRecordDrop(pasteboard:),
+        onDropTargetedChanged: { targeted in
+          isDropTargeted = targeted
+        },
+        onPerformDrop: handleClipRecordDrop(pasteboard:)
       )
     }
-    .onDrop(
-      of: SpaceTabBarMetrics.clipRecordDropTypes,
-      isTargeted: dropTargetBinding,
-      perform: handleClipRecordDrop(providers:)
-    )
     .gesture(
       DragGesture(minimumDistance: 0, coordinateSpace: .local)
         .onEnded { value in
@@ -796,66 +790,51 @@ private struct SpaceTabItem: View {
     }
   }
 
-  private var dropTargetBinding: Binding<Bool>? {
-    guard !isReorderPreview else { return nil }
-    return $isDropTargeted
+  private func canAcceptClipRecordDrop(pasteboard: NSPasteboard) -> Bool {
+    ClipRecordInternalDrag.canAcceptDrop(
+      from: pasteboard,
+      appState: appState,
+      maxAge: SpaceTabBarMetrics.clipRecordDragFallbackMaxAge
+    )
   }
 
-  private func handleClipRecordDrop(providers: [NSItemProvider]) -> Bool {
+  private func handleClipRecordDrop(pasteboard: NSPasteboard) -> Bool {
+    let recordIDFromPasteboard = ClipRecordInternalDrag.recordID(from: pasteboard)
     let draggingClipRecordID = appState.currentDraggingClipRecordID(
       maxAge: SpaceTabBarMetrics.clipRecordDragFallbackMaxAge
     )
-    let providerSummaries = providers.map { provider in
-      let identifiers = provider.registeredTypeIdentifiers.joined(separator: ",")
-      let suggestedName = provider.suggestedName ?? "nil"
-      return "types=[\(identifiers)] suggestedName=\(suggestedName)"
-    }
-    let providerSummaryText =
-      providerSummaries.isEmpty ? "none" : providerSummaries.joined(separator: " | ")
+    let pasteboardTypes = (pasteboard.types ?? []).map(\.rawValue).joined(separator: ",")
     logger.info(
       """
-      📥 收到卡片 drop: space=\(space.name), spaceID=\(space.id.uuidString), providers=\(providers.count), draggingClipRecordID=\(draggingClipRecordID?.uuidString ?? "nil"), providerDetails=\(providerSummaryText)
+      📥 收到卡片 drop: space=\(space.name), spaceID=\(space.id.uuidString), recordIDFromPasteboard=\(recordIDFromPasteboard?.uuidString ?? "nil"), draggingClipRecordID=\(draggingClipRecordID?.uuidString ?? "nil"), pasteboardTypes=[\(pasteboardTypes)]
       """
     )
 
-    let canLoadRecordIDFromProvider = ClipRecordInternalDrag.canLoadRecordID(from: providers)
-    guard draggingClipRecordID != nil || canLoadRecordIDFromProvider else {
-      logger.error("❌ drop 无法解析卡片 ID，provider 与应用内兜底都为空")
+    guard let recordID = recordIDFromPasteboard ?? draggingClipRecordID else {
+      logger.error("❌ drop 无法解析卡片 ID，pasteboard 与应用内兜底都为空")
       return false
     }
 
+    if recordIDFromPasteboard == nil {
+      logger.info("🧭 使用应用内拖拽兜底卡片 ID: \(recordID.uuidString)")
+    }
+
+    let targetSpaceID = space.id
     Task {
-      let recordIDFromProvider =
-        draggingClipRecordID == nil && canLoadRecordIDFromProvider
-        ? await ClipRecordInternalDrag.loadRecordID(from: providers) : nil
-      let recordID = recordIDFromProvider ?? draggingClipRecordID
-
-      guard let recordID else {
-        logger.error("❌ drop 无法解析卡片 ID，provider 与应用内兜底都为空")
-        return
-      }
-
-      if recordIDFromProvider == nil {
-        logger.info("🧭 使用应用内拖拽兜底卡片 ID: \(recordID.uuidString)")
-      }
-
-      if space.id == historyClipSpace.id {
+      if targetSpaceID == historyClipSpace.id {
         logger.info("📤 将卡片移出 Space: recordID=\(recordID.uuidString)")
         await Services.shared.clipSpaceStorageService.removeRecordFromSpace(recordID: recordID)
-        await MainActor.run {
-          appState.clearDraggingClipRecord()
-        }
       } else {
         logger.info(
-          "📦 准备移动卡片到 Space: recordID=\(recordID.uuidString), targetSpaceID=\(space.id.uuidString)"
+          "📦 准备移动卡片到 Space: recordID=\(recordID.uuidString), targetSpaceID=\(targetSpaceID.uuidString)"
         )
         await Services.shared.clipSpaceStorageService.moveRecordToSpace(
           recordID: recordID,
-          spaceID: space.id
+          spaceID: targetSpaceID
         )
-        await MainActor.run {
-          appState.clearDraggingClipRecord()
-        }
+      }
+      await MainActor.run {
+        appState.clearDraggingClipRecord()
       }
     }
 
@@ -1338,37 +1317,47 @@ enum SpaceTabItemContextMenuBuilder {
   }
 }
 
-private struct SpaceTabContextMenuMonitor: NSViewRepresentable {
+private struct SpaceTabInteractionMonitor: NSViewRepresentable {
   let isEnabled: Bool
   let makeMenu: @MainActor () -> NSMenu
+  let canAcceptDrop: (NSPasteboard) -> Bool
+  let onDropTargetedChanged: (Bool) -> Void
+  let onPerformDrop: (NSPasteboard) -> Bool
 
   func makeCoordinator() -> Coordinator {
     Coordinator(isEnabled: isEnabled, makeMenu: makeMenu)
   }
 
-  func makeNSView(context: Context) -> PassthroughView {
-    let view = PassthroughView()
+  func makeNSView(context: Context) -> ClipRecordDropTargetNSView {
+    let view = ClipRecordDropTargetNSView()
+    configure(view, context: context)
+    return view
+  }
+
+  func updateNSView(_ nsView: ClipRecordDropTargetNSView, context: Context) {
+    configure(nsView, context: context)
+  }
+
+  static func dismantleNSView(_ nsView: ClipRecordDropTargetNSView, coordinator: Coordinator) {
+    coordinator.removeMonitor()
+    coordinator.view = nil
+    nsView.isDropEnabled = false
+  }
+
+  private func configure(_ view: ClipRecordDropTargetNSView, context: Context) {
+    view.isDropEnabled = isEnabled
+    view.canAcceptPasteboard = canAcceptDrop
+    view.onDropTargetedChanged = onDropTargetedChanged
+    view.onPerformDrop = onPerformDrop
+
     context.coordinator.view = view
     context.coordinator.isEnabled = isEnabled
     context.coordinator.makeMenu = makeMenu
     context.coordinator.syncMonitor()
-    return view
-  }
-
-  func updateNSView(_ nsView: PassthroughView, context: Context) {
-    context.coordinator.view = nsView
-    context.coordinator.isEnabled = isEnabled
-    context.coordinator.makeMenu = makeMenu
-    context.coordinator.syncMonitor()
-  }
-
-  static func dismantleNSView(_ nsView: PassthroughView, coordinator: Coordinator) {
-    coordinator.removeMonitor()
-    coordinator.view = nil
   }
 
   final class Coordinator {
-    weak var view: PassthroughView?
+    weak var view: ClipRecordDropTargetNSView?
     var isEnabled: Bool
     var makeMenu: @MainActor () -> NSMenu
     private var monitor: Any?
@@ -1433,12 +1422,6 @@ private struct SpaceTabContextMenuMonitor: NSViewRepresentable {
         NSMenu.popUpContextMenu(menu, with: event, for: view)
       }
       return nil
-    }
-  }
-
-  final class PassthroughView: NSView {
-    override func hitTest(_ point: NSPoint) -> NSView? {
-      nil
     }
   }
 }
