@@ -272,7 +272,7 @@ struct AppKitClipRecordCardSnapshot {
       if let cached = ImageRenderCache.shared.cachedImage(forKey: imageKey) {
         image = cached
         isLoading = false
-      } else if preferCachedResourcesOnly {
+      } else if preferCachedResourcesOnly && clipRecord.imageThumbnail != nil {
         image = nil
         isLoading = true
         pendingAsync = true
@@ -325,7 +325,7 @@ struct AppKitClipRecordCardSnapshot {
       let previewImage: NSImage?
       if let cachedPreview = ImageRenderCache.shared.cachedImage(forKey: previewKey) {
         previewImage = cachedPreview
-      } else if preferCachedResourcesOnly {
+      } else if preferCachedResourcesOnly && clipRecord.linkImage != nil {
         previewImage = nil
         pendingAsync = true
       } else {
@@ -1853,48 +1853,50 @@ private final class AppKitCardFooterView: NSView {
 private final class MosaicBackgroundNSView: NSView {
   override var isFlipped: Bool { true }
 
-  private static let lightPatternColor = makePatternColor(
-    fillColor: NSColor.black.withAlphaComponent(0.06)
-  )
-  private static let darkPatternColor = makePatternColor(
-    fillColor: NSColor.white.withAlphaComponent(0.06)
-  )
-
-  private var patternColor: NSColor
+  private let squareSize: CGFloat = 4
+  private var colorScheme: ColorScheme
+  private var fillColor: NSColor
 
   init(frame frameRect: NSRect, colorScheme: ColorScheme) {
-    patternColor = colorScheme == .light ? Self.lightPatternColor : Self.darkPatternColor
+    self.colorScheme = colorScheme
+    fillColor = Self.fillColor(for: colorScheme)
     super.init(frame: frameRect)
   }
 
   required init?(coder: NSCoder) {
-    patternColor = Self.lightPatternColor
+    colorScheme = .light
+    fillColor = Self.fillColor(for: .light)
     super.init(coder: coder)
   }
 
   func update(colorScheme: ColorScheme) {
-    let target = colorScheme == .light ? Self.lightPatternColor : Self.darkPatternColor
-    if patternColor !== target {
-      patternColor = target
+    if self.colorScheme != colorScheme {
+      self.colorScheme = colorScheme
+      fillColor = Self.fillColor(for: colorScheme)
       needsDisplay = true
     }
   }
 
   override func draw(_ dirtyRect: NSRect) {
-    patternColor.setFill()
-    dirtyRect.fill()
+    fillColor.setFill()
+    let columns = Int(ceil(bounds.width / squareSize))
+    let rows = Int(ceil(bounds.height / squareSize))
+    for row in 0..<rows {
+      for column in 0..<columns where (row + column) % 2 == 1 {
+        NSRect(
+          x: CGFloat(column) * squareSize,
+          y: CGFloat(row) * squareSize,
+          width: squareSize,
+          height: squareSize
+        ).fill()
+      }
+    }
   }
 
-  private static func makePatternColor(fillColor: NSColor) -> NSColor {
-    let squareSize: CGFloat = 4
-    let tileSize = NSSize(width: squareSize * 2, height: squareSize * 2)
-    let tileImage = NSImage(size: tileSize, flipped: true) { _ in
-      fillColor.setFill()
-      NSRect(x: squareSize, y: 0, width: squareSize, height: squareSize).fill()
-      NSRect(x: 0, y: squareSize, width: squareSize, height: squareSize).fill()
-      return true
-    }
-    return NSColor(patternImage: tileImage)
+  private static func fillColor(for colorScheme: ColorScheme) -> NSColor {
+    colorScheme == .light
+      ? NSColor.black.withAlphaComponent(0.06)
+      : NSColor.white.withAlphaComponent(0.06)
   }
 }
 
@@ -1967,57 +1969,54 @@ private final class CardImageDrawingView: NSView {
     self.image = image
     self.mode = mode
     super.init(frame: frameRect)
-    wantsLayer = true
-    layerContentsRedrawPolicy = .never
-    applyLayerContents()
   }
 
   required init?(coder: NSCoder) {
     image = NSImage()
     mode = .aspectFit
     super.init(coder: coder)
-    wantsLayer = true
-    layerContentsRedrawPolicy = .never
   }
 
   func configure(image: NSImage, mode: Mode) {
     self.image = image
     self.mode = mode
-    applyLayerContents()
+    needsDisplay = true
   }
 
   func clearImage() {
     image = NSImage()
-    layer?.contents = nil
+    needsDisplay = true
   }
 
-  private func applyLayerContents() {
-    guard let layer else { return }
-    layer.masksToBounds = true
-    guard image.size.width > 0, image.size.height > 0,
-      let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-    else {
-      layer.contents = nil
+  override func draw(_ dirtyRect: NSRect) {
+    guard image.size.width > 0, image.size.height > 0 else {
       return
     }
 
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    layer.contents = cgImage
+    let drawRect: CGRect
     switch mode {
     case .center:
-      layer.contentsGravity = .center
-      let scale =
-        image.size.width > 0
-        ? max(CGFloat(cgImage.width) / image.size.width, 1)
-        : (window?.backingScaleFactor ?? 2)
-      layer.contentsScale = scale
+      let size = image.size
+      drawRect = CGRect(
+        x: bounds.midX - size.width / 2,
+        y: bounds.midY - size.height / 2,
+        width: size.width,
+        height: size.height
+      )
     case .aspectFit:
-      layer.contentsGravity = .resizeAspect
+      drawRect = image.size.aspectFitRect(in: bounds)
     case .aspectFill:
-      layer.contentsGravity = .resizeAspectFill
+      drawRect = image.size.aspectFillRect(in: bounds)
     }
-    CATransaction.commit()
+
+    image.draw(
+      in: drawRect,
+      from: CGRect(origin: .zero, size: image.size),
+      operation: .sourceOver,
+      fraction: 1,
+      respectFlipped: true,
+      hints: [.interpolation: NSImageInterpolation.high]
+    )
   }
 }
 

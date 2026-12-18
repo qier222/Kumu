@@ -306,6 +306,88 @@ final class PerformanceOptimizationTests: XCTestCase {
     print(String(format: "[PERF] 240KB Text Card main-thread config: %.3fms", elapsedMs))
   }
 
+  @MainActor
+  func testImageCardRendersRightSideUpWithoutFlippedLayerContents() throws {
+    let pngData = try makeTopRedBottomBluePNGData(width: 456, height: 328)
+    let record = ClipRecord(
+      type: .image,
+      imageThumbnail: pngData,
+      imageHeight: 328,
+      imageWidth: 456,
+      imageFormat: .png
+    )
+
+    let snapshot = AppKitClipRecordCardSnapshotCache.shared.snapshot(
+      clipRecord: record,
+      colorScheme: .light,
+      renderRichTextCardsAsPlainText: false,
+      videoThumbnail: nil,
+      videoMetadata: nil,
+      preferCachedResourcesOnly: false
+    )
+    let cardView = AppKitClipRecordCardNSView()
+    cardView.configure(snapshot: snapshot, isSelected: false)
+    cardView.layoutSubtreeIfNeeded()
+
+    // Ensure no flipped subview assigns a CGImage directly to layer.contents (which renders upside down on macOS).
+    func assertNoFlippedLayerCGImage(_ view: NSView) {
+      if view.isFlipped, let layer = view.layer, layer.isGeometryFlipped,
+        let contents = layer.contents,
+        CFGetTypeID(contents as CFTypeRef) == CGImage.typeID
+      {
+        XCTFail("Flipped view \(type(of: view)) assigned CGImage directly to layer.contents")
+      }
+      for subview in view.subviews {
+        assertNoFlippedLayerCGImage(subview)
+      }
+    }
+    assertNoFlippedLayerCGImage(cardView)
+
+    let rep = try XCTUnwrap(cardView.bitmapImageRepForCachingDisplay(in: cardView.bounds))
+    cardView.cacheDisplay(in: cardView.bounds, to: rep)
+
+    let scaleX = CGFloat(rep.pixelsWide) / cardView.bounds.width
+    let scaleY = CGFloat(rep.pixelsHigh) / cardView.bounds.height
+    let topColor = try XCTUnwrap(
+      rep.colorAt(
+        x: Int((10 + UISizes.CardContentWidth / 2) * scaleX),
+        y: Int(30 * scaleY)
+      )?.usingColorSpace(.sRGB)
+    )
+    let bottomColor = try XCTUnwrap(
+      rep.colorAt(
+        x: Int((10 + UISizes.CardContentWidth / 2) * scaleX),
+        y: Int(150 * scaleY)
+      )?.usingColorSpace(.sRGB)
+    )
+
+    XCTAssertGreaterThan(topColor.redComponent, 0.7, "Top half of image card should be red")
+    XCTAssertLessThan(topColor.blueComponent, 0.3)
+    XCTAssertGreaterThan(bottomColor.blueComponent, 0.7, "Bottom half of image card should be blue")
+    XCTAssertLessThan(bottomColor.redComponent, 0.3)
+  }
+
+  @MainActor
+  func testImageCardWithMissingThumbnailDoesNotMarkPendingAsync() {
+    let record = ClipRecord(
+      type: .image,
+      imageThumbnail: nil,
+      imageHeight: 100,
+      imageWidth: 100,
+      imageFormat: .png
+    )
+
+    let snapshot = AppKitClipRecordCardSnapshotCache.shared.snapshot(
+      clipRecord: record,
+      colorScheme: .light,
+      renderRichTextCardsAsPlainText: false,
+      videoThumbnail: nil,
+      videoMetadata: nil,
+      preferCachedResourcesOnly: true
+    )
+    XCTAssertFalse(snapshot.hasPendingAsyncResources)
+  }
+
   private func milliseconds(since start: ContinuousClock.Instant) -> Double {
     let duration = ContinuousClock.now - start
     return Double(duration.components.seconds) * 1_000.0
@@ -347,6 +429,48 @@ final class PerformanceOptimizationTests: XCTestCase {
     CGImageDestinationAddImage(destination, cgImage, nil)
     guard CGImageDestinationFinalize(destination) else {
       throw NSError(domain: "PerformanceOptimizationTests", code: 4)
+    }
+    return data as Data
+  }
+
+  private func makeTopRedBottomBluePNGData(width: Int, height: Int) throws -> Data {
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
+    let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+    guard
+      let context = CGContext(
+        data: nil,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: 0,
+        space: colorSpace,
+        bitmapInfo: bitmapInfo
+      )
+    else {
+      throw NSError(domain: "PerformanceOptimizationTests", code: 5)
+    }
+    // CGContext origin is bottom-left: y=[height/2..height] is TOP, y=[0..height/2] is BOTTOM.
+    context.setFillColor(CGColor(red: 0.95, green: 0.1, blue: 0.1, alpha: 1))
+    context.fill(CGRect(x: 0, y: height / 2, width: width, height: height - height / 2))
+    context.setFillColor(CGColor(red: 0.1, green: 0.2, blue: 0.95, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height / 2))
+    guard let cgImage = context.makeImage() else {
+      throw NSError(domain: "PerformanceOptimizationTests", code: 6)
+    }
+    let data = NSMutableData()
+    guard
+      let destination = CGImageDestinationCreateWithData(
+        data,
+        UTType.png.identifier as CFString,
+        1,
+        nil
+      )
+    else {
+      throw NSError(domain: "PerformanceOptimizationTests", code: 7)
+    }
+    CGImageDestinationAddImage(destination, cgImage, nil)
+    guard CGImageDestinationFinalize(destination) else {
+      throw NSError(domain: "PerformanceOptimizationTests", code: 8)
     }
     return data as Data
   }
