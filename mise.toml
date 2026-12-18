@@ -1,0 +1,29 @@
+[tasks.generate]
+description = "Generate the Xcode workspace without opening Xcode"
+dir = "{{config_root}}"
+run = "bash ./scripts/bootstrapWorktree.sh -- tuist generate --no-open"
+
+[tasks.dev]
+description = "Build and run the Debug app"
+dir = "{{config_root}}"
+run = "bash ./scripts/buildDebugAndRun.sh"
+
+[tasks.build]
+description = "Build the Debug app"
+dir = "{{config_root}}"
+run = "bash ./scripts/buildDebug.sh"
+
+[tasks.release]
+description = "Build the Release app"
+dir = "{{config_root}}"
+run = "bash ./scripts/buildRelease.sh"
+
+[tasks."release:sparkle"]
+description = "Build, package, generate Sparkle appcast, and publish release files to GitHub Releases"
+dir = "{{config_root}}"
+run = "bash ./scripts/packageSparkleRelease.sh"
+
+[tasks.test]
+description = "Run the test suite"
+dir = "{{config_root}}"
+run = "bash ./scripts/test.sh"

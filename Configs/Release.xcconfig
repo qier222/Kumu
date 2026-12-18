@@ -1,0 +1,9 @@
+#include "Version.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.kumu
+DEVELOPMENT_TEAM =
+SPARKLE_FEED_URL = https:/$()/github.com/qier222/Kumu/releases/latest/download/appcast.xml
+SPARKLE_PUBLIC_ED_KEY =
+
+#include? "Sparkle.local.xcconfig"
+#include? "Signing.local.xcconfig"

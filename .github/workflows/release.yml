@@ -1,0 +1,389 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.0). Defaults to v<MARKETING_VERSION> from Configs/Version.xcconfig.'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark GitHub Release as prerelease'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APP_NAME: Kumu
+  SCHEME: Kumu
+  SPARKLE_TOOLS_VERSION: 2.9.3
+  SPARKLE_TOOLS_SHA256: 74a07da821f92b79310009954c0e15f350173374a3abe39095b4fc5096916be6
+
+jobs:
+  release:
+    name: Build, Sign & Publish GitHub Release
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            TAG="${INPUT_TAG}"
+          else
+            DEFAULT_VERSION="$(awk -F'=' '/^MARKETING_VERSION[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' Configs/Version.xcconfig)"
+            TAG="v${DEFAULT_VERSION}"
+          fi
+
+          VERSION="${TAG#v}"
+          BUILD_NUMBER="$(awk -F'=' '/^CURRENT_PROJECT_VERSION[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' Configs/Version.xcconfig)"
+          if [[ -z "${BUILD_NUMBER}" ]]; then
+            BUILD_NUMBER="$(git rev-list --count HEAD)"
+          fi
+
+          IS_PRERELEASE="false"
+          if [[ "${INPUT_PRERELEASE}" == "true" || "${TAG}" == *-* ]]; then
+            IS_PRERELEASE="true"
+          fi
+
+          FEED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml"
+          DOWNLOAD_URL_PREFIX="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/"
+
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "build_number=${BUILD_NUMBER}" >> "${GITHUB_OUTPUT}"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "${GITHUB_OUTPUT}"
+          echo "feed_url=${FEED_URL}" >> "${GITHUB_OUTPUT}"
+          echo "download_url_prefix=${DOWNLOAD_URL_PREFIX}" >> "${GITHUB_OUTPUT}"
+
+          echo "Release tag: ${TAG}"
+          echo "Marketing version: ${VERSION}"
+          echo "Build number: ${BUILD_NUMBER}"
+          echo "Prerelease: ${IS_PRERELEASE}"
+          echo "Sparkle feed URL: ${FEED_URL}"
+
+      - name: Install Tuist
+        run: |
+          set -euo pipefail
+          if ! command -v tuist >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask tuist
+          fi
+
+      - name: Install dependencies and generate Xcode workspace
+        run: |
+          set -euo pipefail
+          tuist version
+          tuist install
+          tuist generate --no-open
+
+      - name: Configure Apple Developer ID signing (if secrets provided)
+        id: signing
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${APPLE_CERTIFICATE_BASE64}" || -z "${APPLE_CERTIFICATE_PASSWORD}" || -z "${APPLE_TEAM_ID}" ]]; then
+            echo "::notice::Apple Developer ID signing secrets are not fully configured. Falling back to ad-hoc signing."
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          KEYCHAIN_PATH="${RUNNER_TEMP}/kumu-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          CERT_PATH="${RUNNER_TEMP}/developer-id.p12"
+
+          printf '%s' "${APPLE_CERTIFICATE_BASE64}" | base64 --decode > "${CERT_PATH}"
+
+          security create-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+          security unlock-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security import "${CERT_PATH}" \
+            -P "${APPLE_CERTIFICATE_PASSWORD}" \
+            -A -t cert -f pkcs12 \
+            -k "${KEYCHAIN_PATH}"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s -k "${KEYCHAIN_PASSWORD}" \
+            "${KEYCHAIN_PATH}"
+          security list-keychains -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+
+          SIGNING_IDENTITY="$(security find-identity -v -p codesigning "${KEYCHAIN_PATH}" \
+            | awk -F'"' -v team="(${APPLE_TEAM_ID})" '$2 ~ /^Developer ID Application:/ && index($2, team) > 0 { print $2; exit }')"
+
+          if [[ -z "${SIGNING_IDENTITY}" ]]; then
+            echo "::error::Imported certificate did not yield a Developer ID Application identity for team ${APPLE_TEAM_ID}."
+            exit 1
+          fi
+
+          echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          echo "identity=${SIGNING_IDENTITY}" >> "${GITHUB_OUTPUT}"
+          echo "keychain_path=${KEYCHAIN_PATH}" >> "${GITHUB_OUTPUT}"
+          echo "Configured Developer ID signing identity: ${SIGNING_IDENTITY}"
+
+      - name: Build Kumu.app
+        id: build
+        env:
+          SIGNING_ENABLED: ${{ steps.signing.outputs.enabled }}
+          SIGNING_IDENTITY: ${{ steps.signing.outputs.identity }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ secrets.SPARKLE_PUBLIC_ED_KEY }}
+          MARKETING_VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          FEED_URL: ${{ steps.meta.outputs.feed_url }}
+        run: |
+          set -euo pipefail
+          DERIVED_DATA_DIR="${RUNNER_TEMP}/ReleaseDerivedData"
+
+          if [[ -z "${SPARKLE_PUBLIC_ED_KEY}" ]]; then
+            echo "::warning::SPARKLE_PUBLIC_ED_KEY secret is not configured. In-app Sparkle updates will remain inactive until it is set."
+          fi
+
+          XCODEBUILD_ARGS=(
+            -workspace "${APP_NAME}.xcworkspace"
+            -scheme "${SCHEME}"
+            -destination "platform=macOS,arch=arm64"
+            -derivedDataPath "${DERIVED_DATA_DIR}"
+            "MACOSX_DEPLOYMENT_TARGET=26.0"
+            "MARKETING_VERSION=${MARKETING_VERSION}"
+            "CURRENT_PROJECT_VERSION=${BUILD_NUMBER}"
+            "SPARKLE_FEED_URL=${FEED_URL}"
+            "SPARKLE_PUBLIC_ED_KEY=${SPARKLE_PUBLIC_ED_KEY}"
+          )
+
+          if [[ "${SIGNING_ENABLED}" == "true" ]]; then
+            CONFIGURATION="Distribution"
+            XCODEBUILD_ARGS+=(
+              -configuration "${CONFIGURATION}"
+              "DEVELOPMENT_TEAM=${APPLE_TEAM_ID}"
+              "CODE_SIGN_STYLE=Manual"
+              "CODE_SIGN_IDENTITY=${SIGNING_IDENTITY}"
+              "CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO"
+              "ENABLE_HARDENED_RUNTIME=YES"
+              "PROVISIONING_PROFILE_SPECIFIER="
+              "OTHER_CODE_SIGN_FLAGS=--timestamp"
+            )
+          else
+            CONFIGURATION="Release"
+            XCODEBUILD_ARGS+=(
+              -configuration "${CONFIGURATION}"
+              "DEVELOPMENT_TEAM="
+              "CODE_SIGN_IDENTITY=-"
+              "CODE_SIGNING_ALLOWED=YES"
+            )
+          fi
+
+          xcodebuild "${XCODEBUILD_ARGS[@]}" build
+
+          TARGET_BUILD_DIR="$(xcodebuild "${XCODEBUILD_ARGS[@]}" -showBuildSettings 2>/dev/null \
+            | awk -F' = ' '$1 ~ /^[[:space:]]*TARGET_BUILD_DIR$/ { print $2; exit }')"
+          APP_PATH="${TARGET_BUILD_DIR}/${APP_NAME}.app"
+          if [[ ! -d "${APP_PATH}" ]]; then
+            APP_PATH="${DERIVED_DATA_DIR}/Build/Products/${CONFIGURATION}/${APP_NAME}.app"
+          fi
+          if [[ ! -d "${APP_PATH}" ]]; then
+            APP_PATH="${DERIVED_DATA_DIR}/Build/Products/Release/${APP_NAME}.app"
+          fi
+          if [[ ! -d "${APP_PATH}" ]]; then
+            echo "::error::Built app not found under ${DERIVED_DATA_DIR}/Build/Products"
+            find "${DERIVED_DATA_DIR}/Build/Products" -maxdepth 3 || true
+            exit 1
+          fi
+
+          echo "app_path=${APP_PATH}" >> "${GITHUB_OUTPUT}"
+          echo "Built ${APP_PATH}"
+
+      - name: Re-sign nested binaries and notarize (if configured)
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          APP_PATH: ${{ steps.build.outputs.app_path }}
+          SIGNING_IDENTITY: ${{ steps.signing.outputs.identity }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          NOTARIZATION_APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+          NOTARIZATION_APP_PASSWORD: ${{ secrets.NOTARIZATION_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          sign_component() {
+            local target="$1"
+            [[ -e "${target}" ]] || return 0
+            /usr/bin/codesign --force --sign "${SIGNING_IDENTITY}" --timestamp --options runtime "${target}"
+          }
+
+          SPARKLE_FRAMEWORK="${APP_PATH}/Contents/Frameworks/Sparkle.framework"
+          SPARKLE_VERSION="${SPARKLE_FRAMEWORK}/Versions/Current"
+          if [[ ! -d "${SPARKLE_VERSION}" ]]; then
+            SPARKLE_VERSION="${SPARKLE_FRAMEWORK}/Versions/B"
+          fi
+
+          sign_component "${SPARKLE_VERSION}/XPCServices/Downloader.xpc"
+          sign_component "${SPARKLE_VERSION}/XPCServices/Installer.xpc"
+          sign_component "${SPARKLE_VERSION}/Updater.app"
+          sign_component "${SPARKLE_VERSION}/Autoupdate"
+          sign_component "${APP_PATH}/Contents/Resources/ffmpeg"
+          sign_component "${SPARKLE_FRAMEWORK}"
+          sign_component "${APP_PATH}"
+
+          codesign --verify --strict --deep --verbose=2 "${APP_PATH}"
+
+          NOTARY_ARGS=()
+          if [[ -n "${ASC_KEY_BASE64}" && -n "${ASC_KEY_ID}" && -n "${ASC_ISSUER_ID}" ]]; then
+            ASC_KEY_PATH="${RUNNER_TEMP}/AuthKey_${ASC_KEY_ID}.p8"
+            printf '%s' "${ASC_KEY_BASE64}" | base64 --decode > "${ASC_KEY_PATH}"
+            NOTARY_ARGS=(--key "${ASC_KEY_PATH}" --key-id "${ASC_KEY_ID}" --issuer "${ASC_ISSUER_ID}")
+          elif [[ -n "${NOTARIZATION_APPLE_ID}" && -n "${NOTARIZATION_APP_PASSWORD}" && -n "${APPLE_TEAM_ID}" ]]; then
+            NOTARY_ARGS=(--apple-id "${NOTARIZATION_APPLE_ID}" --password "${NOTARIZATION_APP_PASSWORD}" --team-id "${APPLE_TEAM_ID}")
+          else
+            echo "::notice::Apple notarization secrets are not configured; skipping notarization."
+            exit 0
+          fi
+
+          NOTARY_ZIP="${RUNNER_TEMP}/${APP_NAME}-notarization.zip"
+          ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "${NOTARY_ZIP}"
+          xcrun notarytool submit "${NOTARY_ZIP}" "${NOTARY_ARGS[@]}" --wait --timeout 30m
+          xcrun stapler staple "${APP_PATH}"
+          xcrun stapler validate "${APP_PATH}"
+          codesign --verify --strict --deep --verbose=2 "${APP_PATH}"
+
+      - name: Package release archive
+        id: package
+        env:
+          APP_PATH: ${{ steps.build.outputs.app_path }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          RELEASE_DIR="${RUNNER_TEMP}/release"
+          mkdir -p "${RELEASE_DIR}"
+
+          ARCHIVE_NAME="${APP_NAME}-${VERSION}.zip"
+          ARCHIVE_PATH="${RELEASE_DIR}/${ARCHIVE_NAME}"
+          CHECKSUM_PATH="${ARCHIVE_PATH}.sha256"
+
+          ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "${ARCHIVE_PATH}"
+          (cd "${RELEASE_DIR}" && shasum -a 256 "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256")
+
+          echo "release_dir=${RELEASE_DIR}" >> "${GITHUB_OUTPUT}"
+          echo "archive_name=${ARCHIVE_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "archive_path=${ARCHIVE_PATH}" >> "${GITHUB_OUTPUT}"
+          echo "checksum_path=${CHECKSUM_PATH}" >> "${GITHUB_OUTPUT}"
+          ls -lh "${RELEASE_DIR}"
+
+      - name: Generate and sign Sparkle appcast.xml
+        id: appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          RELEASE_DIR: ${{ steps.package.outputs.release_dir }}
+          ARCHIVE_PATH: ${{ steps.package.outputs.archive_path }}
+          ARCHIVE_NAME: ${{ steps.package.outputs.archive_name }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          DOWNLOAD_URL_PREFIX: ${{ steps.meta.outputs.download_url_prefix }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SPARKLE_PRIVATE_KEY}" ]]; then
+            echo "::warning::SPARKLE_PRIVATE_KEY secret is not configured; skipping appcast.xml generation."
+            echo "generated=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          TOOLS_ARCHIVE="${RUNNER_TEMP}/Sparkle-${SPARKLE_TOOLS_VERSION}.tar.xz"
+          TOOLS_DIR="${RUNNER_TEMP}/Sparkle-${SPARKLE_TOOLS_VERSION}"
+          curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_TOOLS_VERSION}/Sparkle-${SPARKLE_TOOLS_VERSION}.tar.xz" -o "${TOOLS_ARCHIVE}"
+
+          ACTUAL_SHA256="$(shasum -a 256 "${TOOLS_ARCHIVE}" | awk '{print $1}')"
+          if [[ "${ACTUAL_SHA256}" != "${SPARKLE_TOOLS_SHA256}" ]]; then
+            echo "::error::Sparkle tools SHA-256 mismatch: ${ACTUAL_SHA256}"
+            exit 1
+          fi
+
+          mkdir -p "${TOOLS_DIR}"
+          tar -xJf "${TOOLS_ARCHIVE}" -C "${TOOLS_DIR}" --strip-components=1
+
+          APPCAST_INPUT_DIR="${RUNNER_TEMP}/appcast-input"
+          mkdir -p "${APPCAST_INPUT_DIR}"
+          cp "${ARCHIVE_PATH}" "${APPCAST_INPUT_DIR}/${ARCHIVE_NAME}"
+
+          APPCAST_PATH="${RELEASE_DIR}/appcast.xml"
+          printf '%s' "${SPARKLE_PRIVATE_KEY}" | "${TOOLS_DIR}/bin/generate_appcast" \
+            --download-url-prefix "${DOWNLOAD_URL_PREFIX}" \
+            --link "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" \
+            --maximum-versions 6 \
+            -o "${APPCAST_PATH}" \
+            --ed-key-file - \
+            "${APPCAST_INPUT_DIR}"
+
+          if [[ ! -f "${APPCAST_PATH}" ]]; then
+            echo "::error::generate_appcast did not produce ${APPCAST_PATH}"
+            exit 1
+          fi
+
+          echo "generated=true" >> "${GITHUB_OUTPUT}"
+          echo "appcast_path=${APPCAST_PATH}" >> "${GITHUB_OUTPUT}"
+          cat "${APPCAST_PATH}"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
+          ARCHIVE_PATH: ${{ steps.package.outputs.archive_path }}
+          CHECKSUM_PATH: ${{ steps.package.outputs.checksum_path }}
+          APPCAST_GENERATED: ${{ steps.appcast.outputs.generated }}
+          APPCAST_PATH: ${{ steps.appcast.outputs.appcast_path }}
+        run: |
+          set -euo pipefail
+          ASSETS=("${ARCHIVE_PATH}" "${CHECKSUM_PATH}")
+          if [[ "${APPCAST_GENERATED}" == "true" && -f "${APPCAST_PATH}" ]]; then
+            ASSETS+=("${APPCAST_PATH}")
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; uploading updated assets..."
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+          else
+            CREATE_ARGS=(
+              "${TAG}"
+              "${ASSETS[@]}"
+              --title "Kumu ${TAG}"
+              --generate-notes
+            )
+            if [[ "${IS_PRERELEASE}" == "true" ]]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "${CREATE_ARGS[@]}"
+          fi
+
+      - name: Clean up signing keychain and temporary credentials
+        if: always()
+        env:
+          KEYCHAIN_PATH: ${{ steps.signing.outputs.keychain_path }}
+        run: |
+          if [[ -n "${KEYCHAIN_PATH:-}" && -f "${KEYCHAIN_PATH}" ]]; then
+            security delete-keychain "${KEYCHAIN_PATH}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/developer-id.p12" "${RUNNER_TEMP}"/AuthKey_*.p8

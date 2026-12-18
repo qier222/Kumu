@@ -1,0 +1,5 @@
+// 版本号：面向用户展示，需与 App Store Connect 版本一致。
+MARKETING_VERSION = 1.2.0
+
+// 构建号：每次上传到 App Store Connect 前需要递增。
+CURRENT_PROJECT_VERSION = 10

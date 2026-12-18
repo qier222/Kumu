@@ -1,0 +1,9 @@
+{
+  "sweetpad.tuist.autogenerate": true,
+  "[swift]": {
+    "editor.defaultFormatter": "sweetpad.sweetpad",
+    "editor.formatOnSave": true
+  },
+  "sweetpad.system.logLevel": "debug",
+  "cSpell.words": ["kumu", "0xtangerine", "prefs"]
+}

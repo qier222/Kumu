@@ -1,0 +1,8 @@
+#include "Version.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = com.0xtangerine.kumu-debug
+DEVELOPMENT_TEAM =
+SPARKLE_FEED_URL =
+SPARKLE_PUBLIC_ED_KEY =
+
+#include? "Signing.local.xcconfig"

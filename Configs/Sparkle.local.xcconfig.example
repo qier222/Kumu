@@ -1,0 +1,7 @@
+// Copy this file to Configs/Sparkle.local.xcconfig and fill in the public key
+// printed by Sparkle's generate_keys tool. The private key stays in Keychain or CI secrets.
+//
+// xcconfig treats // as a comment, so write URLs as https:/$()/example.com/path.
+
+SPARKLE_FEED_URL = https:/$()/github.com/qier222/Kumu/releases/latest/download/appcast.xml
+SPARKLE_PUBLIC_ED_KEY = paste_public_key_from_generate_keys
