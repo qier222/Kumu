@@ -24,7 +24,13 @@ final class MainWindowAppearanceTests: XCTestCase {
     XCTAssertEqual(panel.backgroundColor.alphaComponent, 0, accuracy: 0.001)
     XCTAssertTrue(panel.isFloatingPanel)
     XCTAssertFalse(panel.hidesOnDeactivate)
-    XCTAssertEqual(panel.level, .screenSaver)
+    XCTAssertEqual(panel.level, CrossApplicationOverlayPanelPolicy.panelLevel)
+    XCTAssertEqual(panel.level, .statusBar)
+    XCTAssertLessThan(
+      panel.level.rawValue,
+      Int(CGWindowLevelForKey(.draggingWindow)),
+      "Panel level must stay below kCGDraggingWindowLevel so CoreDrag drag images and drop targets work"
+    )
   }
 
   func testPanelCanJoinOtherApplicationsFullscreenSpaces() {

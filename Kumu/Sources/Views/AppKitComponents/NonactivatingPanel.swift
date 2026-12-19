@@ -1,10 +1,15 @@
 import AppKit
 
 enum CrossApplicationOverlayPanelPolicy {
+  /// Must stay below `CGWindowLevelForKey(.draggingWindow)` (500) so CoreDrag can render
+  /// the drag image above the panel and deliver `NSDraggingDestination` events to tabs,
+  /// and below `.popUpMenu` (101) so native `NSMenu` context menus render above the panel.
+  static let panelLevel: NSWindow.Level = .statusBar
+
   static func apply(to panel: NSPanel) {
     panel.isFloatingPanel = true
     panel.hidesOnDeactivate = false
-    panel.level = .screenSaver
+    panel.level = panelLevel
     panel.collectionBehavior = [
       .canJoinAllApplications,
       .canJoinAllSpaces,
